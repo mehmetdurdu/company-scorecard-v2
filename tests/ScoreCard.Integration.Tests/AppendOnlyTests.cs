@@ -22,8 +22,8 @@ public class AppendOnlyTests(ApiFixture fixture) : IntegrationTest(fixture)
         var owner = await db.TenantUsers.Where(u => u.Role == Role.Owner).Select(u => u.Id).SingleAsync();
         var now = ApiFixture.Start;
         var today = DateOnly.FromDateTime(now.UtcDateTime);
-        var customer = Customer.Create(Guid.NewGuid(), Boreas, "Vega Lojistik", null, now).Value;
-        var quote = Quote.Open(Guid.NewGuid(), Boreas, new QuoteNumber(2026, 1), "Depo otomasyonu", customer.Id, owner,
+        var customer = Customer.Create(Guid.NewGuid(), Boreas, "Deneme Müşterisi Ltd.", null, now).Value;
+        var quote = Quote.Open(Guid.NewGuid(), Boreas, new QuoteNumber(2026, 900), "Depo otomasyonu", customer.Id, owner,
             today.AddDays(30), Money.Create(395_000m).Value, "R0", today, now, owner).Value;
         var entry = EventLogEntry.Create(Boreas, "quote", quote.Id, "quote.opened", owner, now, "{}");
         db.Customers.Add(customer);

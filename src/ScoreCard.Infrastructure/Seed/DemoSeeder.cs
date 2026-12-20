@@ -2,7 +2,11 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
+using ScoreCard.Domain.Common;
+using ScoreCard.Domain.Customers;
+using ScoreCard.Domain.Events;
 using ScoreCard.Domain.Organizations;
+using ScoreCard.Domain.Quotes;
 using ScoreCard.Domain.Users;
 using ScoreCard.Infrastructure.Identity;
 using ScoreCard.Infrastructure.Persistence;
@@ -10,14 +14,16 @@ using ScoreCard.Infrastructure.Persistence;
 namespace ScoreCard.Infrastructure.Seed;
 
 /// <summary>
-/// Development demo data: two organizations, one user per role in each (spec 0001, Requirement 10).
-/// Idempotent; refused in Production; the password comes from configuration (Seed:DemoPassword).
+/// Development demo data: two organizations, one user per role in each (spec 0001, Requirement 10),
+/// customers and quotes in every state (spec 0002, Requirement 15). Idempotent; refused in Production;
+/// the password comes from configuration (Seed:DemoPassword). Quote dates are relative to today.
 /// </summary>
 public sealed class DemoSeeder(
     AppDbContext db,
     UserManager<AppUser> users,
     IHostEnvironment environment,
-    IConfiguration configuration)
+    IConfiguration configuration,
+    TimeProvider clock)
 {
     public static readonly (Guid Id, string Name, string Domain)[] Organizations =
     [
@@ -32,6 +38,32 @@ public sealed class DemoSeeder(
         (Role.Finance, "finans", "Murat Kaya"),
         (Role.Viewer, "izleyici", "Deniz Yılmaz"),
     ];
+
+    /// <summary>A seeded quote: index of the organization, its position, and what happened to it.</summary>
+    private sealed record SeedQuote(
+        int Position, string Title, string Customer, bool BySales, int OpenedDaysAgo, int ValidDays, decimal[] Amounts,
+        QuoteStatus Status, int? ClosedDaysAgo = null, LossReason? Loss = null);
+
+    private static readonly SeedQuote[][] Quotes =
+    [
+        [
+            new(1, "Depo otomasyonu — Faz 1", "Vega Lojistik A.Ş.", false, 45, 60, [395_000m, 380_000m], QuoteStatus.Won, 20),
+            new(2, "Soğuk hava deposu yenileme", "Kuzey Gıda San. Tic. A.Ş.", true, 38, 30, [612_500m], QuoteStatus.Lost, 9, LossReason.Price),
+            new(3, "Güneş santrali EPC — 2,4 MWp", "Kuzey Enerji A.Ş.", false, 25, 45, [1_920_000m, 1_860_000m, 1_840_000m], QuoteStatus.InRevision),
+            new(4, "Liman vinci bakım sözleşmesi", "Marmara Liman İşletmeleri", true, 12, 30, [248_000m], QuoteStatus.Sent),
+            new(5, "Arıtma tesisi otomasyon yazılımı", "Vega Lojistik A.Ş.", true, 40, 37, [129_750.50m], QuoteStatus.Sent),
+            new(6, "Fabrika HVAC dönüşümü", "Atlas Tekstil A.Ş.", true, 2, 30, [86_400m], QuoteStatus.Draft),
+        ],
+        [
+            new(1, "Rıhtım aydınlatma yenileme", "Körfez Enerji A.Ş.", true, 16, 30, [174_000m], QuoteStatus.Sent),
+            new(2, "Konteyner sahası kamera sistemi", "Ege Gümrük Müşavirliği", false, 30, 30, [92_300m, 88_900m], QuoteStatus.Won, 6),
+            new(3, "Römorkör bakım paketi", "Körfez Enerji A.Ş.", false, 3, 30, [57_000m], QuoteStatus.Draft),
+        ],
+    ];
+
+    /// <summary>Fixed id of a seeded quote (organization index 0/1, position 1…): the isolation suite probes them.</summary>
+    public static Guid QuoteId(int organization, int position) =>
+        Guid.Parse($"01940000-0000-7000-8{organization + 1:D3}-{position:D12}");
 
     public async Task SeedAsync(CancellationToken ct)
     {
@@ -82,6 +114,96 @@ public sealed class DemoSeeder(
                     throw new InvalidOperationException(string.Join("; ", result.Errors.Select(e => e.Description)));
                 }
             }
+        }
+
+        for (var index = 0; index < Organizations.Length; index++)
+        {
+            await SeedQuotesAsync(index, ct).ConfigureAwait(false);
+        }
+    }
+
+    private async Task SeedQuotesAsync(int index, CancellationToken ct)
+    {
+        var (tenantId, _, domain) = Organizations[index];
+        if (await db.Database.SqlQuery<int>($"SELECT 1 AS \"Value\" FROM quotes WHERE tenant_id = {tenantId}")
+                .AnyAsync(ct).ConfigureAwait(false))
+        {
+            return; // seeded before: never duplicated
+        }
+
+        var owner = (await users.FindByEmailAsync($"sahip@{domain}").ConfigureAwait(false))!.Id;
+        var sales = (await users.FindByEmailAsync($"satis@{domain}").ConfigureAwait(false))!.Id;
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(Organization.DefaultTimeZoneId);
+        var now = clock.GetUtcNow();
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
+
+        var customers = new Dictionary<string, Customer>(StringComparer.Ordinal);
+        var sequences = new Dictionary<int, int>();
+        foreach (var seed in Quotes[index].OrderBy(q => q.OpenedDaysAgo).Reverse())
+        {
+            var opened = today.AddDays(-seed.OpenedDaysAgo);
+            var openedAt = now.AddDays(-seed.OpenedDaysAgo);
+            if (!customers.TryGetValue(seed.Customer, out var customer))
+            {
+                customer = Customer.Create(Guid.CreateVersion7(), tenantId, seed.Customer, null, openedAt).Value;
+                customers[seed.Customer] = customer;
+                db.Customers.Add(customer);
+            }
+
+            var sequence = sequences[opened.Year] = sequences.GetValueOrDefault(opened.Year) + 1;
+            var responsible = seed.BySales ? sales : owner;
+            var quote = Quote.Open(
+                QuoteId(index, seed.Position), tenantId, new QuoteNumber(opened.Year, sequence), seed.Title, customer.Id,
+                responsible, opened.AddDays(seed.ValidDays), Money.Create(seed.Amounts[0]).Value, "İlk teklif.", opened, openedAt, responsible).Value;
+            Replay(quote, seed, today, now, responsible);
+            db.Quotes.Add(quote);
+            db.EventLog.Add(EventLogEntry.Create(tenantId, "quote", quote.Id, "quote.opened", responsible, openedAt, "{\"seed\":true}"));
+        }
+
+        await db.SaveChangesAsync(ct).ConfigureAwait(false);
+        foreach (var (year, last) in sequences)
+        {
+            await db.Database.ExecuteSqlAsync($"""
+                INSERT INTO quote_counters (tenant_id, year, last_sequence) VALUES ({tenantId}, {year}, {last})
+                ON CONFLICT (tenant_id, year) DO UPDATE SET last_sequence = GREATEST(quote_counters.last_sequence, {last})
+                """, ct).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Walks a seeded quote to its state through the domain, so seed data obeys the same rules.</summary>
+    private static void Replay(Quote quote, SeedQuote seed, DateOnly today, DateTimeOffset now, Guid actor)
+    {
+        var day = today.AddDays(-seed.OpenedDaysAgo + 1);
+        var at = now.AddDays(-seed.OpenedDaysAgo + 1);
+        var extra = seed.Amounts.Skip(1).ToList();
+        void Must(bool ok)
+        {
+            if (!ok)
+            {
+                throw new InvalidOperationException($"Seed quote '{seed.Title}' breaks a domain rule.");
+            }
+        }
+
+        if (seed.Status == QuoteStatus.InRevision)
+        {
+            Must(quote.Apply(QuoteAction.Send, null, day, at).IsSuccess);
+            Must(quote.Apply(QuoteAction.StartRevision, null, day, at).IsSuccess);
+        }
+
+        foreach (var amount in extra)
+        {
+            Must(quote.AddRevision(Money.Create(amount).Value, "Müşteri talebiyle güncellendi.", day, at, actor).IsSuccess);
+        }
+
+        if (seed.Status is QuoteStatus.Sent or QuoteStatus.Won or QuoteStatus.Lost)
+        {
+            Must(quote.Apply(QuoteAction.Send, null, day, at).IsSuccess);
+        }
+
+        if (seed.ClosedDaysAgo is { } closed)
+        {
+            var action = seed.Status == QuoteStatus.Won ? QuoteAction.Win : QuoteAction.Lose;
+            Must(quote.Apply(action, seed.Loss, today.AddDays(-closed), now.AddDays(-closed)).IsSuccess);
         }
     }
 }

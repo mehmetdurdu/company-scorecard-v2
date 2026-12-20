@@ -21,10 +21,21 @@ public class DemoSeederTests(ApiFixture fixture) : IntegrationTest(fixture)
         return (await db.Users.CountAsync(), organizations);
     }
 
+    /// <summary>Per organization: customers, quotes, revisions, distinct statuses.</summary>
+    private async Task<(int Customers, int Quotes, int Revisions, int Statuses)> QuoteCountsAsync(Guid tenant)
+    {
+        await using var db = ContextFor(tenant);
+        return (await db.Customers.CountAsync(), await db.Quotes.CountAsync(), await db.QuoteRevisions.CountAsync(),
+            await db.Quotes.Select(q => q.Status).Distinct().CountAsync());
+    }
+
     [Fact]
     public async Task Seed_Twice_SameCounts()
     {
+        var boreas = DemoSeeder.Organizations[0].Id;
+        var ege = DemoSeeder.Organizations[1].Id;
         var before = await CountsAsync();
+        var quotesBefore = (await QuoteCountsAsync(boreas), await QuoteCountsAsync(ege));
 
         await using (var scope = Fixture.Factory.Services.CreateAsyncScope())
         {
@@ -33,6 +44,15 @@ public class DemoSeederTests(ApiFixture fixture) : IntegrationTest(fixture)
 
         before.ShouldBe((8, 2));
         (await CountsAsync()).ShouldBe(before);
+
+        // Spec 0002, Requirement 15: customers and quotes in every state, never duplicated.
+        quotesBefore.Item1.ShouldBe((5, 6, 9, 5)); // TASLAK, GÖNDERİLDİ, REVİZYONDA, KAZANILDI, KAYBEDİLDİ
+        quotesBefore.Item2.ShouldBe((2, 3, 4, 3));
+        (await QuoteCountsAsync(boreas), await QuoteCountsAsync(ege)).ShouldBe(quotesBefore);
+
+        // The counter continues after the seeded numbers: the next quote never collides.
+        await using var db = ContextFor(boreas);
+        (await new QuoteNumberAllocator(db).NextAsync(2026, CancellationToken.None)).Sequence.ShouldBe(7);
     }
 
     [Fact]
@@ -43,7 +63,8 @@ public class DemoSeederTests(ApiFixture fixture) : IntegrationTest(fixture)
             scope.ServiceProvider.GetRequiredService<AppDbContext>(),
             scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>(),
             new ProductionEnvironment(),
-            scope.ServiceProvider.GetRequiredService<IConfiguration>());
+            scope.ServiceProvider.GetRequiredService<IConfiguration>(),
+            TimeProvider.System);
 
         await Should.ThrowAsync<InvalidOperationException>(() => seeder.SeedAsync(CancellationToken.None));
     }
