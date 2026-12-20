@@ -132,6 +132,24 @@ MehmetDurdu25) ilgili gereksinimlere işlendi.
   yeşil; residue testi iki profilde temiz; her test adımı, hijyen anahtarları eklenmeden önceki ile aynı
   sayıda test çalıştırır.
 
+## Evidence
+Kanıt `./scripts/check` (full) ile yeniden üretilir; CI full green: https://github.com/mehmetdurdu/company-scorecard-v2/actions/runs/50634643576 @d992542, yerel `CHECK GREEN (full, 10 steps, 172 s)` @837e2cd. Hassas alan kriterlerinin her biri kasıtlı bozmayla RED kanıtlandı (VERIFY round 1, QA, plan `## Triage`).
+
+| Criterion | Evidence | Status |
+|---|---|---|
+| AC-1 | `AuthEndpointsTests::Login_ValidCredentials_ReturnsTokenAndOwnOrganization`, `::Login_EmailDifferentCase_Succeeds`, `::Scorecard_QuarterAndMonth_FollowOrganizationTimeZone`, `CalendarQuarterTests`, `AppShell.test.tsx`; bozma B1, B1b RED | PASS |
+| AC-2 | `AuthEndpointsTests::Login_WrongPasswordAndUnknownEmail_SameProblem`, `LoginServiceTests::Login_UnknownEmail_VerifiesDummyHash`, `LoginPage.test.tsx` (S-5, S-6); bozma B2, W1 RED | PASS |
+| AC-3 | `LoginServiceTests::Login_FourFailures_NotLocked`, `::Login_FifthFailure_Locks`, `::Login_AfterLockoutWindow_Succeeds`, `::Login_SuccessResetsCounter`, `::Login_ParallelFailures_StillLock`, `LoginPage.test.tsx` (S-7); bozma B3 RED | PASS |
+| AC-4 | `TokenFlowTests::Access_After15Minutes_Rejected`, `::Refresh_Rotates_OldRejected`, `::Refresh_Reuse_RevokesFamily`, `::Refresh_ParallelReuse_OnlyOneWins_AndFamilyRevoked`, `::Refresh_After14Days_Rejected`, `::Refresh_RotationKeepsOriginal14DayLimit`, `apiClient.test.ts`, `LoginPage.test.tsx` (S-8); bozma B4, B4b, W2 RED | PASS |
+| AC-5 | `TokenFlowTests::Logout_RevokesOnlyThisSession`, `::Logout_WithoutCookie_StillEndsThisSession`, `::Logout_WithAnotherUsersCookie_DoesNotEndTheirSession`, `AppShell.test.tsx`; bozma B5, W5 RED | PASS |
+| AC-6 | `EndpointSecurityTests::EveryEndpoint_RequiresAuth_ExceptAllowList`, `router.test.tsx`; bozma B6, B6b, W3 RED | PASS |
+| AC-7 | `RbacTests::Scorecard_EachRole_CanRead` (4 rol); bozma B7 RED | PASS |
+| AC-8 | `TenantIsolationTests::EveryIsolatedEndpoint_OtherTenantId_Returns404`, `::EveryProtectedEndpoint_DeclaresIsolationMetadata`, `::IsolationKind_MatchesRouteParameters`, `::CurrentTenantEndpoints_ShowOnlyOwnOrganization`, `TenantFilterTests::*`, `TenantFilterArchitectureTests::TenantOwned_HaveQueryFilter`; bozma B8, B8b, B8c, B8d RED | PASS |
+| AC-9 | `ScorecardPage.test.tsx` (S-2, S-3, S-4 + Tekrar dene); bozma W4 RED; 360 px ölçümü `scrollWidth=360` (giriş, karne); S-1…S-8 agent-captured, judged by MehmetDurdu25 at SHIP, 2026-12-20 | PASS |
+| AC-10 | `DemoSeederTests::Seed_Twice_SameCounts`, `::Seed_InProduction_Refused`; bozma B10, B10b RED; gerçek `seed` iki kez + Production reddi gözlendi | PASS |
+| AC-11 | `ArchitectureTests::*` (AD-1, 2, 3, 5, 6, mesaj kuralı, ham SQL), `TenantFilterArchitectureTests` (AD-4); kasıtlı ihlal (`parseFloat`) RED; `CHECK FAILED at test-unit @c6ec5f1` | PASS |
+| AC-12 | CI full green run 50634643576 @d992542 (tüm işler); `test-min` floor 25 / 37, web 19; RESIDUE CLEAN (full + fast) @4b66844 (plan `## Build evidence`) | PASS |
+
 ## Definition of Done
 - [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
 - [ ] `scripts/check` green
@@ -142,8 +160,8 @@ MehmetDurdu25) ilgili gereksinimlere işlendi.
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 (Approved sürümü değişmedi; R-07 sapmaları plan Amendments A-1…A-7'de) |
+| Fix rounds | 3 (fix-1, fix-2 review; fix-3 VERIFY — ADR-0002) |
+| Review findings: real / noise / deferred | 12 / 8 / 3 (review + VERIFY; real'lerden biri L-4 investigate → real) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 (henüz yayında değil) |
