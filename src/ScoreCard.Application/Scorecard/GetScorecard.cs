@@ -2,13 +2,16 @@ using Mediator;
 using Microsoft.EntityFrameworkCore;
 using ScoreCard.Application.Abstractions;
 using ScoreCard.Domain.Common;
-using ScoreCard.Domain.Periods;
+using ScoreCard.Domain.Quotes;
 using ScoreCard.Domain.Users;
 
 namespace ScoreCard.Application.Scorecard;
 
-/// <summary>One hero card. Value is null while the chain has no data (S-2, "Henüz veri yok").</summary>
-public sealed record HeroCardDto(string Key, string? Value);
+/// <summary>
+/// One hero card. Value is null while the chain has no data (S-2, "Henüz veri yok"). For the open
+/// pipeline card Value is the open total and Count / SubCount the open and in-revision quotes (S-12).
+/// </summary>
+public sealed record HeroCardDto(string Key, decimal? Value, int? Count = null, int? SubCount = null);
 
 public sealed record ScorecardDto(
     string OrganizationName,
@@ -24,7 +27,7 @@ public sealed record GetScorecard : IQuery<Result<ScorecardDto>>, IAuthorizedReq
     public static IReadOnlyCollection<Role> AllowedRoles => Roles.All;
 }
 
-public sealed class GetScorecardHandler(IAppDbContext db, ICurrentUser currentUser, TimeProvider clock)
+public sealed class GetScorecardHandler(IAppDbContext db, ICurrentUser currentUser, IOrganizationClock clock)
     : IQueryHandler<GetScorecard, Result<ScorecardDto>>
 {
     public static IReadOnlyList<string> HeroCardKeys { get; } =
@@ -32,23 +35,28 @@ public sealed class GetScorecardHandler(IAppDbContext db, ICurrentUser currentUs
 
     public async ValueTask<Result<ScorecardDto>> Handle(GetScorecard query, CancellationToken cancellationToken)
     {
-        var organization = await db.Organizations.AsNoTracking()
-            .SingleOrDefaultAsync(o => o.Id == currentUser.TenantId, cancellationToken)
-            .ConfigureAwait(false);
-        if (organization is null)
+        var now = await clock.NowAsync(cancellationToken).ConfigureAwait(false);
+        if (now is null)
         {
             return Error.NotFound();
         }
 
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(organization.TimeZoneId);
-        var now = clock.GetUtcNow();
-        var quarter = CalendarQuarter.Today(now, zone);
+        // Open pipeline (Requirement 13): last revision amount of every open quote; tenant-filtered.
+        var open = await db.Quotes.AsNoTracking()
+            .Where(q => q.Status == QuoteStatus.Draft || q.Status == QuoteStatus.Sent || q.Status == QuoteStatus.InRevision)
+            .Select(q => new { q.Status, Amount = q.Revisions.OrderByDescending(r => r.Number).Select(r => r.Amount).First() })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        var pipeline = open.Count == 0
+            ? new HeroCardDto("open-pipeline", null)
+            : new HeroCardDto("open-pipeline", open.Sum(o => o.Amount.Amount), open.Count, open.Count(o => o.Status == QuoteStatus.InRevision));
+
         return new ScorecardDto(
-            organization.Name,
+            now.OrganizationName,
             currentUser.DisplayName,
             currentUser.Role,
-            quarter.ToString(),
-            TimeZoneInfo.ConvertTime(now, zone).Month,
-            [.. HeroCardKeys.Select(k => new HeroCardDto(k, null))]);
+            now.Quarter.ToString(),
+            now.Month,
+            [.. HeroCardKeys.Select(k => k == pipeline.Key ? pipeline : new HeroCardDto(k, null))]);
     }
 }
