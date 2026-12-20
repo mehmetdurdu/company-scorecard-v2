@@ -29,3 +29,5 @@ fix-2 lands here with `Deferred by: auto`). Nothing lands here without that deci
   — Recommendation: public onay spec'inden önce hukuk görüşü; onay sayfasında sözleşme şartlarına bağlayan metin — Deferred by: MehmetDurdu25, 2026-12-20, hukuk görüşü bekleniyor
 - **B-7** — KVKK: aydınlatma metni, veri işleme sözleşmesi, silme/dışa aktarma hakları — Source: bootstrap 2026-12-20 (docs/security.md) — Severity: —
   — Recommendation: hukuk görüşü; kimlik spec'inde aydınlatma metni için yer ayrılır — Deferred by: MehmetDurdu25, 2026-12-20, hukuk görüşü bekleniyor
+- **B-8** — Çoklu sekmede eşzamanlı refresh sahte yeniden kullanım tespiti üretebilir (sekmeler kapanıp geri yüklenince hepsi S-8'e düşer) — Source: spec 0001 review round 1, L-5 — Severity: Low
+  — Recommendation: kısa yeniden kullanım tolerans penceresi ya da sekmeler arası kilit (Web Locks / BroadcastChannel); M-1 düzeltmesiyle uyumlu tasarlanır — Deferred by: MehmetDurdu25, 2026-12-20, spec çoklu sekmeyi kapsamıyor
