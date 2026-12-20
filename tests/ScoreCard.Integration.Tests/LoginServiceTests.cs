@@ -77,6 +77,16 @@ public class LoginServiceTests(ApiFixture fixture) : IntegrationTest(fixture)
     }
 
     [Fact]
+    public async Task Login_ParallelFailures_StillLock()
+    {
+        // Review 0001, H-1: a burst of parallel guesses must not share one stale failure count.
+        var attempts = Enumerable.Range(0, 12).Select(_ => LoginAsync(NewClient(), BoreasOwner, Wrong));
+        await Task.WhenAll(attempts);
+
+        (await AttemptAsync(ApiFixture.DemoPassword)).Error!.Code.ShouldBe("auth/locked-out");
+    }
+
+    [Fact]
     public async Task Login_UnknownEmail_VerifiesDummyHash()
     {
         var hasher = new CountingHasher();

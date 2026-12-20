@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using ScoreCard.Domain.Common;
 using ScoreCard.Infrastructure.Persistence;
@@ -37,37 +38,72 @@ public sealed class LoginService(
             return InvalidCredentials;
         }
 
+        // Concurrency (review 0001, H-1): every attempt takes a slot in the database with one atomic
+        // UPDATE before the password is checked, so parallel guesses cannot share a stale count. The
+        // tracked entity is never saved here — ConcurrencyStamp changes only through UserManager, so a
+        // read-modify-SaveChanges would lose updates under load.
         var now = clock.GetUtcNow();
-        if (user.LockoutEnd is { } lockedUntil && lockedUntil > now)
+        var windowStart = now - _options.FailureWindow;
+        var counted = await db.Users
+            .Where(u => u.Id == user.Id && (u.LockoutEnd == null || u.LockoutEnd <= now))
+            .ExecuteUpdateAsync(
+                s => s
+                    .SetProperty(
+                        u => u.AccessFailedCount,
+                        u => u.LastFailedSignInAt == null || u.LastFailedSignInAt <= windowStart ? 1 : u.AccessFailedCount + 1)
+                    .SetProperty(u => u.LastFailedSignInAt, now),
+                ct)
+            .ConfigureAwait(false);
+        if (counted == 0)
         {
             return LockedOut;
         }
 
-        if (user.LastFailedSignInAt is { } lastFailure && now - lastFailure >= _options.FailureWindow)
+        // Fail closed: another attempt may have counted in between; seeing more is never seeing less.
+        var attempt = await db.Users.AsNoTracking().Where(u => u.Id == user.Id)
+            .Select(u => u.AccessFailedCount).SingleAsync(ct).ConfigureAwait(false);
+        if (attempt > _options.MaxFailedSignIns)
         {
-            user.AccessFailedCount = 0;
+            await LockAsync(user.Id, now, ct).ConfigureAwait(false);
+            return LockedOut;
         }
 
         var verdict = users.PasswordHasher.VerifyHashedPassword(user, user.PasswordHash, password ?? string.Empty);
         if (verdict == PasswordVerificationResult.Failed)
         {
-            user.AccessFailedCount++;
-            user.LastFailedSignInAt = now;
-            var locked = user.AccessFailedCount >= _options.MaxFailedSignIns;
-            if (locked)
+            if (attempt < _options.MaxFailedSignIns)
             {
-                user.LockoutEnd = now + _options.LockoutDuration;
-                user.AccessFailedCount = 0;
+                return InvalidCredentials;
             }
 
-            await db.SaveChangesAsync(ct).ConfigureAwait(false);
-            return locked ? LockedOut : InvalidCredentials;
+            await LockAsync(user.Id, now, ct).ConfigureAwait(false);
+            return LockedOut;
         }
 
-        user.AccessFailedCount = 0;
-        user.LastFailedSignInAt = null;
-        user.LockoutEnd = null;
-        await db.SaveChangesAsync(ct).ConfigureAwait(false);
+        // Success resets the counter — unless the account was locked while the password was checked.
+        var reset = await db.Users
+            .Where(u => u.Id == user.Id && (u.LockoutEnd == null || u.LockoutEnd <= now))
+            .ExecuteUpdateAsync(
+                s => s
+                    .SetProperty(u => u.AccessFailedCount, 0)
+                    .SetProperty(u => u.LastFailedSignInAt, (DateTimeOffset?)null)
+                    .SetProperty(u => u.LockoutEnd, (DateTimeOffset?)null),
+                ct)
+            .ConfigureAwait(false);
+        if (reset == 0)
+        {
+            return LockedOut;
+        }
+
         return await tokens.IssueAsync(user, ct).ConfigureAwait(false);
     }
+
+    private Task<int> LockAsync(Guid userId, DateTimeOffset now, CancellationToken ct) =>
+        db.Users
+            .Where(u => u.Id == userId && (u.LockoutEnd == null || u.LockoutEnd <= now))
+            .ExecuteUpdateAsync(
+                s => s
+                    .SetProperty(u => u.LockoutEnd, now + _options.LockoutDuration)
+                    .SetProperty(u => u.AccessFailedCount, 0),
+                ct);
 }
