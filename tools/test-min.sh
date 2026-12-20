@@ -10,7 +10,9 @@ trap 'rm -f "$out"' EXIT
 "$@" >"$out" 2>&1; rc=$?
 cat "$out"
 [ "$rc" -eq 0 ] || exit "$rc"
-total=$(grep -E '^[[:space:]]*total:[[:space:]]*[0-9]+' "$out" | awk '{ s += $2 } END { print s + 0 }')
+# CI output carries ANSI colour codes even when piped (e.g. ESC[m before "total:"): strip them first.
+esc=$(printf '\033')
+total=$(sed "s/${esc}\[[0-9;]*[A-Za-z]//g" "$out" | grep -E '^[[:space:]]*total:[[:space:]]*[0-9]+' | awk '{ s += $2 } END { print s + 0 }')
 if [ "$total" -lt "$min" ]; then
   echo "test-min: ran $total test(s), expected at least $min" >&2
   exit 1
