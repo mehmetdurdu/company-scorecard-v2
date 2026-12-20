@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- AD-3: Application only; never Identity/JWT or the internal API. -->
+  <ItemGroup>
+    <ProjectReference Include="..\ScoreCard.Application\ScoreCard.Application.csproj" />
+  </ItemGroup>
+</Project>

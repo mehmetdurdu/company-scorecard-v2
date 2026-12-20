@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/ScoreCard.Domain/ScoreCard.Domain.csproj" />
+    <ProjectReference Include="../../src/ScoreCard.Application/ScoreCard.Application.csproj" />
+    <ProjectReference Include="../../src/ScoreCard.Infrastructure/ScoreCard.Infrastructure.csproj" />
+    <ProjectReference Include="../../src/ScoreCard.PublicQuotes/ScoreCard.PublicQuotes.csproj" />
+    <ProjectReference Include="../../src/ScoreCard.Api/ScoreCard.Api.csproj" />
+    <PackageReference Include="NetArchTest.Rules" />
+  </ItemGroup>
+</Project>

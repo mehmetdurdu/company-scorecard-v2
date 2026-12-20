@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- AD-1: no project or framework references, ever. -->
+</Project>
