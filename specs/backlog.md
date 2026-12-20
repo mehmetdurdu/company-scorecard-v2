@@ -23,3 +23,9 @@ fix-2 lands here with `Deferred by: auto`). Nothing lands here without that deci
   — Recommendation: v1 yalnız tahsil edilen gelir; metrik soyutlaması genişlemeye açık tutulur — Deferred by: MehmetDurdu25, 2026-12-20, v1 kapsamı dışında
 - **B-4** — Brüt (KDV dahil) gösterim tercihi — Source: bootstrap 2026-12-20 (brief §12) — Severity: —
   — Recommendation: v1 yalnız KDV hariç (BR-13); talep olursa kurum gösterim parametresi — Deferred by: MehmetDurdu25, 2026-12-20, muhasebe ayrımıyla tutarlılık
+- **B-5** — Fiyatlama: kurum başı sabit mi, kullanıcı başı mı — Source: bootstrap 2026-12-20 (brief §12) — Severity: —
+  — Recommendation: satış kararı; v1 kodunu etkilemez, giriş fiyatı düşük tutulmalı — Deferred by: MehmetDurdu25, 2026-12-20, ürün/satış kararı
+- **B-6** — Public onayın hukuki değeri (e-imza değil, sipariş teyidi) — Source: bootstrap 2026-12-20 (brief §12) — Severity: —
+  — Recommendation: public onay spec'inden önce hukuk görüşü; onay sayfasında sözleşme şartlarına bağlayan metin — Deferred by: MehmetDurdu25, 2026-12-20, hukuk görüşü bekleniyor
+- **B-7** — KVKK: aydınlatma metni, veri işleme sözleşmesi, silme/dışa aktarma hakları — Source: bootstrap 2026-12-20 (docs/security.md) — Severity: —
+  — Recommendation: hukuk görüşü; kimlik spec'inde aydınlatma metni için yer ayrılır — Deferred by: MehmetDurdu25, 2026-12-20, hukuk görüşü bekleniyor
