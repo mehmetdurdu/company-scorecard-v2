@@ -1,6 +1,6 @@
 # Spec 0002 — Teklif Hattı: teklif açma, revizyon, sonuçlandırma
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0002-plan.md`
 - Self-critique: done
