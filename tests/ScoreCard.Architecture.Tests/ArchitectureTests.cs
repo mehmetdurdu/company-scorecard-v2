@@ -30,7 +30,7 @@ public class ArchitectureTests
         // IAuthorizedRequest messages, so a message without it would skip both silently.
         var offenders = new[] { Application, PublicQuotes, Api }
             .SelectMany(a => a.GetTypes())
-            .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(Mediator.IMessage).IsAssignableFrom(t))
+            .Where(t => t is { IsAbstract: false, IsInterface: false } && typeof(Mediator.IMessage).IsAssignableFrom(t)) // classes and structs
             .Where(t => !typeof(Application.Abstractions.IAuthorizedRequest).IsAssignableFrom(t))
             .Select(t => t.FullName)
             .ToList();
