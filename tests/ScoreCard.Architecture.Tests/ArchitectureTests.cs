@@ -88,6 +88,36 @@ public class ArchitectureTests
     }
 
     [Fact]
+    public void RawSql_CarriesTenantParameter()
+    {
+        // AD-5, second half (review 0001, L-6; heuristic source scan like AD-6): every raw-SQL call in
+        // Infrastructure names the tenant — a tenant_id column or a {tenant…} interpolated parameter.
+        var root = Path.Combine(RepoRoot(), "src", "ScoreCard.Infrastructure");
+        var call = new Regex(
+            @"\b(SqlQuery|SqlQueryRaw|FromSql|FromSqlRaw|FromSqlInterpolated|ExecuteSql|ExecuteSqlRaw|ExecuteSqlInterpolated)(Async)?\s*(<[^>]*>)?\s*\(",
+            RegexOptions.CultureInvariant);
+        var tenant = new Regex(@"tenant_id|\{\s*[A-Za-z_.]*tenant[A-Za-z_.]*\s*\}", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+        var offenders = new List<string>();
+        foreach (var file in Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories)
+                     .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}Migrations{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                                 && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)))
+        {
+            var text = File.ReadAllText(file);
+            foreach (Match m in call.Matches(text))
+            {
+                var end = text.IndexOf(';', m.Index);
+                var statement = text[m.Index..(end < 0 ? text.Length : end)];
+                if (!tenant.IsMatch(statement))
+                {
+                    offenders.Add($"{Path.GetFileName(file)}: {statement.Split('\n')[0].Trim()}");
+                }
+            }
+        }
+
+        offenders.ShouldBeEmpty("raw SQL must carry the tenant parameter (docs/architecture.md, AD-5)");
+    }
+
+    [Fact]
     public void Frontend_DoesNoPersistedMoneyArithmetic()
     {
         // AD-6 (heuristic guard): money arrives as decimal strings; the web never parses it into floats.

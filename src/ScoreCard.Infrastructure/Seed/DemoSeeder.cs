@@ -46,15 +46,15 @@ public sealed class DemoSeeder(
             throw new InvalidOperationException("Seed:DemoPassword is not set (user-secrets or .env; see .env.example).");
         }
 
-        foreach (var (id, name, domain) in Organizations)
+        foreach (var (tenantId, name, domain) in Organizations)
         {
             // Organizations are tenant-filtered and the seeder has no tenant context, so existence is checked
             // with parameterized SQL whose only parameter is the tenant id itself (AD-5; no IgnoreQueryFilters).
-            var exists = await db.Database.SqlQuery<int>($"SELECT 1 AS \"Value\" FROM organizations WHERE id = {id}")
+            var exists = await db.Database.SqlQuery<int>($"SELECT 1 AS \"Value\" FROM organizations WHERE id = {tenantId}")
                 .AnyAsync(ct).ConfigureAwait(false);
             if (!exists)
             {
-                db.Organizations.Add(Organization.Create(id, name));
+                db.Organizations.Add(Organization.Create(tenantId, name));
                 await db.SaveChangesAsync(ct).ConfigureAwait(false);
             }
 
@@ -72,7 +72,7 @@ public sealed class DemoSeeder(
                     UserName = email,
                     Email = email,
                     EmailConfirmed = true,
-                    TenantId = id,
+                    TenantId = tenantId,
                     Role = role,
                     DisplayName = person,
                 };
