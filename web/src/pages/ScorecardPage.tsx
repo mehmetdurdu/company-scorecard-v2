@@ -1,14 +1,18 @@
 import { useScorecard } from '../scorecard/useScorecard';
 
-const heroLabels: Record<string, string> = {
-  'target-vs-actual': 'Q4 HEDEFİ → GERÇEKLEŞEN',
-  'open-pipeline': 'AÇIK TEKLİF HATTI',
-  'month-income-minus-expense': 'BU AY GELİR − GİDER',
-  'overdue-collections': 'GECİKEN TAHSİLAT',
-};
+// Period labels come from the API (organization time zone), never from the browser clock.
+const heroLabel = (key: string, quarter: string) =>
+  ({
+    'target-vs-actual': `${quarter.split(' ').at(-1) ?? ''} HEDEFİ → GERÇEKLEŞEN`,
+    'open-pipeline': 'AÇIK TEKLİF HATTI',
+    'month-income-minus-expense': 'BU AY GELİR − GİDER',
+    'overdue-collections': 'GECİKEN TAHSİLAT',
+  })[key] ?? key;
 
-const monthName = () =>
-  new Date().toLocaleDateString('tr-TR', { month: 'long', timeZone: 'Europe/Istanbul' });
+const monthName = (month: number) =>
+  new Date(Date.UTC(2000, month - 1, 15))
+    .toLocaleDateString('tr-TR', { month: 'long', timeZone: 'UTC' })
+    .toLocaleUpperCase('tr-TR');
 
 export function ScorecardPage() {
   const { data, isPending, isError, refetch, isFetching } = useScorecard();
@@ -52,8 +56,8 @@ export function ScorecardPage() {
       </div>
       <div className="cards">
         {data.heroCards.map((card) => (
-          <section key={card.key} className="card" aria-label={heroLabels[card.key] ?? card.key}>
-            <h2 className="eyebrow">{heroLabels[card.key] ?? card.key}</h2>
+          <section key={card.key} className="card" aria-label={heroLabel(card.key, data.quarter)}>
+            <h2 className="eyebrow">{heroLabel(card.key, data.quarter)}</h2>
             <div className="card-value">—</div>
             <div className="muted small">Henüz veri yok</div>
           </section>
@@ -84,7 +88,7 @@ export function ScorecardPage() {
             <div className="muted small">Henüz veri yok</div>
           </section>
           <section className="panel" aria-label="Gider dağılımı">
-            <h2 className="eyebrow">GİDER DAĞILIMI — {monthName().toLocaleUpperCase('tr-TR')}</h2>
+            <h2 className="eyebrow">GİDER DAĞILIMI — {monthName(data.month)}</h2>
             <div className="muted small">Henüz veri yok</div>
           </section>
         </div>

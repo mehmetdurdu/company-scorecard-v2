@@ -7,6 +7,7 @@ export const emptyScorecard: Scorecard = {
   userDisplayName: 'Selim Boreas',
   role: 'Owner',
   quarter: '2026 Q4',
+  month: 12,
   heroCards: [
     { key: 'target-vs-actual', value: null },
     { key: 'open-pipeline', value: null },

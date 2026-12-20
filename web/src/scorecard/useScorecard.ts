@@ -10,6 +10,8 @@ export type Scorecard = {
   userDisplayName: string;
   role: Role;
   quarter: string;
+  /** 1–12, today's month in the organization's time zone. */
+  month: number;
   heroCards: HeroCard[];
 };
 

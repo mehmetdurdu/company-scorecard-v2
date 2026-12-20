@@ -35,6 +35,19 @@ describe('ScorecardPage', () => {
     ).toBeInTheDocument();
   });
 
+  it('labels follow the API period, not the browser clock', async () => {
+    signedIn();
+    server.use(
+      http.get('*/api/scorecard', () =>
+        HttpResponse.json({ ...emptyScorecard, quarter: '2027 Q1', month: 1 }),
+      ),
+    );
+    renderApp('/');
+
+    expect(await screen.findByRole('region', { name: 'Q1 HEDEFİ → GERÇEKLEŞEN' })).toBeInTheDocument();
+    expect(screen.getByText('GİDER DAĞILIMI — OCAK')).toBeInTheDocument();
+  });
+
   it('S-3: shows the skeleton while loading', async () => {
     signedIn();
     server.use(http.get('*/api/scorecard', () => new Promise(() => {})));

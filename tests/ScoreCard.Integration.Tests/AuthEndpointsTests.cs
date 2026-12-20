@@ -20,7 +20,22 @@ public class AuthEndpointsTests(ApiFixture fixture) : IntegrationTest(fixture)
         body.GetProperty("userDisplayName").GetString().ShouldBe("Selim Boreas");
         body.GetProperty("role").GetString().ShouldBe("Owner");
         body.GetProperty("quarter").GetString().ShouldBe("2026 Q4");
+        body.GetProperty("month").GetInt32().ShouldBe(12);
         body.GetProperty("heroCards").EnumerateArray().ShouldAllBe(c => c.GetProperty("value").ValueKind == JsonValueKind.Null);
+    }
+
+    [Fact]
+    public async Task Scorecard_QuarterAndMonth_FollowOrganizationTimeZone()
+    {
+        // Review 0001, L-3: 2026-12-31 21:30 UTC is already 2027-01-01 in Europe/Istanbul.
+        Fixture.Clock.Set(new DateTimeOffset(2026, 12, 31, 21, 30, 0, TimeSpan.Zero));
+        var session = await SignInAsync(BoreasOwner);
+
+        var body = await (await session.Client.SendAsync(Authorized(HttpMethod.Get, "/api/scorecard", session.AccessToken)))
+            .Content.ReadFromJsonAsync<JsonElement>();
+
+        body.GetProperty("quarter").GetString().ShouldBe("2027 Q1");
+        body.GetProperty("month").GetInt32().ShouldBe(1);
     }
 
     [Theory]

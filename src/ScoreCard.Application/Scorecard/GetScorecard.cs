@@ -15,6 +15,7 @@ public sealed record ScorecardDto(
     string UserDisplayName,
     Role Role,
     string Quarter,
+    int Month,
     IReadOnlyList<HeroCardDto> HeroCards);
 
 /// <summary>The caller's scorecard. Walking skeleton: frame and context only, every figure empty.</summary>
@@ -40,12 +41,14 @@ public sealed class GetScorecardHandler(IAppDbContext db, ICurrentUser currentUs
         }
 
         var zone = TimeZoneInfo.FindSystemTimeZoneById(organization.TimeZoneId);
-        var quarter = CalendarQuarter.Today(clock.GetUtcNow(), zone);
+        var now = clock.GetUtcNow();
+        var quarter = CalendarQuarter.Today(now, zone);
         return new ScorecardDto(
             organization.Name,
             currentUser.DisplayName,
             currentUser.Role,
             quarter.ToString(),
+            TimeZoneInfo.ConvertTime(now, zone).Month,
             [.. HeroCardKeys.Select(k => new HeroCardDto(k, null))]);
     }
 }
