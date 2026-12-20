@@ -59,7 +59,9 @@ public sealed class LoginService(
             return LockedOut;
         }
 
-        // Fail closed: another attempt may have counted in between; seeing more is never seeing less.
+        // Another attempt may have counted in between (we may see more), or a lock or a success may have
+        // reset the counter (we may see less). Either way the right-password path stays fail-closed: its
+        // reset below runs only while the account is not locked.
         var attempt = await db.Users.AsNoTracking().Where(u => u.Id == user.Id)
             .Select(u => u.AccessFailedCount).SingleAsync(ct).ConfigureAwait(false);
         if (attempt > _options.MaxFailedSignIns)
