@@ -1,0 +1,105 @@
+# Domain
+
+> Kaynak: `docs/brief/sirket-karnesi-domain-brief-v2.pdf` (Alan Tanım Dokümanı v2.0) ve bootstrap
+> mülakatı (2026-12-20). Burada yazmayan bir terim için anlam uydurulmaz — R-ramp ile sorulur.
+
+## Ürün
+
+**Şirket Karnesi (Company Scorecard):** 5–100 kişilik KOBİ'ler için çok kiracılı SaaS. Teklif → iş →
+gelir planı → tahsilat → hedef zincirini tek yönetim görünümünde birleştirir.
+
+- **Kurucu ilke:** hedef gerçekleşmesi elle girilmez; zincirden akar. Kullanıcıya çift veri girişi
+  yaptıran her tasarım reddedilir.
+- **Konum:** CRM değildir (iletişim geçmişi, aktivite, pazarlama yok); muhasebe programı değildir
+  (fatura, KDV, resmi defter yok). Tutarlar KDV hariç yönetim rakamlarıdır.
+- **Personalar:** Sahip/GM (karneyi okur, hedef koyar) · Satış (teklif hattı) · Finans/Operasyon
+  (gelir planı, tahsilat, gider) · Görüntüleyici (salt okunur).
+- **v1 kapsamı:** 6 ekran (Karne, Teklif Hattı, İş ve Gelir Planı, Giderler, Hedefler, Public Teklif
+  Onayı), zincirin tamamı, token'lı public onay, Excel içe aktarım (müşteri, açık teklif, gider —
+  zorunlu), 4 rol + RBAC, Redis önbellekli karne, OTel/Grafana, k6 ay sonu paketi, haftalık e-posta
+  özeti. **Kapsam dışı:** muhasebe entegrasyonu, çoklu para birimi, teklif PDF'i, aktivite/görev
+  takibi, dış API.
+- **Teslim sırası:** (1) walking skeleton — giriş, tenant, boş karne; (2) teklif; (3) iş; (4) gelir
+  planı; (5) karne; (6) public onay; (7) Excel içe aktarım. Gider ve hedef ekranları ilgili karne
+  dilimiyle gelir.
+- **v1 başarı kriterleri:** pilot şirket 4 hafta canlı; tekliflerin ≥%80'i sistemde; aylık kapanış
+  ≤30 dk; GM karneyi haftada ≥2 kez açıyor.
+
+## Ubiquitous language
+
+Kod tanımlayıcıları İngilizcedir (`docs/conventions.md`); aşağıdaki TR → EN eşlemesi bağlayıcıdır.
+
+| Term | Meaning | Notes / not to be confused with |
+|---|---|---|
+| Kurum / Kiracı (`Organization`, tenant) | Ürünü kullanan şirket; tüm iş verisinin sahibi ve izolasyon birimi | Müşteri ile karıştırılmaz — müşteri, kurumun müşterisidir |
+| Kullanıcı (`User`) | Bir kuruma bağlı kişi; tek rolü vardır: sahip · satış · finans · görüntüleyici | Bir kullanıcı tek kuruma bağlıdır (v1) |
+| Müşteri (`Customer`) | Hafif kart: unvan, iletişim, etiketler; teklif ve işlerin çapası | CRM kaydı değildir — iletişim geçmişi yok |
+| Teklif (`Quote`) | `TKF-YYYY-NNN` kimlikli, sürümlü satış teklifi | Revizyon ayrı teklif değildir |
+| Revizyon (`QuoteRevision`) | Teklifin sürümü (R0, R1, …): tutar, kapsam notu, tarih; salt ekleme | Son sürüm = geçerli sürüm |
+| Kayıp nedeni (`LossReason`) | fiyat · rakip · zamanlama · diğer | Kazanma oranı raporunu besler |
+| İş (`Job`) | `İŞ-NNN` kimlikli sözleşme; kazanılan tekliften ya da doğrudan açılır | Kodda/URL'de `IS-NNN` (ASCII), ekranda `İŞ-NNN` |
+| Sözleşme tutarı (`ContractAmount`) | İşin toplam tutarı; tekliften geliyorsa son revizyon tutarı | |
+| Dağıtım şablonu (`AllocationTemplate`) | tek seferlik · N eşit taksit · aylık tekrarlı (bitişli/süresiz) · elle | |
+| Gelir Planı Satırı (`RevenueLine`) | İşin bir döneme düşen planlanan tutarı | Fatura değildir |
+| Tahsilat (`Collection`) | Satırın TAHSİL_EDİLDİ işaretlenmesi (tarih + isteğe bağlı not) | Gerçekleşmenin tek kaynağı (nakit esası) |
+| Geciken tahsilat (`Overdue`) | BEKLİYOR + dönemi geçmiş satır — **hesaplanır, durum değildir** | |
+| Gider (`Expense`) | Tarih, kurum tanımlı kategori, tutar, açıklama, isteğe bağlı aylık tekrar kuralı | Tekrarlı gider gelecek aylara projeksiyon üretir |
+| Hedef (`Target`) | Dönem (ay) × metrik tutarı; v1 metriği: tahsil edilen gelir | Çeyrek/yıl = ayların toplamı |
+| Gerçekleşme (`Actual`) | Döneme düşen tahsilat toplamı | Elle girilmez |
+| Dönem (`Period`) | Takvim ayı, `YYYY-MM` | Mali yıl başlangıcı kurum ayarıdır |
+| Karne (`Scorecard`) | Hesaplanan görünüm: hedef vs gerçekleşme, açık hat, gelir−gider, geciken tahsilat, ileri projeksiyon | **Varlık değildir**, tablo tutulmaz |
+| Teklif Hattı (`Pipeline`) | Açık teklifler (TASLAK, GÖNDERİLDİ, REVİZYONDA), durum ve yaş | Önbelleksizdir (tazelik > hız) |
+| Kazanma oranı (`WinRate`) | Kazanılan / sonuçlanan (KAZANILDI + KAYBEDİLDİ) teklif oranı | VAZGEÇİLDİ paydaya girmez |
+| Public teklif bağlantısı (`PublicQuoteLink`) | Müşterinin girişsiz, tekil ve süreli token ile teklifi görüp onayladığı bağlantı | İnternete açık tek yüzey |
+| Olay günlüğü (`EventLog`) | Durum geçişi, revizyon, hedef değişikliği, güvenlik olayı; aktör + zaman; salt ekleme | Uygulama logu değildir |
+
+## Business rules
+
+- **BR-1:** Revizyonlar salt eklenir. Eski sürüm silinmez ve değiştirilmez; geçerli sürüm son sürümdür.
+- **BR-2:** Teklif durum makinesi: TASLAK → GÖNDERİLDİ ⇄ REVİZYONDA → KAZANILDI | KAYBEDİLDİ |
+  VAZGEÇİLDİ. Üç sonuç durumu sonludur (geri dönüş yok). KAYBEDİLDİ bir kayıp nedeni ister.
+- **BR-3:** KAZANILDI → iş açılır; sözleşme tutarı son revizyonun tutarıdır. Teklifsiz (doğrudan) iş
+  açılabilir. Bir teklif en fazla bir işe dönüşür.
+- **BR-4:** İş durumları: AKTİF → TAMAMLANDI | İPTAL.
+- **BR-5:** RevenueLine durumları: BEKLİYOR → TAHSİL_EDİLDİ. GECİKTİ ayrı durum değildir:
+  BEKLİYOR ve dönemin son günü kurumun saat diliminde bugünden önce → GECİKTİ (hesaplanır).
+- **BR-6:** Gerçekleşme yalnızca tahsilattan doğar (v1 nakit esası). Karne toplamları sorgu/görünümdür;
+  ayrı toplam tablosu tutulmaz.
+- **BR-7:** Çeyrek ve yıl hedefi ay hedeflerinin toplamıdır (roll-up). Elle çeyrek hedefi girilebilir;
+  ay toplamından farklıysa fark uyarıyla gösterilir.
+- **BR-8:** Her hedef değişikliği tarihçelenir (kim, ne zaman, eski değer). EventLog salt eklenir.
+- **BR-9:** Dağıtım: satırların toplamı her zaman sözleşme tutarına eşittir. N eşit taksitte kuruş farkı
+  son taksite eklenir (`docs/conventions.md`, Data rules).
+- **BR-10:** Kısmi tahsilat satırı böler: tahsil edilen kısım TAHSİL_EDİLDİ, kalan aynı dönemde yeni bir
+  BEKLİYOR satırı olur. Bölme toplamı korur. Ayrıca "kısmi" durumu yoktur.
+- **BR-11:** Süresiz aylık işlerde satırlar ileriye 12 ay üretilir ve süre ilerledikçe uzatılır; bitişli
+  işlerde ufuk sözleşme sonudur.
+- **BR-12:** Ay kapanışı kilitlenmez (v1). Geçmiş döneme dokunan her değişiklik EventLog'a "geçmiş
+  dönem düzeltmesi" olarak yazılır.
+- **BR-13:** Tutarlar KDV hariçtir, tek para birimi (kurum ayarı) ile tutulur.
+- **BR-14:** Tekrarlı gider gelecek aylara projeksiyon üretir; ay içinde öneri olarak gelir, tek tıkla
+  onaylanınca gider kaydı olur.
+- **BR-15:** Public onay, müşteriye gösterilen revizyona bağlanır; arada yeni revizyon oluştuysa onay
+  reddedilir ve güncel özet yeniden gösterilir. Onay kaydı değiştirilemez ve işin açılışını tetikler.
+
+## Key domain invariants
+
+- Bir kiracının verisi hiçbir yoldan başka kiracıya görünmez (sorgu, önbellek, log, hata mesajı).
+- Gerçekleşme hiçbir ekrandan elle girilemez.
+- Bir işin gelir planı satırlarının toplamı = sözleşme tutarı (bölme ve elle düzenleme dahil).
+- Revizyon, onay kaydı ve EventLog satırları değiştirilmez ve silinmez.
+- Karne rakamları saklanmaz; her zaman zincirden hesaplanır (önbellek yalnız hesaplanmış değerin kopyasıdır).
+
+## Sensitive areas
+
+- **Tenant izolasyonu ve RBAC** — `tenant_id` global filtresi, pipeline yetki adımı, başka kiracının
+  kaydına 404, önbellek anahtarları. Hata = başka şirketin finans verisi sızar.
+- **Kimlik** — parola hash'i, JWT/yenileme, Google/Microsoft girişi, brute force kilidi.
+- **Public teklif bağlantısı** — token üretimi ve saklanması, süre, rate limit, değiştirilemez onay kaydı.
+- **Para** — tutarlar, dağıtım ve yuvarlama, tahsilat ve bölme, hedef ve karne hesapları.
+
+## Açık kararlar (bootstrap'ta ertelendi)
+
+v1'de karar: nakit esası, KDV hariç gösterim, tek hedef metriği (tahsil edilen gelir). Tahakkuk esası,
+brüt gösterim ve ek hedef metrikleri `specs/backlog.md`'dedir. Fiyatlama, public onayın hukuki değeri ve
+KVKK yükümlülükleri ürün/hukuk kararıdır (bkz. `specs/backlog.md`).
