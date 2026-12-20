@@ -37,7 +37,7 @@
 | Rol | Teklif | İş / Gelir | Gider | Hedef | Karne |
 |---|---|---|---|---|---|
 | Sahip | tümü | tümü | tümü | yaz | tümü |
-| Satış | kendi teklifleri | okuma | — | — | okuma |
+| Satış | tümünü okur, kendi tekliflerini yazar | okuma | — | — | okuma |
 | Finans | okuma | tahsilat işler | tümü | — | okuma |
 | Görüntüleyici | — | — | — | — | okuma |
 
