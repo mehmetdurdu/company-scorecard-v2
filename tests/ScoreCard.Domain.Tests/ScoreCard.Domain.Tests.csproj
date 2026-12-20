@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/ScoreCard.Domain/ScoreCard.Domain.csproj" />
+  </ItemGroup>
+</Project>

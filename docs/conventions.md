@@ -20,7 +20,10 @@
 - React 19 · TypeScript 5 (strict) · Vite · TanStack Query · React Router · Node 24 LTS · pnpm
   (`packageManager` alanı ile sabit) · `pnpm-lock.yaml`.
 - PostgreSQL 18 · Redis 8 · k6 — **Docker konteynerinde** (yerel kurulum yok).
-- Kesin yama sürümleri walking skeleton spec'inde sabitlenir.
+- Kesin sürümler (spec 0001): .NET SDK 10.0.401 · EF Core / ASP.NET 10.0.16 · Npgsql EF 10.0.4 · Mediator 3.0.2 ·
+  FluentValidation 12.2.0 · xUnit v3 4.0.4 (Microsoft.Testing.Platform) · Testcontainers 4.17.0 · React 19.3 ·
+  React Router 7.18 · TanStack Query 5.108 · Vite 8.4 · Vitest 5.1 · TypeScript 5.9 · pnpm 10.34. Tam liste:
+  `Directory.Packages.props` ve `web/package.json` + lock dosyaları (tek kaynak onlardır).
 
 ## Naming
 - .NET standart kuralları; dosya başına tek tip; namespace = klasör.

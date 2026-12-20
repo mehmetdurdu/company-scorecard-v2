@@ -23,7 +23,8 @@
 
 ## AuthN / AuthZ
 - **Varsayılan reddet:** her endpoint bir yetki politikası ister; anonim uçlar yalnız `ScoreCard.PublicQuotes`
-  modülündedir — bir test bunu doğrular.
+  modülünde ve kimlik doğrulama uçlarındadır (`POST /api/auth/login`, `POST /api/auth/refresh`); başka anonim
+  uç yoktur — `EndpointSecurityTests` listeyi birebir doğrular. Çıkış kimlik ister.
 - **Sıra (pipeline):** doğrulama → RBAC → tenant bağlamı. Tenant JWT claim'inden çözülür; tenant'sız
   sorgu çalışmaz (`docs/architecture.md`).
 - **Kimlik (A02/A07):** ASP.NET Core Identity, varsayılan PBKDF2 hash; parola ≥ 10 karakter. Access JWT

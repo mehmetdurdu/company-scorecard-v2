@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ScoreCard.Api/ScoreCard.Api.csproj" />
+    <Project Path="src/ScoreCard.Application/ScoreCard.Application.csproj" />
+    <Project Path="src/ScoreCard.Domain/ScoreCard.Domain.csproj" />
+    <Project Path="src/ScoreCard.Infrastructure/ScoreCard.Infrastructure.csproj" />
+    <Project Path="src/ScoreCard.PublicQuotes/ScoreCard.PublicQuotes.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ScoreCard.Application.Tests/ScoreCard.Application.Tests.csproj" />
+    <Project Path="tests/ScoreCard.Architecture.Tests/ScoreCard.Architecture.Tests.csproj" />
+    <Project Path="tests/ScoreCard.Domain.Tests/ScoreCard.Domain.Tests.csproj" />
+    <Project Path="tests/ScoreCard.Integration.Tests/ScoreCard.Integration.Tests.csproj" />
+  </Folder>
+</Solution>

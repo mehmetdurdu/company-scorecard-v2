@@ -29,3 +29,9 @@ fix-2 lands here with `Deferred by: auto`). Nothing lands here without that deci
   — Recommendation: public onay spec'inden önce hukuk görüşü; onay sayfasında sözleşme şartlarına bağlayan metin — Deferred by: MehmetDurdu25, 2026-12-20, hukuk görüşü bekleniyor
 - **B-7** — KVKK: aydınlatma metni, veri işleme sözleşmesi, silme/dışa aktarma hakları — Source: bootstrap 2026-12-20 (docs/security.md) — Severity: —
   — Recommendation: hukuk görüşü; kimlik spec'inde aydınlatma metni için yer ayrılır — Deferred by: MehmetDurdu25, 2026-12-20, hukuk görüşü bekleniyor
+- **B-8** — Çoklu sekmede eşzamanlı refresh sahte yeniden kullanım tespiti üretebilir (sekmeler kapanıp geri yüklenince hepsi S-8'e düşer) — Source: spec 0001 review round 1, L-5 — Severity: Low
+  — Recommendation: kısa yeniden kullanım tolerans penceresi ya da sekmeler arası kilit (Web Locks / BroadcastChannel); M-1 düzeltmesiyle uyumlu tasarlanır — Deferred by: MehmetDurdu25, 2026-12-20, spec çoklu sekmeyi kapsamıyor
+- **B-9** — Refresh'te telafi edici iptaller (yeniden kullanım iptali, halef eklendikten sonraki kontrol) isteğin `CancellationToken`'ına bağlı; istek tam o anda iptal edilirse ailenin access token'ları 15 dakikaya kadar geçerli kalabilir — Source: spec 0001 review round 2, I-1 — Severity: Info
+  — Recommendation: telafi edici yazmalarda `CancellationToken.None`; B-8 ile birlikte ele alınır — Deferred by: MehmetDurdu25, 2026-12-20, pencere çok dar ve etki token ömrüyle sınırlı
+- **B-10** — Üst çubuktaki "Çıkış" düğmesi 36 px; spec 0001 User experience dokunma hedefi ≥ 44 px ister (360 px'te ölçüldü) — Source: spec 0001 VERIFY round 1, L-1 — Severity: Low
+  — Recommendation: bir sonraki UI diliminde (Teklif) `.btn-outline` en az 44 px yükseklik; AppShell testine boyut kontrolü yerine VERIFY ölçümü — Deferred by: MehmetDurdu25, 2026-12-20, Low/Info düzeltme turu limiti (2) doldu

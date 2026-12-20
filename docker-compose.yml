@@ -1,0 +1,15 @@
+# Local development database (docs/conventions.md: PostgreSQL in Docker, no local install).
+# Tests do not use this: they start their own throwaway container (Testcontainers).
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: scorecard
+      POSTGRES_USER: scorecard
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (see .env.example)}
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql
+volumes:
+  pgdata:

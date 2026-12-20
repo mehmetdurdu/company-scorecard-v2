@@ -30,7 +30,8 @@
   saat dilimi; API MSW ile stub'lı.
 - **Veri hijyeni:** Testcontainers her çalıştırmada taze PostgreSQL/Redis konteyneri açar ve sonunda
   kaldırır; testler arası Respawn ile temizlik. Hiçbir test paylaşılan bir veritabanına yazmaz.
-- **Süreç hijyeni:** `dotnet` adımları `--disable-build-servers` + `MSBUILDDISABLENODEREUSE=1`;
+- **Süreç hijyeni:** `dotnet build` `--disable-build-servers` + `MSBUILDDISABLENODEREUSE=1`; `dotnet test`
+  `--no-build` + `MSBUILDDISABLENODEREUSE=1` (MTP bilinmeyen bayrağı test sürecine iletir — gerekçe check.conf'ta);
   Vitest `--run` (izleme yok); k6 `docker run --rm`.
 - **UI kanıtı:** ekran görüntülerini VERIFY oturumu, repo ve check dışında headless Playwright betiğiyle
   alır (Evidence for UI criteria); Playwright projenin test bağımlılığı değildir.

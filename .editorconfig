@@ -1,0 +1,31 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+indent_style = space
+indent_size = 4
+trim_trailing_whitespace = true
+
+[*.{json,yml,yaml,ts,tsx,js,css,html,md,props,csproj,slnx}]
+indent_size = 2
+
+[*.cs]
+csharp_style_namespace_declarations = file_scoped:warning
+dotnet_style_qualification_for_field = false:warning
+csharp_using_directive_placement = outside_namespace:warning
+dotnet_sort_system_directives_first = true
+# Turkish-culture trap (docs/conventions.md, Known traps): culture-sensitive string ops are errors
+dotnet_diagnostic.CA1304.severity = error
+dotnet_diagnostic.CA1305.severity = error
+dotnet_diagnostic.CA1309.severity = error
+dotnet_diagnostic.CA1310.severity = error
+dotnet_diagnostic.CA1311.severity = error
+# C#-only codebase: VB keyword clashes (CA1716) do not apply
+dotnet_diagnostic.CA1716.severity = none
+# Result<T>.Success/Fail factories are the blessed error pattern (docs/conventions.md, Error handling)
+dotnet_diagnostic.CA1000.severity = none
+# Generated EF migrations are not style-checked
+[**/Migrations/*.cs]
+generated_code = true
