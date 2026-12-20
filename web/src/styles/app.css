@@ -94,7 +94,7 @@ button:disabled {
   background: var(--accent-hover);
 }
 .btn-outline {
-  height: 36px;
+  min-height: 44px; /* B-10: touch target ≥ 44 px */
   padding: 0 14px;
   border: 1px solid var(--line-2);
   border-radius: 8px;
@@ -220,16 +220,16 @@ button:disabled {
   padding: 24px 16px;
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 6px;
 }
 .sidebar .brand {
-  padding: 0 8px;
+  padding: 0 8px 22px;
 }
 .nav-item {
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 40px;
+  height: 44px;
   padding: 0 12px;
   border-radius: 8px;
   color: var(--line-2);
@@ -403,6 +403,402 @@ button:disabled {
   }
 }
 
+/* ---- Teklif Hattı (spec 0002 mockup, artboards 1–5) ---- */
+.page-wide {
+  max-width: 1240px;
+}
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+}
+.strong {
+  font-weight: 600;
+}
+.tiny {
+  font-size: 12px;
+}
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.btn-sm {
+  height: 44px;
+  font-size: 14px;
+  padding: 0 16px;
+}
+.btn-danger {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  background: #dc2626;
+  color: #fff;
+  font-weight: 600;
+  font-size: 14px;
+}
+.btn-link {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.filter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  background: #fff;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.filter select {
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+  background: transparent;
+  min-height: 40px;
+}
+.split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+}
+.table-panel {
+  flex: 3 1 560px;
+  min-width: 0;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.split-side {
+  flex: 2 1 320px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+table.quotes {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.quotes th[scope='col'] {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  text-align: left;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.quotes th[scope='col'].num {
+  text-align: right;
+}
+.quotes tbody th,
+.quotes td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--bg);
+  text-align: left;
+  font-weight: 400;
+  vertical-align: middle;
+}
+.quotes td.num {
+  text-align: right;
+}
+.quotes tbody tr {
+  cursor: pointer;
+}
+.quotes tbody tr:hover,
+.quotes tbody tr.selected {
+  background: #eff6ff;
+}
+.quotes tbody tr:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.badge {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.badge-draft {
+  background: #e2e8f0;
+  color: #334155;
+}
+.badge-sent {
+  background: #dbeafe;
+  color: #1e40af;
+}
+.badge-inrevision {
+  background: #fef3c7;
+  color: #92400e;
+}
+.badge-won {
+  background: #dcfce7;
+  color: #166534;
+}
+.badge-lost {
+  background: #fee2e2;
+  color: #991b1b;
+}
+.badge-abandoned {
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid var(--line-2);
+}
+.expired {
+  color: #b45309;
+  font-weight: 600;
+}
+.quote-panel {
+  gap: 14px;
+}
+.panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.panel-head h2 {
+  font-size: 16px;
+}
+h3.eyebrow {
+  margin: 0;
+}
+.revisions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.revisions li {
+  display: flex;
+  gap: 12px;
+}
+.rev-label {
+  font-weight: 700;
+  color: var(--accent);
+  width: 28px;
+  flex: none;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--bg);
+}
+.actions-end {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-end;
+}
+.reassign {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.read-only {
+  padding-top: 8px;
+  border-top: 1px solid var(--bg);
+}
+.sub-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.field textarea,
+.field select {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  background: #fff;
+}
+.field select {
+  min-height: 44px;
+}
+.field input[aria-invalid='true'],
+.field textarea[aria-invalid='true'],
+.field select[aria-invalid='true'] {
+  border: 2px solid #dc2626;
+}
+.field-error {
+  font-size: 13px;
+  color: #b91c1c;
+}
+.required {
+  color: #b91c1c;
+  font-weight: 400;
+}
+.choices {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.choices legend {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.choice {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.choice.checked {
+  border: 2px solid var(--accent);
+  background: #eff6ff;
+}
+.notice {
+  border-radius: 10px;
+  padding: 12px 14px;
+  line-height: 1.5;
+}
+.notice-warn {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #78350f;
+}
+.notice-ok {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #14532d;
+}
+.conflict,
+.duplicate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+.note {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 20px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #334155;
+}
+.note-ok {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+  color: #14532d;
+}
+.empty-state {
+  align-items: center;
+  text-align: center;
+  padding: 40px 24px;
+  border-style: dashed;
+  border-color: var(--line-2);
+}
+h1.empty-title {
+  font-size: 16px;
+}
+.skeleton-row {
+  height: 44px;
+}
+.new-quote {
+  max-width: 720px;
+  padding: 28px;
+  gap: 18px;
+}
+.form-title {
+  font-size: 18px;
+}
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 16px;
+}
+.picker {
+  position: relative;
+}
+.suggestions {
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+}
+.suggestions li {
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+}
+.suggestions li[aria-selected='true'] {
+  background: #eff6ff;
+}
+.suggestions li.new-customer {
+  color: var(--accent);
+  font-weight: 600;
+  border-top: 1px solid var(--bg);
+}
+.card-value.filled {
+  color: var(--ink);
+  font-size: 26px;
+}
+.card-sub {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-hover);
+}
+.card-link {
+  text-decoration: none;
+  color: var(--ink);
+  border: 2px solid var(--accent);
+}
+
 /* Phone: from 360 px with no horizontal scroll (spec 0001, Req. 9). */
 @media (max-width: 640px) {
   .login-hero {
@@ -438,5 +834,36 @@ button:disabled {
   }
   .empty-chart {
     height: 220px;
+  }
+  /* Teklif Hattı at 360 px: each row becomes a card, the panel drops below the list. */
+  .quotes thead {
+    display: none;
+  }
+  .quotes,
+  .quotes tbody,
+  .quotes tr,
+  .quotes tbody th,
+  .quotes td {
+    display: block;
+    width: 100%;
+  }
+  .quotes tr {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .quotes tbody th,
+  .quotes td,
+  .quotes td.num {
+    border: 0;
+    padding: 2px 16px;
+    text-align: left;
+  }
+  .quotes td[data-label]::before {
+    content: attr(data-label) ': ';
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .new-quote {
+    padding: 20px 16px;
   }
 }
