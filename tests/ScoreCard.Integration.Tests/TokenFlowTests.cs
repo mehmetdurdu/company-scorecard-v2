@@ -1,0 +1,94 @@
+using System.Net;
+using System.Net.Http.Json;
+using ScoreCard.Api.Endpoints;
+using ScoreCard.Integration.Tests.Infrastructure;
+
+namespace ScoreCard.Integration.Tests;
+
+public class TokenFlowTests(ApiFixture fixture) : IntegrationTest(fixture)
+{
+    private static async Task<HttpResponseMessage> RefreshAsync(HttpClient client, string refreshToken) =>
+        await client.SendAsync(WithRefreshCookie(HttpMethod.Post, "/api/auth/refresh", refreshToken));
+
+    [Fact]
+    public async Task Access_After15Minutes_Rejected()
+    {
+        var s = await SignInAsync(BoreasOwner);
+        Fixture.Clock.Advance(TimeSpan.FromMinutes(14));
+        (await s.Client.SendAsync(Authorized(HttpMethod.Get, "/api/scorecard", s.AccessToken))).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        Fixture.Clock.Advance(TimeSpan.FromMinutes(1));
+
+        (await s.Client.SendAsync(Authorized(HttpMethod.Get, "/api/scorecard", s.AccessToken))).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Refresh_Rotates_OldRejected()
+    {
+        var s = await SignInAsync(BoreasOwner);
+        Fixture.Clock.Advance(TimeSpan.FromMinutes(15));
+
+        var first = await RefreshAsync(s.Client, s.RefreshToken);
+        first.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var rotated = RefreshCookieOf(first);
+        rotated.ShouldNotBeNull();
+        rotated.ShouldNotBe(s.RefreshToken);
+        var access = (await first.Content.ReadFromJsonAsync<AccessTokenResponse>())!.AccessToken;
+        (await s.Client.SendAsync(Authorized(HttpMethod.Get, "/api/scorecard", access))).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        (await RefreshAsync(s.Client, s.RefreshToken)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Refresh_Reuse_RevokesFamily()
+    {
+        var s = await SignInAsync(BoreasOwner);
+        var rotated = RefreshCookieOf(await RefreshAsync(s.Client, s.RefreshToken))!;
+
+        var replay = await RefreshAsync(s.Client, s.RefreshToken);
+
+        replay.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await RefreshAsync(s.Client, rotated)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await s.Client.SendAsync(Authorized(HttpMethod.Get, "/api/scorecard", s.AccessToken))).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Refresh_After14Days_Rejected()
+    {
+        var s = await SignInAsync(BoreasOwner);
+        Fixture.Clock.Advance(TimeSpan.FromDays(14));
+
+        var response = await RefreshAsync(s.Client, s.RefreshToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("code").GetString().ShouldBe("auth/session-expired");
+    }
+
+    [Fact]
+    public async Task Refresh_RotationKeepsOriginal14DayLimit()
+    {
+        var s = await SignInAsync(BoreasOwner);
+        Fixture.Clock.Advance(TimeSpan.FromDays(13));
+        var rotated = RefreshCookieOf(await RefreshAsync(s.Client, s.RefreshToken))!;
+
+        Fixture.Clock.Advance(TimeSpan.FromDays(1));
+
+        (await RefreshAsync(s.Client, rotated)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Logout_RevokesOnlyThisSession()
+    {
+        var laptop = await SignInAsync(BoreasOwner);
+        var phone = await SignInAsync(BoreasOwner);
+
+        var logout = await laptop.Client.SendAsync(
+            WithRefreshCookie(HttpMethod.Post, "/api/auth/logout", laptop.RefreshToken, laptop.AccessToken));
+
+        logout.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await laptop.Client.SendAsync(Authorized(HttpMethod.Get, "/api/scorecard", laptop.AccessToken))).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await phone.Client.SendAsync(Authorized(HttpMethod.Get, "/api/scorecard", phone.AccessToken))).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await RefreshAsync(laptop.Client, laptop.RefreshToken)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await RefreshAsync(phone.Client, phone.RefreshToken)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+}

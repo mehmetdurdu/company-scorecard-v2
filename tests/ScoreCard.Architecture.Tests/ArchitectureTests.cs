@@ -17,7 +17,7 @@ public class ArchitectureTests
     {
         var result = Types.InAssembly(assembly).ShouldNot().HaveDependencyOnAny(forbidden).GetResult();
         var offenders = result.FailingTypeNames ?? [];
-        offenders.ShouldBeEmpty($"{assembly.GetName().Name} depends on one of: {string.Join(", ", forbidden)}");
+        offenders.ShouldBeEmpty($"{assembly.GetName().Name}: {string.Join(", ", offenders)} depend on one of: {string.Join(", ", forbidden)}");
     }
 
     private static string[] ReferencedAssemblyNames(Assembly assembly) =>

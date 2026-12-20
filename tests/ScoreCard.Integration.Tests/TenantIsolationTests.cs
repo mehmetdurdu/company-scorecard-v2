@@ -1,0 +1,86 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using ScoreCard.Api.Http;
+using ScoreCard.Infrastructure.Seed;
+using ScoreCard.Integration.Tests.Infrastructure;
+
+namespace ScoreCard.Integration.Tests;
+
+/// <summary>
+/// The isolation regression suite (docs/testing.md): enumerates every endpoint, so a new one is
+/// covered without extra work — and one that declares no isolation turns this suite red.
+/// </summary>
+public class TenantIsolationTests(ApiFixture fixture) : IntegrationTest(fixture)
+{
+    private static readonly Guid Boreas = DemoSeeder.Organizations[0].Id;
+    private static readonly Guid Ege = DemoSeeder.Organizations[1].Id;
+
+    /// <summary>For each probe resource: (tenant A's own id, tenant B's id). Extend when a new resource gets an id route.</summary>
+    private static readonly Dictionary<string, (Guid Own, Guid Other)> Probes = new(StringComparer.Ordinal)
+    {
+        ["organization"] = (Boreas, Ege),
+    };
+
+    private IReadOnlyList<RouteEndpoint> Endpoints() =>
+        [.. Fixture.Factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()];
+
+    [Fact]
+    public void EveryProtectedEndpoint_DeclaresIsolationMetadata()
+    {
+        var missing = Endpoints()
+            .Where(e => e.Metadata.GetMetadata<TenantIsolationMetadata>() is null)
+            .Select(e => e.RoutePattern.RawText)
+            .ToList();
+
+        missing.ShouldBeEmpty("every endpoint declares TenantIsolationMetadata (AnonymousByDesign / CurrentTenantOnly / IsolatedByResourceId)");
+    }
+
+    [Fact]
+    public async Task EveryIsolatedEndpoint_OtherTenantId_Returns404()
+    {
+        var session = await SignInAsync(BoreasOwner);
+        var isolated = Endpoints()
+            .Select(e => (Endpoint: e, Meta: e.Metadata.GetMetadata<TenantIsolationMetadata>()))
+            .Where(x => x.Meta?.Kind == TenantIsolationKind.ByResourceId)
+            .ToList();
+        isolated.ShouldNotBeEmpty();
+
+        foreach (var (endpoint, meta) in isolated)
+        {
+            Probes.ShouldContainKey(meta!.ProbeResource!, $"no probe for '{meta.ProbeResource}' — add one so {endpoint.RoutePattern.RawText} is tested");
+            var (own, other) = Probes[meta.ProbeResource!];
+            var method = endpoint.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods[0];
+
+            var ownResponse = await session.Client.SendAsync(Authorized(new HttpMethod(method), Url(endpoint, own), session.AccessToken));
+            var otherResponse = await session.Client.SendAsync(Authorized(new HttpMethod(method), Url(endpoint, other), session.AccessToken));
+
+            ownResponse.StatusCode.ShouldBe(HttpStatusCode.OK, endpoint.RoutePattern.RawText);
+            otherResponse.StatusCode.ShouldBe(HttpStatusCode.NotFound, endpoint.RoutePattern.RawText);
+            (await otherResponse.Content.ReadAsStringAsync()).ShouldNotContain("Ege", Case.Insensitive);
+        }
+    }
+
+    [Fact]
+    public async Task CurrentTenantEndpoints_ShowOnlyOwnOrganization()
+    {
+        foreach (var (email, expected) in new[] { (BoreasOwner, "Boreas Mühendislik A.Ş."), (EgeOwner, "Ege Liman İşletmeleri A.Ş.") })
+        {
+            var session = await SignInAsync(email);
+            var body = await (await session.Client.SendAsync(Authorized(HttpMethod.Get, "/api/scorecard", session.AccessToken)))
+                .Content.ReadFromJsonAsync<JsonElement>();
+            body.GetProperty("organizationName").GetString().ShouldBe(expected);
+        }
+    }
+
+    private static string Url(RouteEndpoint endpoint, Guid id) =>
+        "/" + string.Join('/', endpoint.RoutePattern.PathSegments.Select(segment =>
+            string.Concat(segment.Parts.Select(part => part switch
+            {
+                Microsoft.AspNetCore.Routing.Patterns.RoutePatternLiteralPart literal => literal.Content,
+                Microsoft.AspNetCore.Routing.Patterns.RoutePatternParameterPart => id.ToString(),
+                _ => string.Empty,
+            }))));
+}

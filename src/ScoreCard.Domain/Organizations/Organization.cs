@@ -10,6 +10,7 @@ public sealed class Organization : ITenantOwned
     private Organization(Guid id, string name, string timeZoneId)
     {
         Id = id;
+        TenantId = id;
         Name = name;
         TimeZoneId = timeZoneId;
     }
@@ -20,7 +21,8 @@ public sealed class Organization : ITenantOwned
 
     public string TimeZoneId { get; private set; }
 
-    public Guid TenantId => Id;
+    /// <summary>Equal to <see cref="Id"/>; stored so the tenant filter is one generic rule (AD-4).</summary>
+    public Guid TenantId { get; private set; }
 
     public static Organization Create(Guid id, string name, string timeZoneId = DefaultTimeZoneId)
     {
