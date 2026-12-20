@@ -21,7 +21,10 @@ public class AuthEndpointsTests(ApiFixture fixture) : IntegrationTest(fixture)
         body.GetProperty("role").GetString().ShouldBe("Owner");
         body.GetProperty("quarter").GetString().ShouldBe("2026 Q4");
         body.GetProperty("month").GetInt32().ShouldBe(12);
-        body.GetProperty("heroCards").EnumerateArray().ShouldAllBe(c => c.GetProperty("value").ValueKind == JsonValueKind.Null);
+        // Spec 0002 fills the open-pipeline card from the demo quotes; the chains of later specs are still empty.
+        body.GetProperty("heroCards").EnumerateArray()
+            .Where(c => c.GetProperty("key").GetString() != "open-pipeline")
+            .ShouldAllBe(c => c.GetProperty("value").ValueKind == JsonValueKind.Null);
     }
 
     [Fact]

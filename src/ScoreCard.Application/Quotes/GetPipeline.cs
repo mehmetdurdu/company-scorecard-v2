@@ -36,8 +36,8 @@ public sealed record PipelineItemDto(
     string OwnerName);
 
 /// <summary>
-/// The pipeline header and list. Header figures (open total, counts, win rate) follow the owner
-/// filter; the status filter narrows the list only; won/lost and win rate use the selected quarter.
+/// The pipeline header and list. Every filter (status, quarter, owner) narrows the list and the header
+/// figures alike (AC-8); won/lost and win rate use the selected quarter.
 /// Win rates are whole percentages, null when nothing was won or lost (shown as "—").
 /// </summary>
 public sealed record PipelineDto(
@@ -108,6 +108,7 @@ public sealed class GetPipelineHandler(IAppDbContext db, IOrganizationClock cloc
             .ConfigureAwait(false);
         var users = await db.TenantUsers.ToDictionaryAsync(u => u.Id, u => u.DisplayName, cancellationToken).ConfigureAwait(false);
 
+        rows = [.. rows.Where(r => Matches(query.Status, r.Status))];
         var open = rows.Where(r => r.Status.IsOpen()).ToList();
         var won = rows.Where(r => r.Status == QuoteStatus.Won).ToList();
         var lost = rows.Where(r => r.Status == QuoteStatus.Lost).ToList();
@@ -115,7 +116,6 @@ public sealed class GetPipelineHandler(IAppDbContext db, IOrganizationClock cloc
         var decidedAmount = wonAmount + lost.Sum(r => r.Last.Amount.Amount);
 
         var items = rows
-            .Where(r => Matches(query.Status, r.Status))
             .OrderBy(r => r.Status.IsOpen() ? 0 : 1)
             .ThenByDescending(r => r.UpdatedAt)
             .Select(r => new PipelineItemDto(

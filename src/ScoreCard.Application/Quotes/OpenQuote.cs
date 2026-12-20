@@ -35,11 +35,12 @@ internal sealed class OpenQuoteValidator : AbstractValidator<OpenQuote>
         RuleFor(x => x.CustomerId)
             .NotNull()
             .When(x => string.IsNullOrWhiteSpace(x.NewCustomerTitle))
-            .WithName("customer")
+            .OverridePropertyName("customer")
             .WithMessage("Bir müşteri seçin ya da yeni müşteri ekleyin.");
         RuleFor(x => x.NewCustomerTitle)
             .Empty()
             .When(x => x.CustomerId is not null)
+            .OverridePropertyName("customerTitle")
             .WithMessage("Mevcut müşteri seçildiğinde yeni müşteri unvanı verilmez.");
     }
 }
