@@ -94,6 +94,30 @@ public class TokenFlowTests(ApiFixture fixture) : IntegrationTest(fixture)
     }
 
     [Fact]
+    public async Task Logout_WithoutCookie_StillEndsThisSession()
+    {
+        // Review 0001, L-1: the access token's session ends even when no refresh cookie arrives.
+        var laptop = await SignInAsync(BoreasOwner);
+
+        var logout = await laptop.Client.SendAsync(Authorized(HttpMethod.Post, "/api/auth/logout", laptop.AccessToken));
+
+        logout.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await laptop.Client.SendAsync(Authorized(HttpMethod.Get, "/api/scorecard", laptop.AccessToken))).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await RefreshAsync(laptop.Client, laptop.RefreshToken)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Logout_WithAnotherUsersCookie_DoesNotEndTheirSession()
+    {
+        var mine = await SignInAsync(BoreasOwner);
+        var theirs = await SignInAsync("finans@boreas.example");
+
+        await mine.Client.SendAsync(WithRefreshCookie(HttpMethod.Post, "/api/auth/logout", theirs.RefreshToken, mine.AccessToken));
+
+        (await RefreshAsync(theirs.Client, theirs.RefreshToken)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
     public async Task Logout_RevokesOnlyThisSession()
     {
         var laptop = await SignInAsync(BoreasOwner);

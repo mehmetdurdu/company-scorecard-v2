@@ -45,11 +45,10 @@ public static class AuthEndpoints
 
         group.MapPost("/logout", async (TokenService tokens, HttpContext http, CancellationToken ct) =>
             {
-                var raw = http.Request.Cookies[RefreshCookie];
-                if (raw is not null)
-                {
-                    await tokens.RevokeAsync(raw, ct);
-                }
+                // The fallback policy and the session check guarantee a valid sub and sid here.
+                var userId = Guid.Parse(http.User.FindFirst("sub")!.Value);
+                var session = Guid.Parse(http.User.FindFirst(ScoreCardClaims.Session)!.Value);
+                await tokens.SignOutAsync(userId, session, http.Request.Cookies[RefreshCookie], ct);
 
                 ClearCookie(http);
                 return Results.NoContent();

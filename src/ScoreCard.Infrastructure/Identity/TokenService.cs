@@ -85,13 +85,19 @@ public sealed class TokenService(AppDbContext db, IOptions<AuthOptions> options,
         return pair;
     }
 
-    /// <summary>Sign-out: ends this device's family only; other devices keep their sessions.</summary>
-    public async Task RevokeAsync(string rawToken, CancellationToken ct)
+    /// <summary>
+    /// Sign-out: ends this device's family only; other devices keep their sessions. The family comes
+    /// from the caller's access token (review 0001, L-1); a refresh cookie is revoked too, but only
+    /// when it belongs to the same user.
+    /// </summary>
+    public async Task SignOutAsync(Guid userId, Guid sessionFamilyId, string? rawRefreshToken, CancellationToken ct)
     {
-        var token = await FindAsync(rawToken, ct).ConfigureAwait(false);
-        if (token is not null)
+        var now = clock.GetUtcNow();
+        await RevokeFamilyAsync(sessionFamilyId, now, ct).ConfigureAwait(false);
+        var token = rawRefreshToken is null ? null : await FindAsync(rawRefreshToken, ct).ConfigureAwait(false);
+        if (token is not null && token.UserId == userId && token.FamilyId != sessionFamilyId)
         {
-            await RevokeFamilyAsync(token.FamilyId, clock.GetUtcNow(), ct).ConfigureAwait(false);
+            await RevokeFamilyAsync(token.FamilyId, now, ct).ConfigureAwait(false);
         }
     }
 
