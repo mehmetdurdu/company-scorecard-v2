@@ -31,3 +31,5 @@ fix-2 lands here with `Deferred by: auto`). Nothing lands here without that deci
   — Recommendation: hukuk görüşü; kimlik spec'inde aydınlatma metni için yer ayrılır — Deferred by: MehmetDurdu25, 2026-12-20, hukuk görüşü bekleniyor
 - **B-8** — Çoklu sekmede eşzamanlı refresh sahte yeniden kullanım tespiti üretebilir (sekmeler kapanıp geri yüklenince hepsi S-8'e düşer) — Source: spec 0001 review round 1, L-5 — Severity: Low
   — Recommendation: kısa yeniden kullanım tolerans penceresi ya da sekmeler arası kilit (Web Locks / BroadcastChannel); M-1 düzeltmesiyle uyumlu tasarlanır — Deferred by: MehmetDurdu25, 2026-12-20, spec çoklu sekmeyi kapsamıyor
+- **B-9** — Refresh'te telafi edici iptaller (yeniden kullanım iptali, halef eklendikten sonraki kontrol) isteğin `CancellationToken`'ına bağlı; istek tam o anda iptal edilirse ailenin access token'ları 15 dakikaya kadar geçerli kalabilir — Source: spec 0001 review round 2, I-1 — Severity: Info
+  — Recommendation: telafi edici yazmalarda `CancellationToken.None`; B-8 ile birlikte ele alınır — Deferred by: MehmetDurdu25, 2026-12-20, pencere çok dar ve etki token ömrüyle sınırlı
