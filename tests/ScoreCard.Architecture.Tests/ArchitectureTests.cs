@@ -24,6 +24,21 @@ public class ArchitectureTests
         [.. assembly.GetReferencedAssemblies().Select(a => a.Name!)];
 
     [Fact]
+    public void Messages_AreAuthorizedRequests()
+    {
+        // Review 0001, M-3 (docs/security.md, default deny): the RBAC and tenant behaviors apply only to
+        // IAuthorizedRequest messages, so a message without it would skip both silently.
+        var offenders = new[] { Application, PublicQuotes, Api }
+            .SelectMany(a => a.GetTypes())
+            .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(Mediator.IMessage).IsAssignableFrom(t))
+            .Where(t => !typeof(Application.Abstractions.IAuthorizedRequest).IsAssignableFrom(t))
+            .Select(t => t.FullName)
+            .ToList();
+
+        offenders.ShouldBeEmpty("every Mediator message declares its roles (IAuthorizedRequest)");
+    }
+
+    [Fact]
     public void Domain_HasNoDependencies()
     {
         // AD-1: only the base class library.
