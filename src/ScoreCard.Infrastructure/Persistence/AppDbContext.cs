@@ -4,7 +4,10 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using ScoreCard.Application.Abstractions;
 using ScoreCard.Domain.Common;
+using ScoreCard.Domain.Customers;
+using ScoreCard.Domain.Events;
 using ScoreCard.Domain.Organizations;
+using ScoreCard.Domain.Quotes;
 using ScoreCard.Infrastructure.Identity;
 
 namespace ScoreCard.Infrastructure.Persistence;
@@ -23,6 +26,19 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
     public DbSet<Organization> Organizations => Set<Organization>();
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
+    public DbSet<Customer> Customers => Set<Customer>();
+
+    public DbSet<Quote> Quotes => Set<Quote>();
+
+    public DbSet<QuoteRevision> QuoteRevisions => Set<QuoteRevision>();
+
+    public DbSet<EventLogEntry> EventLog => Set<EventLogEntry>();
+
+    /// <summary>Users of the current tenant only — AppUser is not ITenantOwned, so the tenant is named here.</summary>
+    public IQueryable<UserSummary> TenantUsers => Users
+        .Where(u => u.TenantId == CurrentTenantId)
+        .Select(u => new UserSummary { Id = u.Id, DisplayName = u.DisplayName, Role = u.Role });
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

@@ -16,8 +16,11 @@ public static class DependencyInjection
         var connectionString = configuration.GetConnectionString("Default")
             ?? throw new InvalidOperationException("ConnectionStrings:Default is not configured.");
 
-        services.AddDbContext<AppDbContext>(o => o.UseNpgsql(connectionString).UseSnakeCaseNamingConvention());
+        services.AddSingleton<AppendOnlyInterceptor>();
+        services.AddDbContext<AppDbContext>((sp, o) => o.UseNpgsql(connectionString).UseSnakeCaseNamingConvention()
+            .AddInterceptors(sp.GetRequiredService<AppendOnlyInterceptor>()));
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
+        services.AddScoped<IQuoteNumberAllocator, QuoteNumberAllocator>();
 
         services.AddSingleton<ILookupNormalizer, InvariantLookupNormalizer>();
         services.AddIdentityCore<AppUser>(o =>

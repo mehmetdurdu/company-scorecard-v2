@@ -1,5 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using ScoreCard.Domain.Customers;
+using ScoreCard.Domain.Events;
 using ScoreCard.Domain.Organizations;
+using ScoreCard.Domain.Quotes;
 
 namespace ScoreCard.Application.Abstractions;
 
@@ -10,4 +13,18 @@ namespace ScoreCard.Application.Abstractions;
 public interface IAppDbContext
 {
     DbSet<Organization> Organizations { get; }
+
+    DbSet<Customer> Customers { get; }
+
+    DbSet<Quote> Quotes { get; }
+
+    DbSet<QuoteRevision> QuoteRevisions { get; }
+
+    /// <summary>Append-only: add lines, never change or remove them (BR-8).</summary>
+    DbSet<EventLogEntry> EventLog { get; }
+
+    /// <summary>The organization's users who may be a quote's responsible user, and their display data.</summary>
+    IQueryable<UserSummary> TenantUsers { get; }
+
+    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

@@ -12,6 +12,13 @@ public sealed class Quote : ITenantOwned
 
     private readonly List<QuoteRevision> _revisions = [];
 
+    // For materialization from storage only.
+    private Quote()
+    {
+        Number = string.Empty;
+        Title = string.Empty;
+    }
+
     private Quote(
         Guid id, Guid tenantId, QuoteNumber number, string title, Guid customerId, Guid ownerUserId,
         DateOnly validUntil, DateOnly createdOn, DateTimeOffset createdAt)
@@ -67,6 +74,9 @@ public sealed class Quote : ITenantOwned
     public DateOnly? ClosedOn { get; private set; }
 
     public IReadOnlyList<QuoteRevision> Revisions => _revisions;
+
+    /// <summary>Row version (optimistic concurrency): a write based on an older version is refused (Requirement 8).</summary>
+    public uint Version { get; private set; }
 
     public Money CurrentAmount => _revisions.MaxBy(r => r.Number)!.Amount;
 
