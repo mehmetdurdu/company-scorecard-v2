@@ -22,6 +22,10 @@ dotnet_diagnostic.CA1305.severity = error
 dotnet_diagnostic.CA1309.severity = error
 dotnet_diagnostic.CA1310.severity = error
 dotnet_diagnostic.CA1311.severity = error
+# C#-only codebase: VB keyword clashes (CA1716) do not apply
+dotnet_diagnostic.CA1716.severity = none
+# Result<T>.Success/Fail factories are the blessed error pattern (docs/conventions.md, Error handling)
+dotnet_diagnostic.CA1000.severity = none
 # Generated EF migrations are not style-checked
 [**/Migrations/*.cs]
 generated_code = true
