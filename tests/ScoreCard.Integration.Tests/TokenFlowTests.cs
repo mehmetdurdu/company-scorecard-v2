@@ -53,6 +53,23 @@ public class TokenFlowTests(ApiFixture fixture) : IntegrationTest(fixture)
     }
 
     [Fact]
+    public async Task Refresh_ParallelReuse_OnlyOneWins_AndFamilyRevoked()
+    {
+        // Review 0001, M-1: two requests presenting the same refresh token at once.
+        var s = await SignInAsync(BoreasOwner);
+        await using var slow = SlowDatabase.On(Fixture.Factory);
+        HttpClient Device() => slow.CreateClient(new() { BaseAddress = new Uri("https://localhost"), HandleCookies = false });
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => RefreshAsync(Device(), s.RefreshToken)));
+
+        responses.Count(r => r.StatusCode == HttpStatusCode.OK).ShouldBeLessThanOrEqualTo(1);
+        foreach (var rotated in responses.Select(RefreshCookieOf).OfType<string>())
+        {
+            (await RefreshAsync(s.Client, rotated)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        }
+    }
+
+    [Fact]
     public async Task Refresh_After14Days_Rejected()
     {
         var s = await SignInAsync(BoreasOwner);

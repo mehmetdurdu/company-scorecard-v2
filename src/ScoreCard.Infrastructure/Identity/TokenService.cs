@@ -24,7 +24,8 @@ public sealed class TokenService(AppDbContext db, IOptions<AuthOptions> options,
     private readonly AuthOptions _options = options.Value;
 
     /// <summary>Starts a new family (one sign-in on one device).</summary>
-    public Task<TokenPair> IssueAsync(AppUser user, CancellationToken ct) => IssueInFamilyAsync(user, Guid.CreateVersion7(), null, ct);
+    public Task<TokenPair> IssueAsync(AppUser user, CancellationToken ct) =>
+        IssueInFamilyAsync(user, Guid.CreateVersion7(), Guid.CreateVersion7(), null, ct);
 
     /// <summary>
     /// Rotates a refresh token. Unknown, expired or revoked → null. A token already replaced or revoked
@@ -56,7 +57,32 @@ public sealed class TokenService(AppDbContext db, IOptions<AuthOptions> options,
             return null;
         }
 
-        return await IssueInFamilyAsync(user, token.FamilyId, token, ct).ConfigureAwait(false);
+        // Concurrency (review 0001, M-1): the token is claimed with one conditional UPDATE. Of two
+        // requests presenting it at once exactly one wins; the other is treated as reuse.
+        var successorId = Guid.CreateVersion7();
+        var claimed = await db.RefreshTokens
+            .Where(t => t.Id == token.Id && t.ReplacedById == null && t.RevokedAt == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.ReplacedById, successorId), ct)
+            .ConfigureAwait(false);
+        if (claimed == 0)
+        {
+            await RevokeFamilyAsync(token.FamilyId, now, ct).ConfigureAwait(false);
+            return null;
+        }
+
+        var pair = await IssueInFamilyAsync(user, token.FamilyId, successorId, token.ExpiresAt, ct).ConfigureAwait(false);
+
+        // A losing request may have revoked the family before the successor row existed; once it is
+        // saved, any later revoke covers it, and an earlier one shows on the predecessor.
+        var revokedMeanwhile = await db.RefreshTokens
+            .AnyAsync(t => t.Id == token.Id && t.RevokedAt != null, ct).ConfigureAwait(false);
+        if (revokedMeanwhile)
+        {
+            await RevokeFamilyAsync(token.FamilyId, now, ct).ConfigureAwait(false);
+            return null;
+        }
+
+        return pair;
     }
 
     /// <summary>Sign-out: ends this device's family only; other devices keep their sessions.</summary>
@@ -90,36 +116,26 @@ public sealed class TokenService(AppDbContext db, IOptions<AuthOptions> options,
         return db.RefreshTokens.SingleOrDefaultAsync(t => t.TokenHash == hash, ct);
     }
 
-    private async Task RevokeFamilyAsync(Guid familyId, DateTimeOffset now, CancellationToken ct)
-    {
-        var family = await db.RefreshTokens.Where(t => t.FamilyId == familyId && t.RevokedAt == null).ToListAsync(ct).ConfigureAwait(false);
-        foreach (var member in family)
-        {
-            member.RevokedAt = now;
-        }
+    private Task<int> RevokeFamilyAsync(Guid familyId, DateTimeOffset now, CancellationToken ct) =>
+        db.RefreshTokens
+            .Where(t => t.FamilyId == familyId && t.RevokedAt == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now), ct);
 
-        await db.SaveChangesAsync(ct).ConfigureAwait(false);
-    }
-
-    private async Task<TokenPair> IssueInFamilyAsync(AppUser user, Guid familyId, RefreshToken? replacing, CancellationToken ct)
+    private async Task<TokenPair> IssueInFamilyAsync(
+        AppUser user, Guid familyId, Guid refreshId, DateTimeOffset? familyExpiresAt, CancellationToken ct)
     {
         var now = clock.GetUtcNow();
         var raw = Base64UrlEncoder.Encode(RandomNumberGenerator.GetBytes(32));
         var refresh = new RefreshToken
         {
-            Id = Guid.CreateVersion7(),
+            Id = refreshId,
             UserId = user.Id,
             FamilyId = familyId,
             TokenHash = Hash(raw),
             CreatedAt = now,
-            ExpiresAt = replacing?.ExpiresAt ?? now + _options.RefreshTokenLifetime,
+            ExpiresAt = familyExpiresAt ?? now + _options.RefreshTokenLifetime,
         };
         db.RefreshTokens.Add(refresh);
-        if (replacing is not null)
-        {
-            replacing.ReplacedById = refresh.Id;
-        }
-
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
 
         var accessExpires = now + _options.AccessTokenLifetime;
