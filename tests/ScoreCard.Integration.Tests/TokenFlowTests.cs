@@ -62,11 +62,16 @@ public class TokenFlowTests(ApiFixture fixture) : IntegrationTest(fixture)
 
         var responses = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => RefreshAsync(Device(), s.RefreshToken)));
 
+        responses.ShouldAllBe(r => r.StatusCode == HttpStatusCode.OK || r.StatusCode == HttpStatusCode.Unauthorized);
         responses.Count(r => r.StatusCode == HttpStatusCode.OK).ShouldBeLessThanOrEqualTo(1);
+        responses.ShouldContain(r => r.StatusCode == HttpStatusCode.Unauthorized, "the second use is reuse");
         foreach (var rotated in responses.Select(RefreshCookieOf).OfType<string>())
         {
             (await RefreshAsync(s.Client, rotated)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         }
+
+        // Review 0001 round 2, L-1: whatever the interleaving, reuse ended the family — its access token too.
+        (await s.Client.SendAsync(Authorized(HttpMethod.Get, "/api/scorecard", s.AccessToken))).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
     [Fact]
