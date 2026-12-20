@@ -24,6 +24,13 @@ yargıladığı conf, projenin değil fixture'ındır.
 Upstream'e bildirilecek (taslak bu ADR'nin sonunda). Upstream düzeltildiğinde `/upgrade` bu yamayı
 kaldırır; o upgrade'de bu ADR `Superseded` olur.
 
+## Verification
+Yama `3300bfb` ile geldi. CI run https://github.com/mehmetdurdu/company-scorecard-v2/actions/runs/50633861584
+@3300bfb: pre-push vakalarının 6'sı da geçti. İlk denemede ayrı bir vaka (`residue: a process from outside
+check does not fail it`) runner'da o anda başlayan bir sistem görevi (`xfs_scrub_all`, parent init) yüzünden
+düştü; ikinci denemede `selftest: 1035 passed, 0 failed`, `doctor` yeşil. Bu ikinci vaka yamadan bağımsız ve
+ortamdan kaynaklı (R-03); upstream'e ayrıca bildirilmeli (aşağıda, ikinci madde).
+
 ## Consequences
 - **Kazanç:** CI'ın `doctor` işi yeşile döner; ship şartı istisnasız uygulanır; ANEW'in kendi betik
   değişikliklerinin (ör. `/upgrade`) selftest kanıtı korunur.
@@ -43,3 +50,8 @@ build their repositories from the selftest input only, so `check` fails there (`
 not exist`) and 6 cases fail on every project with real check steps — on CI whenever ANEW files change.
 Suggested fix: `stub_selftest` (or the fixture setup) also writes a fixture `scripts/check.conf`
 (e.g. `unit [fast]: true`), so these cases judge the hook, not the project's toolchain.
+
+**İkinci madde (aynı bildirime eklenebilir):** `residue: a process from outside check does not fail it` is
+flaky on GitHub-hosted Ubuntu runners: an OS timer job started during the run (`/usr/sbin/xfs_scrub_all`,
+reparented to init) was attributed as a survivor of check. Attribution of processes whose parent is init
+(pid 1) as check's survivors seems too eager.
