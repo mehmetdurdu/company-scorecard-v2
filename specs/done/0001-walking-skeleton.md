@@ -1,6 +1,6 @@
 # Spec 0001 — Walking skeleton: tenant'lı giriş, boş karne, check adımlarının etkinleşmesi
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0001-plan.md`
 - Self-critique: done
@@ -99,36 +99,36 @@ MehmetDurdu25) ilgili gereksinimlere işlendi.
 
 ## Acceptance criteria
 
-- [ ] AC-1 — Geçerli e-posta ve parolayla giriş yapan kullanıcı kendi kurumunun karnesine ulaşır; üst
+- [x] AC-1 — Geçerli e-posta ve parolayla giriş yapan kullanıcı kendi kurumunun karnesine ulaşır; üst
   çubukta kendi kurumunun adı, kendi adı, rolü ve kurum saat dilimine göre bugünün takvim çeyreği görünür
   (S-1 → S-2); e-posta farklı büyük/küçük harfle (İ/ı içeren yazımlar dahil) yazıldığında da giriş yapılır.
-- [ ] AC-2 — Hatalı parola ve kayıtlı olmayan e-posta aynı mesajı alır ("E-posta veya parola hatalı.",
+- [x] AC-2 — Hatalı parola ve kayıtlı olmayan e-posta aynı mesajı alır ("E-posta veya parola hatalı.",
   S-6); giriş yapılmaz; kayıtlı olmayan e-postada da parola doğrulaması kadar iş yapılır; gönderim sürerken
   düğme pasiftir (S-5).
-- [ ] AC-3 — Aynı hesapta 15 dakika içinde 4. başarısız deneme hesabı kilitlemez; 5. kilitler; kilitliyken
+- [x] AC-3 — Aynı hesapta 15 dakika içinde 4. başarısız deneme hesabı kilitlemez; 5. kilitler; kilitliyken
   doğru parola reddedilir ve S-7 gösterilir; 15 dakika sonra doğru parolayla giriş yapılır; 4 başarısız
   denemeden sonra yapılan başarılı giriş sayacı sıfırlar (ardından gelen 4 başarısız deneme kilitlemez).
-- [ ] AC-4 — Erişim yetkisi 15 dakika sonra geçersizdir ve yenileme kimliğiyle kullanıcı fark etmeden
+- [x] AC-4 — Erişim yetkisi 15 dakika sonra geçersizdir ve yenileme kimliğiyle kullanıcı fark etmeden
   yenilenir; aynı yenileme kimliği ikinci kez kullanılamaz ve ikinci kullanım o oturum ailesindeki tüm
   yenileme kimliklerini geçersiz kılar; 14 gün dolmuş ya da geçersiz yenilemede
   kullanıcı S-8 ile giriş ekranına döner.
-- [ ] AC-5 — Çıkış yapan kullanıcı giriş ekranına döner; çıkıştan önceki oturum bilgileriyle karneye
+- [x] AC-5 — Çıkış yapan kullanıcı giriş ekranına döner; çıkıştan önceki oturum bilgileriyle karneye
   erişilemez ve oturum yenilenemez; aynı kullanıcının başka cihazdaki oturumu etkilenmez.
-- [ ] AC-6 — Giriş yapmamış biri karneye gitmek isterse giriş ekranına yönlendirilir; kimlik gerektiren
+- [x] AC-6 — Giriş yapmamış biri karneye gitmek isterse giriş ekranına yönlendirilir; kimlik gerektiren
   her işlev kimliksiz çağrıda reddedilir.
-- [ ] AC-7 — Sahip, satış, finans ve görüntüleyici rollerinden her biri karneyi açabilir.
-- [ ] AC-8 — A kurumunun kullanıcısı B kurumunun bilgisini istediğinde "bulunamadı" alır (varlık
+- [x] AC-7 — Sahip, satış, finans ve görüntüleyici rollerinden her biri karneyi açabilir.
+- [x] AC-8 — A kurumunun kullanıcısı B kurumunun bilgisini istediğinde "bulunamadı" alır (varlık
   sızdırılmaz); izolasyon kontrolü kimlik gerektiren tüm işlevleri otomatik kapsar ve kapsam dışında
   kalan yeni bir işlev testi kırmızıya düşürür.
-- [ ] AC-9 — Karne S-2 boş durumunda Requirement 8'deki tüm bölümleri gösterir; yüklenirken S-3,
+- [x] AC-9 — Karne S-2 boş durumunda Requirement 8'deki tüm bölümleri gösterir; yüklenirken S-3,
   yükleme başarısızsa S-4 gösterilir ve "Tekrar dene" yüklemeyi yeniden başlatır; 360 px genişlikte
   karne ve giriş ekranında yatay kaydırma yoktur.
-- [ ] AC-10 — Seed komutu iki kurum × dört rol kullanıcısı oluşturur; ikinci çalıştırma kayıt sayısını
+- [x] AC-10 — Seed komutu iki kurum × dört rol kullanıcısı oluşturur; ikinci çalıştırma kayıt sayısını
   değiştirmez; üretim ortamında çalıştırma reddedilir; repoda gerçek bir demo parolası yoktur (yalnız
   `.env.example` yer tutucusu).
-- [ ] AC-11 — AD-1…AD-6'nın her biri otomatik testle doğrulanır; kasıtlı bir ihlal `scripts/check`'i
+- [x] AC-11 — AD-1…AD-6'nın her biri otomatik testle doğrulanır; kasıtlı bir ihlal `scripts/check`'i
   kırmızıya düşürür.
-- [ ] AC-12 — `./scripts/check` (full) ve `./scripts/check --fast` gerçek adımlarla yerelde ve CI'da
+- [x] AC-12 — `./scripts/check` (full) ve `./scripts/check --fast` gerçek adımlarla yerelde ve CI'da
   yeşil; residue testi iki profilde temiz; her test adımı, hijyen anahtarları eklenmeden önceki ile aynı
   sayıda test çalıştırır.
 
@@ -151,11 +151,11 @@ Kanıt `./scripts/check` (full) ile yeniden üretilir; CI full green: https://gi
 | AC-12 | CI full green run 50634643576 @d992542 (tüm işler); `test-min` floor 25 / 37, web 19; RESIDUE CLEAN (full + fast) @4b66844 (plan `## Build evidence`) | PASS |
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
