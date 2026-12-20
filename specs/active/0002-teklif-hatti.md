@@ -3,7 +3,7 @@
 - Status: Draft
 - Mode: lite
 - Plan: `specs/plans/0002-plan.md`
-- Self-critique: pending
+- Self-critique: done
 
 ## Intent
 
@@ -20,7 +20,8 @@ Netleştirme kararları (2026-12-20, MehmetDurdu25): S1 KAZANILDI bu dilimde var
 S2 Satış hepsini okur, yalnız sorumlusu olduğu teklifi değiştirir, Görüntüleyici Teklif Hattı'nı görmez;
 S3 müşteri teklif formunda aranıp seçilir ya da hızlı eklenir; S4 durum ve revizyon kuralları aşağıda;
 S5 numara kurum × takvim yılı sayacı; S6 yaş ve kazanma oranı aşağıda; S7 masaüstü öncelikli ekran, karne
-kartı, B-10 ve demo teklifleri bu dilimde.
+kartı, B-10 ve demo teklifleri bu dilimde. Self-critique kararları (G0–G6, 2026-12-20, MehmetDurdu25)
+ilgili gereksinimlere işlendi.
 
 ## Requirements
 
@@ -32,7 +33,10 @@ kartı, B-10 ve demo teklifleri bu dilimde.
 2. **Teklif açma.** Teklifin alanları: başlık, müşteri, sorumlu, geçerlilik tarihi; ilk sürüm (R0) için
    tutar ve kapsam notu. Yeni teklif TASLAK durumunda açılır. Satış rolündeki kullanıcının açtığı
    teklifin sorumlusu kendisidir; Sahip sorumluyu kurumun Sahip ya da Satış rolündeki kullanıcılarından
-   seçer (varsayılan kendisi).
+   seçer (varsayılan kendisi). Geçerlilik tarihi zorunludur, varsayılanı bugün + 30 gün (kurumun saat
+   dilimi), bugünden önce olamaz; süresi geçen açık teklif durum değiştirmez, listede "süresi geçti"
+   etiketi alır. **Sorumlu değişikliği** yalnız Sahip tarafından ve yalnız açık tekliflerde yapılır;
+   Satış teklifini başkasına devredemez.
 3. **Numara.** Her teklif `TKF-YYYY-NNN` numarası alır: YYYY, teklifin kurumun saat diliminde oluşturulduğu
    takvim yılı; NNN o kurumun o yıldaki sıra numarası, en az üç hane (`TKF-2026-007`), 999'dan sonra
    dört hane (`TKF-2026-1000`). Numara kurum içinde tekildir, eşzamanlı oluşturmada da çakışmaz;
@@ -43,7 +47,8 @@ kartı, B-10 ve demo teklifleri bu dilimde.
 5. **Durumlar.** TASLAK → GÖNDERİLDİ ("Gönder"); GÖNDERİLDİ → REVİZYONDA ("Revizyona al");
    REVİZYONDA → GÖNDERİLDİ ("Gönder"); GÖNDERİLDİ veya REVİZYONDA → KAZANILDI | KAYBEDİLDİ;
    TASLAK, GÖNDERİLDİ veya REVİZYONDA → VAZGEÇİLDİ. KAZANILDI, KAYBEDİLDİ ve VAZGEÇİLDİ sonludur:
-   sonlu teklife revizyon eklenmez, durumu değişmez. KAYBEDİLDİ bir kayıp nedeni ister: fiyat · rakip ·
+   sonlu teklife revizyon eklenmez, durumu ve sorumlusu değişmez; böyle bir istek "Teklif sonuçlanmış,
+   değiştirilemez" ile reddedilir (çakışma mesajından ayrıdır). KAYBEDİLDİ bir kayıp nedeni ister: fiyat · rakip ·
    zamanlama · diğer. İzin verilmeyen her geçiş reddedilir ve teklif değişmez.
 6. **Kazanıldı.** KAZANILDI teklif ekranda "İş açılışı bekliyor" notuyla görünür; iş açılışı İş dilimine
    aittir (BR-3). Bu dilimde iş oluşmaz.
@@ -61,7 +66,10 @@ kartı, B-10 ve demo teklifleri bu dilimde.
    tekliflerde "—". **Kazanma oranı:** seçili dönemde sonuçlanan tekliflerden KAZANILDI / (KAZANILDI +
    KAYBEDİLDİ), adet bazında ve yanında tutar bazında; VAZGEÇİLDİ paydaya girmez; payda sıfırsa "—".
    **Filtreler:** Durum (Açık — varsayılan · Tümü · tek bir durum), Dönem (çeyrek; varsayılan bugünün
-   çeyreği), Sorumlu (Tümü — varsayılan · bir kullanıcı). Teklif Hattı her açılışta güncel veriyi
+   çeyreği), Sorumlu (Tümü — varsayılan · bir kullanıcı). Açık teklifler dönemden bağımsız her zaman
+   listelenir; sonlu teklifler (Tümü ya da sonlu durum seçiliyken) sonuçlanma tarihleri seçili çeyrekte
+   ise listelenir; kazanma oranı aynı çeyreği kullanır. **Sıralama:** önce açık teklifler, sonra sonlu
+   olanlar; her grupta son değişiklik en üstte. Sayfalama yoktur. Teklif Hattı her açılışta güncel veriyi
    gösterir (önbelleksiz; `docs/domain.md`, Pipeline).
 10. **Roller (RBAC).** Sahip: tüm teklifleri okur ve değiştirir, sorumlu atar. Satış: kurumun tüm
     tekliflerini okur; yalnız sorumlusu olduğu teklife revizyon ekler, durumunu değiştirir; başkasının
@@ -72,7 +80,9 @@ kartı, B-10 ve demo teklifleri bu dilimde.
     ya da yeni teklife müşteri olarak verildiğinde "bulunamadı" yanıtı döner; varlığı anlaşılmaz. Sorumlu
     olarak başka kurumun kullanıcısı seçilemez. Liste, toplamlar ve kazanma oranı yalnız kendi kurumunun
     tekliflerinden hesaplanır.
-12. **Para.** Tutarlar KDV hariç, kurumun para biriminde; 0'dan büyük olmalıdır. Girişte bin ayracı
+12. **Para ve sınırlar.** Tutarlar KDV hariç, kurumun para biriminde; 1 ile 999.999.999.999 arasında
+    olmalıdır. Başlık ve unvan 1–200, iletişim en fazla 200, kapsam notu en fazla 2.000 karakterdir
+    (baştaki/sondaki boşluklar sayılmaz). Girişte bin ayracı
     kabul edilir, kuruş varsayılan olarak girilmez; gösterim tr-TR (`₺1.840.000`). Toplamlar ve kazanma
     oranının tutar bazı kuruş kaybı olmadan hesaplanır (`docs/conventions.md`, Data rules).
 13. **Karne kartı.** Karnedeki "Açık teklif hattı" kartı açık tekliflerin toplamını ve "N teklif · M'i
@@ -126,7 +136,8 @@ kartı, B-10 ve demo teklifleri bu dilimde.
 - Sensitive area: Tenant izolasyonu ve RBAC
 - Sensitive area: Para
 - Performans: kurum başına ≤ 2.000 teklif/yıl (brief §7); Teklif Hattı bu hacimde sayfalamasız açılır.
-- [NEEDS CLARIFICATION: Split — spec 2 kullanıcı yeteneği ve ~14 kriter taşıyor; bölünsün mü?]
+- Split: proposed 0002 (aç, revize et, gönder, hatta gör) + 0003 (sonuçlandır, kazanma oranı, karne kartı);
+  kept as one — MehmetDurdu25, 2026-12-20, durum makinesi tek bütün; hassas alan zinciri bir kez koşar.
 - **Out of scope:** iş açma sihirbazı ve gelir planı (İş dilimi), public teklif bağlantısı ve onayı,
   Excel içe aktarım, teklif PDF'i, kalem bazlı teklif (adet × birim), müşteri düzenleme/silme/etiketler,
   teklif silme, olay kaydının ekranda gösterimi, kazanma oranı raporu ekranı, e-posta bildirimleri, hat
@@ -155,8 +166,11 @@ kartı, B-10 ve demo teklifleri bu dilimde.
 - [ ] AC-8 — Teklif Hattı başlık satırı: açık toplam = açık tekliflerin son revizyon tutarlarının toplamı;
   açık ve REVİZYONDA adetleri doğru; kazanma oranı seçili dönemde sonuçlananlardan adet ve tutar bazında
   hesaplanır, VAZGEÇİLDİ paydaya girmez, payda sıfırsa "—"; yaş kurumun saat dilimiyle gün olarak,
-  sonlu tekliflerde "—"; filtreler (durum, dönem, sorumlu) listeyi ve sayıları doğru daraltır.
-- [ ] AC-9 — RBAC: Sahip her teklifi değiştirir ve sorumlu atar; Satış tüm teklifleri okur, yalnız
+  sonlu tekliflerde "—"; filtreler (durum, dönem, sorumlu) listeyi ve sayıları doğru daraltır; açık
+  teklifler dönemden bağımsız görünür, sonlu teklifler sonuçlanma çeyreğine göre; sıralama Requirement 9'daki
+  gibidir; süresi geçen açık teklif "süresi geçti" etiketi taşır.
+- [ ] AC-9 — RBAC: Sahip her teklifi değiştirir ve açık tekliflerde sorumlu atar; Satış ve Finans sorumlu
+  değiştiremez; Satış tüm teklifleri okur, yalnız
   sorumlusu olduğu teklifi değiştirir, başkasınınkini değiştirme girişimi reddedilir; Finans okur,
   hiçbir yazma işlemi yapamaz; Görüntüleyici Teklif Hattı'nın hiçbir işlevine erişemez ve menüde
   görmez; reddedilen her girişimde teklif değişmez.
@@ -164,7 +178,9 @@ kartı, B-10 ve demo teklifleri bu dilimde.
   alır; başka kurumun kullanıcısı sorumlu yapılamaz; liste, toplamlar ve kazanma oranı başka kurumun
   tekliflerini içermez; Teklif Hattı'na eklenen her yeni işlev izolasyon kontrolüne otomatik girer.
 - [ ] AC-11 — Geçersiz girdiler alan bazında mesajla reddedilir: boş başlık ya da müşteri, 0 ya da negatif
-  tutar, sayı olmayan tutar, Requirement 12 dışı biçim; tutarlar kuruş kaybı olmadan saklanır ve tr-TR
+  tutar, 999.999.999.999'u aşan tutar, sayı olmayan tutar, 200 karakteri aşan başlık ya da unvan, 2.000
+  karakteri aşan kapsam notu, bugünden önceki geçerlilik tarihi; sınır değerler (1, 999.999.999.999, 200,
+  2.000 karakter) kabul edilir; sonlu teklife gelen istek "sonuçlanmış" mesajıyla reddedilir; tutarlar kuruş kaybı olmadan saklanır ve tr-TR
   biçiminde gösterilir.
 - [ ] AC-12 — Ekran durumları: S-1…S-11 kullanıcı deneyimindeki gibi görünür (S-4 yükleniyor, S-5
   yüklenemedi + "Tekrar dene" çalışır, S-6 kaydederken düğme pasif); Teklif Hattı 360 px'te yatay
