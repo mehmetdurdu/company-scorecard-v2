@@ -1,0 +1,103 @@
+using System.Reflection;
+using System.Text.RegularExpressions;
+using NetArchTest.Rules;
+
+namespace ScoreCard.Architecture.Tests;
+
+/// <summary>docs/architecture.md, Forbidden dependencies AD-1…AD-6 (AD-4: TenantFilterArchitectureTests).</summary>
+public class ArchitectureTests
+{
+    private static readonly Assembly Domain = typeof(Domain.AssemblyMarker).Assembly;
+    private static readonly Assembly Application = typeof(Application.AssemblyMarker).Assembly;
+    private static readonly Assembly Infrastructure = typeof(Infrastructure.AssemblyMarker).Assembly;
+    private static readonly Assembly PublicQuotes = typeof(PublicQuotes.AssemblyMarker).Assembly;
+    private static readonly Assembly Api = typeof(Program).Assembly;
+
+    private static void ShouldHaveNoDependencyOn(Assembly assembly, params string[] forbidden)
+    {
+        var result = Types.InAssembly(assembly).ShouldNot().HaveDependencyOnAny(forbidden).GetResult();
+        var offenders = result.FailingTypeNames ?? [];
+        offenders.ShouldBeEmpty($"{assembly.GetName().Name} depends on one of: {string.Join(", ", forbidden)}");
+    }
+
+    private static string[] ReferencedAssemblyNames(Assembly assembly) =>
+        [.. assembly.GetReferencedAssemblies().Select(a => a.Name!)];
+
+    [Fact]
+    public void Domain_HasNoDependencies()
+    {
+        // AD-1: only the base class library.
+        ReferencedAssemblyNames(Domain)
+            .Where(n => !n.StartsWith("System", StringComparison.Ordinal) && n is not "netstandard" and not "mscorlib")
+            .ShouldBeEmpty();
+        ShouldHaveNoDependencyOn(Domain, "Microsoft", "Mediator", "FluentValidation", "Npgsql",
+            "ScoreCard.Application", "ScoreCard.Infrastructure", "ScoreCard.Api", "ScoreCard.PublicQuotes");
+    }
+
+    [Fact]
+    public void Application_DoesNotDependOnOuterLayers()
+    {
+        // AD-2: EF Core abstractions allowed (IAppDbContext), nothing outward.
+        ShouldHaveNoDependencyOn(Application, "ScoreCard.Infrastructure", "ScoreCard.Api", "ScoreCard.PublicQuotes",
+            "Npgsql", "Microsoft.AspNetCore");
+        ReferencedAssemblyNames(Application).ShouldNotContain(n => n.StartsWith("ScoreCard.Infrastructure", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void PublicQuotes_HasNoIdentityOrInternalApiAccess()
+    {
+        // AD-3
+        ShouldHaveNoDependencyOn(PublicQuotes, "Microsoft.AspNetCore.Identity", "Microsoft.AspNetCore.Authentication",
+            "Microsoft.IdentityModel", "System.IdentityModel", "ScoreCard.Api", "ScoreCard.Infrastructure");
+        ReferencedAssemblyNames(PublicQuotes)
+            .ShouldNotContain(n => n.Contains("Identity", StringComparison.Ordinal) || n == "ScoreCard.Api" || n == "ScoreCard.Infrastructure");
+    }
+
+    [Fact]
+    public void RawSql_OnlyInInfrastructure()
+    {
+        // AD-5: the relational raw-SQL entry points live in these extension classes.
+        string[] rawSql =
+        [
+            "Microsoft.EntityFrameworkCore.RelationalQueryableExtensions",
+            "Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions",
+            "Npgsql.NpgsqlCommand",
+            "Dapper",
+        ];
+        foreach (var assembly in new[] { Domain, Application, PublicQuotes, Api })
+        {
+            ShouldHaveNoDependencyOn(assembly, rawSql);
+        }
+
+        Infrastructure.ShouldNotBeNull();
+    }
+
+    [Fact]
+    public void Frontend_DoesNoPersistedMoneyArithmetic()
+    {
+        // AD-6 (heuristic guard): money arrives as decimal strings; the web never parses it into floats.
+        var webSrc = Path.Combine(RepoRoot(), "web", "src");
+        if (!Directory.Exists(webSrc))
+        {
+            return; // before the web app exists there is nothing to guard
+        }
+
+        var forbidden = new Regex(@"\bparseFloat\s*\(|\.toFixed\s*\(", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        var offenders = Directory.EnumerateFiles(webSrc, "*.ts*", SearchOption.AllDirectories)
+            .Where(f => !f.EndsWith(".test.ts", StringComparison.Ordinal) && !f.EndsWith(".test.tsx", StringComparison.Ordinal))
+            .Where(f => forbidden.IsMatch(File.ReadAllText(f)))
+            .ToList();
+        offenders.ShouldBeEmpty("parseFloat/toFixed in web/src (AD-6): money stays a decimal string");
+    }
+
+    internal static string RepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ScoreCard.slnx")))
+        {
+            dir = dir.Parent;
+        }
+
+        return dir?.FullName ?? throw new InvalidOperationException("ScoreCard.slnx not found above the test output.");
+    }
+}
