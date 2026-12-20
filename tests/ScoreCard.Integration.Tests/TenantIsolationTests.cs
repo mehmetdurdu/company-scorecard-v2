@@ -39,6 +39,21 @@ public class TenantIsolationTests(ApiFixture fixture) : IntegrationTest(fixture)
     }
 
     [Fact]
+    public void IsolationKind_MatchesRouteParameters()
+    {
+        // Review 0001, M-2: a route that takes an id must be probed — it cannot hide behind
+        // CurrentTenantOnly or AnonymousByDesign, and a probed route must have something to probe.
+        var wrong = Endpoints()
+            .Select(e => (Route: e.RoutePattern, Kind: e.Metadata.GetMetadata<TenantIsolationMetadata>()?.Kind))
+            .Where(x => x.Kind is not null)
+            .Where(x => x.Kind == TenantIsolationKind.ByResourceId ? x.Route.Parameters.Count == 0 : x.Route.Parameters.Count > 0)
+            .Select(x => $"{x.Route.RawText} ({x.Kind})")
+            .ToList();
+
+        wrong.ShouldBeEmpty("a route with parameters is IsolatedByResourceId; one without is not");
+    }
+
+    [Fact]
     public async Task EveryIsolatedEndpoint_OtherTenantId_Returns404()
     {
         var session = await SignInAsync(BoreasOwner);
