@@ -19,6 +19,7 @@ export function NewQuoteForm({ canChooseOwner, onSaved, onCancel }: Props) {
   const [amount, setAmount] = useState('');
   const [validUntil, setValidUntil] = useState('');
   const [scopeNote, setScopeNote] = useState('');
+  const [contact, setContact] = useState('');
   const [owner, setOwner] = useState('');
   const [local, setLocal] = useState<Record<string, string>>({});
   const [pickerKey, setPickerKey] = useState(0);
@@ -59,7 +60,7 @@ export function NewQuoteForm({ canChooseOwner, onSaved, onCancel }: Props) {
     save.mutate({
       ...(customer.kind === 'existing'
         ? { customerId: customer.customer.id }
-        : { newCustomerTitle: customer.title }),
+        : { newCustomerTitle: customer.title, newCustomerContact: contact.trim() || undefined }),
       title: title.trim(),
       amount: parsed,
       scopeNote: scopeNote.trim() || undefined,
@@ -114,6 +115,10 @@ export function NewQuoteForm({ canChooseOwner, onSaved, onCancel }: Props) {
           </button>
         </div>
       )}
+      {customer?.kind === 'new' &&
+        input('customerContact', 'İletişim (isteğe bağlı)', contact, setContact, {
+          placeholder: 'Ad, telefon ya da e-posta',
+        })}
       {input('title', 'Başlık', title, setTitle)}
       <div className="grid-2">
         {input('amount', 'Tutar (KDV hariç, ₺)', amount, setAmount, {

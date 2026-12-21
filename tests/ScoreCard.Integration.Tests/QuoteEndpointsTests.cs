@@ -196,6 +196,7 @@ public class QuoteEndpointsTests(ApiFixture fixture) : QuoteTest(fixture)
         { "title", new { newCustomerTitle = "A", title = new string('x', 201), amount = "10" } },
         { "customer", new { title = "x", amount = "10" } },
         { "customerTitle", new { newCustomerTitle = new string('x', 201), title = "x", amount = "10" } },
+        { "customerContact", new { newCustomerTitle = "A", newCustomerContact = new string('x', 201), title = "x", amount = "10" } },
         { "amount", new { newCustomerTitle = "A", title = "x", amount = "0" } },
         { "amount", new { newCustomerTitle = "A", title = "x", amount = "-5" } },
         { "amount", new { newCustomerTitle = "A", title = "x", amount = "1000000000000" } },
@@ -228,6 +229,7 @@ public class QuoteEndpointsTests(ApiFixture fixture) : QuoteTest(fixture)
         var max = await OpenAsync(owner, new
         {
             newCustomerTitle = new string('M', 200),
+            newCustomerContact = "  " + new string('c', 200) + "  ",
             title = new string('T', 200),
             amount = "999999999999.00",
             scopeNote = new string('n', 2000),
@@ -240,6 +242,9 @@ public class QuoteEndpointsTests(ApiFixture fixture) : QuoteTest(fixture)
         (await JsonAsync(max)).GetProperty("currentAmount").GetString().ShouldBe("999999999999.00");
         (await JsonAsync(min)).GetProperty("currentAmount").GetString().ShouldBe("1.00");
         (await JsonAsync(cents)).GetProperty("currentAmount").GetString().ShouldBe("1234567.89");
+        await using var db = ContextFor(Boreas);
+        (await db.Customers.SingleAsync(c => c.Title == new string('M', 200))).Contact.ShouldBe(new string('c', 200));
+        (await db.Customers.SingleAsync(c => c.Title == "Küçük A.Ş.")).Contact.ShouldBeNull();
     }
 
     [Fact]

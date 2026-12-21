@@ -29,6 +29,12 @@ public class PipelineQueryTests(ApiFixture fixture) : QuoteTest(fixture)
         pipeline.GetProperty("inRevisionCount").GetInt32().ShouldBe(1);
         pipeline.GetProperty("items").EnumerateArray().ShouldAllBe(i => i.GetProperty("status").GetString() != "Won");
         pipeline.GetProperty("items").GetArrayLength().ShouldBe(4);
+
+        // Won/lost and win rate follow the quarter, not the status filter: the default view shows them (M-1).
+        pipeline.GetProperty("wonCount").GetInt32().ShouldBe(1);
+        pipeline.GetProperty("lostCount").GetInt32().ShouldBe(1);
+        pipeline.GetProperty("winRateByCount").GetInt32().ShouldBe(50);
+        pipeline.GetProperty("winRateByAmount").GetInt32().ShouldBe(38);
     }
 
     [Fact]
@@ -66,7 +72,7 @@ public class PipelineQueryTests(ApiFixture fixture) : QuoteTest(fixture)
     }
 
     [Fact]
-    public async Task StatusFilter_NarrowsListAndFigures()
+    public async Task StatusFilter_NarrowsListAndOpenFigures_NotWinRate()
     {
         var owner = await AsAsync("sahip");
 
@@ -79,6 +85,23 @@ public class PipelineQueryTests(ApiFixture fixture) : QuoteTest(fixture)
         won.GetProperty("items").GetArrayLength().ShouldBe(1);
         won.GetProperty("openCount").GetInt32().ShouldBe(0);
         won.GetProperty("wonCount").GetInt32().ShouldBe(1);
+        sent.GetProperty("wonCount").GetInt32().ShouldBe(1);
+        sent.GetProperty("lostCount").GetInt32().ShouldBe(1);
+        sent.GetProperty("winRateByCount").GetInt32().ShouldBe(50);
+    }
+
+    [Theory]
+    [InlineData("?year=0&quarter=1", "year")]
+    [InlineData("?year=9999&quarter=4", "year")]
+    [InlineData("?year=2026&quarter=5", "quarter")]
+    [InlineData("?year=2026", "quarter")]
+    [InlineData("?quarter=2", "year")]
+    public async Task PeriodOutOfRange_FieldError_Not500(string query, string field)
+    {
+        var response = await SendAsync(await AsAsync("sahip"), HttpMethod.Get, "/api/quotes" + query);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await JsonAsync(response)).GetProperty("errors").TryGetProperty(field, out _).ShouldBeTrue();
     }
 
     [Fact]

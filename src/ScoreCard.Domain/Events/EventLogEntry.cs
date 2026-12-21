@@ -47,6 +47,6 @@ public sealed class EventLogEntry : ITenantOwned
         ArgumentException.ThrowIfNullOrWhiteSpace(entityType);
         ArgumentException.ThrowIfNullOrWhiteSpace(eventType);
         ArgumentNullException.ThrowIfNull(data);
-        return new EventLogEntry(Guid.NewGuid(), tenantId, entityType, entityId, eventType, actorUserId, occurredAt, data);
+        return new EventLogEntry(Guid.CreateVersion7(), tenantId, entityType, entityId, eventType, actorUserId, occurredAt, data);
     }
 }

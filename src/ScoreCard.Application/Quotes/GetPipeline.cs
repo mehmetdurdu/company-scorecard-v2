@@ -1,3 +1,4 @@
+using FluentValidation;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using ScoreCard.Application.Abstractions;
@@ -36,8 +37,9 @@ public sealed record PipelineItemDto(
     string OwnerName);
 
 /// <summary>
-/// The pipeline header and list. Every filter (status, quarter, owner) narrows the list and the header
-/// figures alike (AC-8); won/lost and win rate use the selected quarter.
+/// The pipeline header and list. Every filter (status, quarter, owner) narrows the list and the open figures
+/// (AC-8); won/lost and win rate follow the quarter and owner only, never the status filter, so the default
+/// "Açık" view still shows the quarter's win rate (Requirement 9; review 0002 round 1, M-1).
 /// Win rates are whole percentages, null when nothing was won or lost (shown as "—").
 /// </summary>
 public sealed record PipelineDto(
@@ -58,6 +60,34 @@ public sealed record GetPipeline(PipelineStatusFilter Status, int? Year, int? Qu
     public static IReadOnlyCollection<Role> AllowedRoles => QuoteAccess.Readers;
 }
 
+/// <summary>Period filter comes as a pair inside a sane range: an out-of-range year is a 400, not a 500 (review 0002 round 1, L-2).</summary>
+internal sealed class GetPipelineValidator : AbstractValidator<GetPipeline>
+{
+    public GetPipelineValidator()
+    {
+        RuleFor(x => x.Year)
+            .NotNull()
+            .When(x => x.Quarter is not null)
+            .OverridePropertyName("year")
+            .WithMessage("Dönem için yıl ve çeyrek birlikte verilir.");
+        RuleFor(x => x.Quarter)
+            .NotNull()
+            .When(x => x.Year is not null)
+            .OverridePropertyName("quarter")
+            .WithMessage("Dönem için yıl ve çeyrek birlikte verilir.");
+        RuleFor(x => x.Year)
+            .InclusiveBetween(2000, 9998)
+            .When(x => x.Year is not null)
+            .OverridePropertyName("year")
+            .WithMessage("Yıl 2000 ile 9998 arasında olmalı.");
+        RuleFor(x => x.Quarter)
+            .InclusiveBetween(1, 4)
+            .When(x => x.Quarter is not null)
+            .OverridePropertyName("quarter")
+            .WithMessage("Çeyrek 1 ile 4 arasında olmalı.");
+    }
+}
+
 public sealed class GetPipelineHandler(IAppDbContext db, IOrganizationClock clock)
     : IQueryHandler<GetPipeline, Result<PipelineDto>>
 {
@@ -70,7 +100,7 @@ public sealed class GetPipelineHandler(IAppDbContext db, IOrganizationClock cloc
             return Error.NotFound();
         }
 
-        var quarter = query is { Year: { } y, Quarter: { } q and >= 1 and <= 4 } ? new CalendarQuarter(y, q) : now.Quarter;
+        var quarter = query is { Year: { } y, Quarter: { } q } ? new CalendarQuarter(y, q) : now.Quarter;
         var first = new DateOnly(quarter.Year, ((quarter.Quarter - 1) * 3) + 1, 1);
         var last = first.AddMonths(3).AddDays(-1);
 
@@ -108,10 +138,10 @@ public sealed class GetPipelineHandler(IAppDbContext db, IOrganizationClock cloc
             .ConfigureAwait(false);
         var users = await db.TenantUsers.ToDictionaryAsync(u => u.Id, u => u.DisplayName, cancellationToken).ConfigureAwait(false);
 
-        rows = [.. rows.Where(r => Matches(query.Status, r.Status))];
-        var open = rows.Where(r => r.Status.IsOpen()).ToList();
         var won = rows.Where(r => r.Status == QuoteStatus.Won).ToList();
         var lost = rows.Where(r => r.Status == QuoteStatus.Lost).ToList();
+        rows = [.. rows.Where(r => Matches(query.Status, r.Status))];
+        var open = rows.Where(r => r.Status.IsOpen()).ToList();
         var wonAmount = won.Sum(r => r.Last.Amount.Amount);
         var decidedAmount = wonAmount + lost.Sum(r => r.Last.Amount.Amount);
 

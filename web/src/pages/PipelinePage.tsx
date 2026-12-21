@@ -49,6 +49,36 @@ function Summary({ pipeline }: { pipeline: Pipeline }) {
 }
 
 /** Teklif Hattı (Requirement 9; S-1…S-6). */
+/** S-4: skeleton while the pipeline (or the role gate in front of it) loads. */
+export function PipelineLoading() {
+  return (
+    <main className="page" aria-busy="true">
+      <span className="visually-hidden" role="status">
+        Teklif hattı yükleniyor…
+      </span>
+      <div className="skeleton skeleton-title" />
+      {[0, 1, 2, 3].map((i) => (
+        <div key={i} className="skeleton skeleton-row" data-testid="skeleton-row" />
+      ))}
+    </main>
+  );
+}
+
+/** S-5: the page could not load; "Tekrar dene" asks again. */
+export function PipelineFailure({ retrying, onRetry }: { retrying: boolean; onRetry: () => void }) {
+  return (
+    <main className="page">
+      <section className="panel failure" role="alert">
+        <h2 className="failure-title">Teklif hattı yüklenemedi</h2>
+        <p className="muted">Bağlantınızı kontrol edip tekrar deneyin.</p>
+        <button type="button" className="btn-primary" disabled={retrying} onClick={onRetry}>
+          Tekrar dene
+        </button>
+      </section>
+    </main>
+  );
+}
+
 export function PipelinePage() {
   const { data: me } = useScorecard();
   const [filters, setFilters] = useState<PipelineFilters>(defaultFilters);
@@ -59,33 +89,8 @@ export function PipelinePage() {
   const canWrite = me?.role === 'Owner' || me?.role === 'Sales';
   const filtered = filters.status !== 'Open' || filters.quarter !== null || filters.owner !== null;
 
-  if (isPending) {
-    return (
-      <main className="page" aria-busy="true">
-        <span className="visually-hidden" role="status">
-          Teklif hattı yükleniyor…
-        </span>
-        <div className="skeleton skeleton-title" />
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="skeleton skeleton-row" data-testid="skeleton-row" />
-        ))}
-      </main>
-    );
-  }
-
-  if (isError) {
-    return (
-      <main className="page">
-        <section className="panel failure" role="alert">
-          <h2 className="failure-title">Teklif hattı yüklenemedi</h2>
-          <p className="muted">Bağlantınızı kontrol edip tekrar deneyin.</p>
-          <button type="button" className="btn-primary" disabled={isFetching} onClick={() => void refetch()}>
-            Tekrar dene
-          </button>
-        </section>
-      </main>
-    );
-  }
+  if (isPending) return <PipelineLoading />;
+  if (isError) return <PipelineFailure retrying={isFetching} onRetry={() => void refetch()} />;
 
   const quarter = filters.quarter ?? pipeline.quarter;
   const selected = pipeline.items.some((i) => i.id === selectedId)

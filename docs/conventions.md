@@ -62,6 +62,8 @@
 - System.Text.Json `decimal`'ı JSON number yazar, JS'te float'a düşer — para için global string converter — from bootstrap 2026-12-20.
 - Vite `VITE_` değişkenleri istemci paketine gömülür — oraya asla secret konmaz — from bootstrap 2026-12-20.
 - Excel'de `=`, `+`, `-`, `@` ile başlayan hücre formül enjeksiyonudur — içe aktarımda reddet/metin olarak etiketle; dışa aktarımda `'` öneki — from bootstrap 2026-12-20.
+- EF Core: domain'de anahtarı verilen yeni çocuk varlık, anahtar "üretilen" işaretliyse var sayılıp UPDATE edilir → `DbUpdateConcurrencyException` — domain'de üretilen kimliklere `ValueGeneratedNever()` — from spec 0002 review 2026-12-21.
+- EF Core `Database.SqlQuery<T>` composable sayılır; `INSERT … RETURNING` gibi composable olmayan SQL'de `Single`/`First`/`Any` sorguyu alt sorguya sarar ve bozar — önce `ToListAsync()` ile materyalize et — from spec 0002 review 2026-12-21.
 
 ## Enforced by tooling
 <!-- Walking skeleton bunları check.conf'a bağlar; o zamana kadar plan. -->

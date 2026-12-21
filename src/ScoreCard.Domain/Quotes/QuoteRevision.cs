@@ -57,6 +57,6 @@ public sealed class QuoteRevision : ITenantOwned
             return Error.Validation("scopeNote", "Kapsam notu en fazla 2.000 karakter olabilir.");
         }
 
-        return new QuoteRevision(Guid.NewGuid(), tenantId, quoteId, number, amount, note, createdOn, createdAt, createdBy);
+        return new QuoteRevision(Guid.CreateVersion7(), tenantId, quoteId, number, amount, note, createdOn, createdAt, createdBy);
     }
 }

@@ -86,6 +86,7 @@ describe('NewQuoteForm', () => {
     expect(within(list).getByRole('option', { name: /Vega Lojistik A\.Ş\. 2 teklif/ })).toBeInTheDocument();
     expect(within(list).getByRole('option', { name: '+ Yeni müşteri: "ve"' })).toBeInTheDocument();
     await user.click(within(list).getByRole('option', { name: /Vega Lojistik/ }));
+    expect(form.queryByLabelText('İletişim (isteğe bağlı)')).not.toBeInTheDocument(); // only for a new customer
     await user.type(form.getByLabelText('Başlık'), 'Konveyör');
     await user.type(form.getByLabelText('Tutar (KDV hariç, ₺)'), '1.250.000,50');
     expect(form.queryByLabelText('Sorumlu')).not.toBeInTheDocument(); // Sales is always the responsible user
@@ -104,12 +105,14 @@ describe('NewQuoteForm', () => {
 
     await user.type(form.getByRole('combobox', { name: 'Müşteri' }), 'Işık Enerji');
     await user.click(await form.findByRole('option', { name: '+ Yeni müşteri: "Işık Enerji"' }));
+    await user.type(form.getByLabelText('İletişim (isteğe bağlı)'), ' Ayşe Işık, 0532 000 00 00 ');
     await user.type(form.getByLabelText('Başlık'), 'Pano');
     await user.type(form.getByLabelText('Tutar (KDV hariç, ₺)'), '1500');
     await user.click(form.getByRole('button', { name: 'Kaydet' }));
 
     await screen.findByRole('region', { name: 'TKF-2026-008 ayrıntısı' });
     expect(sent.newCustomerTitle).toBe('Işık Enerji');
+    expect(sent.newCustomerContact).toBe('Ayşe Işık, 0532 000 00 00');
     expect(sent.customerId).toBeUndefined();
   });
 
