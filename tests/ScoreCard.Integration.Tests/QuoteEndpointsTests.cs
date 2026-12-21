@@ -154,20 +154,23 @@ public class QuoteEndpointsTests(ApiFixture fixture) : QuoteTest(fixture)
         var owner = await AsAsync("sahip");
         var ownerId = await UserIdAsync("sahip");
         var salesId = await UserIdAsync("satis");
-        var quote = await OpenForAsync(owner);
+        var sales = await AsAsync("satis");
+        // The Owner opens a quote for Sales: the actor of each event is whoever acted, never the responsible user.
+        var quote = await OpenForAsync(owner, owner: salesId);
         Fixture.Clock.Advance(TimeSpan.FromMinutes(5));
         quote = await JsonAsync(await ReviseAsync(owner, quote, "90000"));
         Fixture.Clock.Advance(TimeSpan.FromMinutes(1));
-        quote = await JsonAsync(await TransitionAsync(owner, quote, "Send"));
+        quote = await JsonAsync(await TransitionAsync(sales, quote, "Send"));
         Fixture.Clock.Advance(TimeSpan.FromMinutes(1));
-        quote = await JsonAsync(await ReassignAsync(owner, quote, salesId));
+        quote = await JsonAsync(await ReassignAsync(owner, quote, ownerId));
 
         await using var db = ContextFor(Boreas);
         var quoteId = Id(quote);
         var events = await db.EventLog.Where(e => e.EntityId == quoteId).OrderBy(e => e.OccurredAt).ToListAsync();
 
         events.Select(e => e.EventType).ShouldBe(["quote.opened", "quote.revision-added", "quote.status-changed", "quote.owner-changed"]);
-        events.ShouldAllBe(e => e.ActorUserId == ownerId && e.TenantId == Boreas);
+        events.Select(e => e.ActorUserId).ShouldBe([ownerId, ownerId, salesId, ownerId]);
+        events.ShouldAllBe(e => e.TenantId == Boreas);
         events[0].OccurredAt.ShouldBe(ApiFixture.Start);
         events[1].OccurredAt.ShouldBe(ApiFixture.Start.AddMinutes(5));
         events[3].OccurredAt.ShouldBe(ApiFixture.Start.AddMinutes(7));

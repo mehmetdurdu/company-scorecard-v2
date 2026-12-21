@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import type { Pipeline } from '../quotes/api';
-import { emptyScorecard, pipeline, pipelineItems, server, token } from '../test/handlers';
+import { emptyScorecard, pipeline, pipelineItems, quoteDetail, server, token } from '../test/handlers';
 import { renderApp } from '../test/render';
 
 const signedIn = (role: 'Owner' | 'Sales' | 'Finance' = 'Owner') =>
@@ -55,9 +55,14 @@ describe('PipelinePage', () => {
     renderApp('/teklifler');
 
     const rows = (await screen.findAllByRole('row')).slice(1);
+    const age = (row: HTMLElement | undefined) =>
+      within(row as HTMLElement)
+        .getAllByRole('cell')
+        .at(-1);
     expect(rows[0]).toHaveTextContent('KAZANILDI · iş bekliyor');
-    expect(rows[0]).toHaveTextContent('—');
+    expect(age(rows[0])).toHaveTextContent(/^—$/);
     expect(rows[1]).toHaveTextContent('KAYBEDİLDİ · fiyat');
+    expect(age(rows[1])).toHaveTextContent(/^—$/);
     expect(screen.getByText(/kazanma oranı — \(tutar bazında —\)/)).toBeInTheDocument();
   });
 
@@ -80,6 +85,59 @@ describe('PipelinePage', () => {
 
     await waitFor(() => expect(queries.at(-1)).toBe('?status=All&year=2026&quarter=3&owner=u-sales'));
     expect(queries[0]).toBe('?status=Open');
+  });
+
+  it('S-1: an open quote shows its age in days in the age column', async () => {
+    signedIn();
+    renderApp('/teklifler');
+
+    const rows = (await screen.findAllByRole('row')).slice(1);
+    expect(
+      within(rows[0] as HTMLElement)
+        .getAllByRole('cell')
+        .at(-1),
+    ).toHaveTextContent(/^25 g$/);
+  });
+
+  it('S-8: a quote closed under "Açık" stays in the panel with its result instead of jumping to another', async () => {
+    signedIn();
+    let won = false;
+    const detail = (id: string) =>
+      id === 'q-2'
+        ? quoteDetail({
+            id,
+            number: 'TKF-2026-004',
+            ...(won
+              ? { status: 'Won' as const, canEdit: false, canReassign: false }
+              : { status: 'Sent' as const }),
+          })
+        : quoteDetail({ id });
+    server.use(
+      http.get('*/api/quotes', () =>
+        HttpResponse.json({
+          ...pipeline,
+          items: won ? pipelineItems.slice(0, 3).filter((i) => i.id !== 'q-2') : pipelineItems.slice(0, 3),
+        } satisfies Pipeline),
+      ),
+      http.get('*/api/quotes/:id', ({ params }) => HttpResponse.json(detail(String(params.id)))),
+      http.post('*/api/quotes/:id/transitions', ({ params }) => {
+        won = true;
+        return HttpResponse.json(detail(String(params.id)));
+      }),
+    );
+    renderApp('/teklifler');
+    const user = userEvent.setup();
+
+    await user.click((await screen.findAllByRole('row'))[2] as HTMLElement);
+    const region = await screen.findByRole('region', { name: 'TKF-2026-004 ayrıntısı' });
+    await user.click(within(region).getByRole('button', { name: 'Sonuçlandır' }));
+    await user.click(within(region).getByLabelText('Kazanıldı'));
+    await user.click(within(region).getByRole('button', { name: 'Sonucu kaydet' }));
+
+    await waitFor(() => expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(3));
+    const after = screen.getByRole('region', { name: 'TKF-2026-004 ayrıntısı' });
+    expect(after).toHaveTextContent('İş açılışı bekliyor.');
+    expect(screen.queryByRole('region', { name: 'TKF-2026-003 ayrıntısı' })).not.toBeInTheDocument();
   });
 
   it('a row is selected with the keyboard (Enter)', async () => {

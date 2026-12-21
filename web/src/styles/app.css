@@ -467,7 +467,7 @@ button:disabled {
   font-weight: 600;
   color: var(--ink);
   background: transparent;
-  min-height: 40px;
+  min-height: 44px;
 }
 .split {
   display: flex;

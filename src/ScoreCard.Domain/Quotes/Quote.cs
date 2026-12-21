@@ -111,7 +111,10 @@ public sealed class Quote : ITenantOwned
         return quote;
     }
 
-    public bool IsExpired(DateOnly today) => Status.IsOpen() && ValidUntil < today;
+    public bool IsExpired(DateOnly today) => IsExpired(Status, ValidUntil, today);
+
+    /// <summary>An open quote is expired from the day after its validity date; the validity date itself is still valid (AC-8).</summary>
+    public static bool IsExpired(QuoteStatus status, DateOnly validUntil, DateOnly today) => status.IsOpen() && validUntil < today;
 
     /// <summary>Appends the next revision; only in TASLAK or REVİZYONDA (Requirement 4).</summary>
     public Result<QuoteRevision> AddRevision(Money amount, string? scopeNote, DateOnly today, DateTimeOffset now, Guid actorUserId)

@@ -93,10 +93,14 @@ export function PipelinePage() {
   if (isError) return <PipelineFailure retrying={isFetching} onRetry={() => void refetch()} />;
 
   const quarter = filters.quarter ?? pipeline.quarter;
-  const selected = pipeline.items.some((i) => i.id === selectedId)
-    ? selectedId
-    : (pipeline.items[0]?.id ?? null);
-  const set = (patch: Partial<PipelineFilters>) => setFilters((f) => ({ ...f, ...patch }));
+  // A chosen quote stays in the panel until the filters change, even when it leaves the list:
+  // closing it under "Açık" shows its result instead of jumping to another quote (verify 0002 M-1).
+  const selected = selectedId ?? pipeline.items[0]?.id ?? null;
+  const changeFilters = (next: (f: PipelineFilters) => PipelineFilters) => {
+    setSelectedId(null);
+    setFilters(next);
+  };
+  const set = (patch: Partial<PipelineFilters>) => changeFilters((f) => ({ ...f, ...patch }));
   const empty = pipeline.items.length === 0;
   const neverQuoted = empty && !filtered;
 
@@ -178,7 +182,11 @@ export function PipelinePage() {
             <section className="panel empty-state">
               <div className="empty-title">Bu filtreye uyan teklif yok</div>
               <p className="muted small">Filtreleri değiştirin ya da temizleyin.</p>
-              <button type="button" className="btn-outline" onClick={() => setFilters(defaultFilters)}>
+              <button
+                type="button"
+                className="btn-outline"
+                onClick={() => changeFilters(() => defaultFilters)}
+              >
                 Filtreleri temizle
               </button>
             </section>

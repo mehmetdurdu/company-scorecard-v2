@@ -58,6 +58,7 @@ public sealed class DemoSeeder(
             new(1, "Rıhtım aydınlatma yenileme", "Körfez Enerji A.Ş.", true, 16, 30, [174_000m], QuoteStatus.Sent),
             new(2, "Konteyner sahası kamera sistemi", "Ege Gümrük Müşavirliği", false, 30, 30, [92_300m, 88_900m], QuoteStatus.Won, 6),
             new(3, "Römorkör bakım paketi", "Körfez Enerji A.Ş.", false, 3, 30, [57_000m], QuoteStatus.Draft),
+            new(4, "Gümrük sahası bariyer sistemi", "Ege Gümrük Müşavirliği", true, 20, 30, [64_500m], QuoteStatus.Lost, 4, LossReason.Competitor),
         ],
     ];
 

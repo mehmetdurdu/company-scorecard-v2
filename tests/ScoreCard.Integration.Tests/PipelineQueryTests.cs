@@ -133,6 +133,23 @@ public class PipelineQueryTests(ApiFixture fixture) : QuoteTest(fixture)
     }
 
     [Fact]
+    public async Task Expired_FromTheDayAfterValidity_NotOnTheLastValidDay()
+    {
+        var owner = await AsAsync("sahip");
+        var open = await OpenAsync(owner, new { newCustomerTitle = "Sınır Günü A.Ş.", title = "x", amount = "10", validUntil = "2026-12-20" });
+        var id = Id(await JsonAsync(open));
+        bool ExpiredIn(JsonElement pipeline) =>
+            pipeline.GetProperty("items").EnumerateArray().Single(i => i.GetProperty("id").GetGuid() == id).GetProperty("expired").GetBoolean();
+
+        var lastValidDay = await PipelineAsync(owner);
+        Fixture.Clock.Advance(TimeSpan.FromDays(1));
+        var dayAfter = await PipelineAsync(await AsAsync("sahip"));
+
+        ExpiredIn(lastValidDay).ShouldBeFalse();
+        ExpiredIn(dayAfter).ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task Age_DaysInOrganizationTimeZone_DashForFinal_ExpiredFlag()
     {
         // 21:30 UTC is already 2026-12-21 in Europe/Istanbul: every open quote is a day older.
@@ -155,7 +172,7 @@ public class PipelineQueryTests(ApiFixture fixture) : QuoteTest(fixture)
         var ege = await PipelineAsync(await AsAsync("sahip", 1), "?status=All");
 
         boreas.GetProperty("items").GetArrayLength().ShouldBe(6);
-        ege.GetProperty("items").GetArrayLength().ShouldBe(3);
+        ege.GetProperty("items").GetArrayLength().ShouldBe(4); // 1 GÖNDERİLDİ, 1 TASLAK, 1 KAZANILDI, 1 KAYBEDİLDİ
         ege.GetProperty("openTotal").GetString().ShouldBe("231000.00");
         ege.GetProperty("items").EnumerateArray().ShouldAllBe(i => !i.GetProperty("customerTitle").GetString()!.Contains("Vega"));
         boreas.GetProperty("items").EnumerateArray().ShouldAllBe(i => !i.GetProperty("customerTitle").GetString()!.Contains("Körfez"));

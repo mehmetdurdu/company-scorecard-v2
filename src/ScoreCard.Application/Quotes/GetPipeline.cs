@@ -158,7 +158,7 @@ public sealed class GetPipelineHandler(IAppDbContext db, IOrganizationClock cloc
                 r.Status,
                 r.LossReason,
                 r.Status.IsOpen() ? now.Today.DayNumber - r.CreatedOn.DayNumber : null,
-                r.Status.IsOpen() && r.ValidUntil < now.Today,
+                Quote.IsExpired(r.Status, r.ValidUntil, now.Today),
                 r.OwnerUserId,
                 users.GetValueOrDefault(r.OwnerUserId, string.Empty)))
             .ToList();

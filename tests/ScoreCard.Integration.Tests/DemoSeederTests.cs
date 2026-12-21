@@ -47,7 +47,7 @@ public class DemoSeederTests(ApiFixture fixture) : IntegrationTest(fixture)
 
         // Spec 0002, Requirement 15: customers and quotes in every state, never duplicated.
         quotesBefore.Item1.ShouldBe((5, 6, 9, 5)); // TASLAK, GÖNDERİLDİ, REVİZYONDA, KAZANILDI, KAYBEDİLDİ
-        quotesBefore.Item2.ShouldBe((2, 3, 4, 3));
+        quotesBefore.Item2.ShouldBe((2, 4, 5, 4)); // TASLAK, GÖNDERİLDİ, KAZANILDI, KAYBEDİLDİ (Req. 15)
         (await QuoteCountsAsync(boreas), await QuoteCountsAsync(ege)).ShouldBe(quotesBefore);
 
         // The counter continues after the seeded numbers: the next quote never collides.
