@@ -93,8 +93,9 @@ export function PipelinePage() {
   if (isError) return <PipelineFailure retrying={isFetching} onRetry={() => void refetch()} />;
 
   const quarter = filters.quarter ?? pipeline.quarter;
-  // A chosen quote stays in the panel until the filters change, even when it leaves the list:
-  // closing it under "Açık" shows its result instead of jumping to another quote (verify 0002 M-1).
+  // A quote that was clicked, or written to from the panel (onPinned), stays in the panel until the
+  // filters change, even when it leaves the list: closing it under "Açık" shows its result instead
+  // of jumping to another quote (verify 0002 M-1, review round 3 M-1).
   const selected = selectedId ?? pipeline.items[0]?.id ?? null;
   const changeFilters = (next: (f: PipelineFilters) => PipelineFilters) => {
     setSelectedId(null);
@@ -102,7 +103,9 @@ export function PipelinePage() {
   };
   const set = (patch: Partial<PipelineFilters>) => changeFilters((f) => ({ ...f, ...patch }));
   const empty = pipeline.items.length === 0;
-  const neverQuoted = empty && !filtered;
+  // A pinned quote keeps the panel even when the list empties (closing the last open quote, L-1).
+  const pinnedOnly = empty && selectedId !== null;
+  const neverQuoted = empty && !filtered && !pinnedOnly;
 
   return (
     <main className="page page-wide">
@@ -178,7 +181,7 @@ export function PipelinePage() {
                 </button>
               )}
             </section>
-          ) : empty ? (
+          ) : empty && !pinnedOnly ? (
             <section className="panel empty-state">
               <div className="empty-title">Bu filtreye uyan teklif yok</div>
               <p className="muted small">Filtreleri değiştirin ya da temizleyin.</p>
@@ -192,9 +195,18 @@ export function PipelinePage() {
             </section>
           ) : (
             <div className="split">
-              <QuoteTable items={pipeline.items} selectedId={selected} onSelect={setSelectedId} />
+              {pinnedOnly ? (
+                <section className="panel empty-state">
+                  <div className="empty-title">Bu filtrede başka teklif kalmadı</div>
+                  <p className="muted small">
+                    Seçili teklif yanda; diğer teklifler için filtreyi değiştirin.
+                  </p>
+                </section>
+              ) : (
+                <QuoteTable items={pipeline.items} selectedId={selected} onSelect={setSelectedId} />
+              )}
               <aside className="split-side">
-                {selected && <QuotePanel quoteId={selected} />}
+                {selected && <QuotePanel quoteId={selected} onPinned={setSelectedId} />}
                 <section className="note">
                   <b>Revizyon kuralı:</b> eski sürümler silinmez; teklif tek kayıt, sürümler zincir. Geçerli
                   tutar son sürümün tutarıdır.

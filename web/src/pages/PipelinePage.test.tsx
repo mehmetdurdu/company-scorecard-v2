@@ -140,6 +140,61 @@ describe('PipelinePage', () => {
     expect(screen.queryByRole('region', { name: 'TKF-2026-003 ayrıntısı' })).not.toBeInTheDocument();
   });
 
+  /** The first quote, shown without any click; `remaining` is the open list once it is won. */
+  const closeFirstQuoteWithoutClicking = async (remaining: Pipeline['items']) => {
+    let won = false;
+    const detail = (id: string) =>
+      id === 'q-1'
+        ? quoteDetail(
+            won
+              ? { status: 'Won' as const, canEdit: false, canReassign: false }
+              : { status: 'Sent' as const },
+          )
+        : quoteDetail({ id });
+    server.use(
+      http.get('*/api/quotes', () =>
+        HttpResponse.json({
+          ...pipeline,
+          items: won ? remaining : pipelineItems.slice(0, 3),
+        } satisfies Pipeline),
+      ),
+      http.get('*/api/quotes/:id', ({ params }) => HttpResponse.json(detail(String(params.id)))),
+      http.post('*/api/quotes/:id/transitions', ({ params }) => {
+        won = true;
+        return HttpResponse.json(detail(String(params.id)));
+      }),
+    );
+    renderApp('/teklifler');
+    const user = userEvent.setup();
+
+    const region = await screen.findByRole('region', { name: 'TKF-2026-003 ayrıntısı' });
+    await user.click(within(region).getByRole('button', { name: 'Sonuçlandır' }));
+    await user.click(within(region).getByLabelText('Kazanıldı'));
+    await user.click(within(region).getByRole('button', { name: 'Sonucu kaydet' }));
+  };
+
+  it('S-8: the first quote, shown without a click, stays in the panel once closed under "Açık"', async () => {
+    signedIn();
+    await closeFirstQuoteWithoutClicking(pipelineItems.slice(1, 3));
+
+    await waitFor(() => expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(3));
+    expect(screen.getByRole('region', { name: 'TKF-2026-003 ayrıntısı' })).toHaveTextContent(
+      'İş açılışı bekliyor.',
+    );
+    expect(screen.queryByRole('region', { name: /TKF-2026-004/ })).not.toBeInTheDocument();
+  });
+
+  it('S-8: closing the last open quote keeps its result in the panel, not "Henüz teklif yok"', async () => {
+    signedIn();
+    await closeFirstQuoteWithoutClicking([]);
+
+    expect(await screen.findByText('Bu filtrede başka teklif kalmadı')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'TKF-2026-003 ayrıntısı' })).toHaveTextContent(
+      'İş açılışı bekliyor.',
+    );
+    expect(screen.queryByText('Henüz teklif yok')).not.toBeInTheDocument();
+  });
+
   it('a row is selected with the keyboard (Enter)', async () => {
     signedIn();
     renderApp('/teklifler');

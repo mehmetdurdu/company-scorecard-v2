@@ -11,8 +11,12 @@ import { useQuote, useQuoteWrite } from './useQuote';
 
 type Mode = 'view' | 'revise' | 'close';
 
-/** The selected quote: revision chain and the actions the caller may take (S-1, S-7…S-10). */
-export function QuotePanel({ quoteId }: { quoteId: string }) {
+/**
+ * The selected quote: revision chain and the actions the caller may take (S-1, S-7…S-10).
+ * `onPinned` hears of every successful write, so the page keeps this quote in the panel even when
+ * it was shown by default and the write takes it out of the list (0002 M-1).
+ */
+export function QuotePanel({ quoteId, onPinned }: { quoteId: string; onPinned?: (quoteId: string) => void }) {
   const { data: quote, isPending, isError, refetch } = useQuote(quoteId);
 
   if (isPending) {
@@ -36,18 +40,37 @@ export function QuotePanel({ quoteId }: { quoteId: string }) {
       </section>
     );
   }
-  return <QuoteDetails key={`${quote.id}-${quote.version}`} quote={quote} onReload={() => void refetch()} />;
+  return (
+    <QuoteDetails
+      key={`${quote.id}-${quote.version}`}
+      quote={quote}
+      onReload={() => void refetch()}
+      onPinned={onPinned}
+    />
+  );
 }
 
-function QuoteDetails({ quote, onReload }: { quote: QuoteDetail; onReload: () => void }) {
+function QuoteDetails({
+  quote,
+  onReload,
+  onPinned,
+}: {
+  quote: QuoteDetail;
+  onReload: () => void;
+  onPinned?: (quoteId: string) => void;
+}) {
   const [mode, setMode] = useState<Mode>('view');
-  const revise = useQuoteWrite((input: { amount: string; scopeNote: string }) =>
-    quoteApi.revise(quote, input.amount, input.scopeNote),
+  const pin = (written: QuoteDetail) => onPinned?.(written.id);
+  const revise = useQuoteWrite(
+    (input: { amount: string; scopeNote: string }) => quoteApi.revise(quote, input.amount, input.scopeNote),
+    pin,
   );
-  const transition = useQuoteWrite((input: { action: QuoteAction; lossReason?: LossReason }) =>
-    quoteApi.transition(quote, input.action, input.lossReason),
+  const transition = useQuoteWrite(
+    (input: { action: QuoteAction; lossReason?: LossReason }) =>
+      quoteApi.transition(quote, input.action, input.lossReason),
+    pin,
   );
-  const reassign = useQuoteWrite((ownerUserId: string) => quoteApi.reassign(quote, ownerUserId));
+  const reassign = useQuoteWrite((ownerUserId: string) => quoteApi.reassign(quote, ownerUserId), pin);
   const failure = [revise.error, transition.error, reassign.error].find((e) => e instanceof ApiError) as
     ApiError | undefined;
   const conflict = failure?.code === 'quote/conflict';
