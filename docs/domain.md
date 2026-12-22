@@ -60,7 +60,9 @@ Kod tanımlayıcıları İngilizcedir (`docs/conventions.md`); aşağıdaki TR �
   VAZGEÇİLDİ. Üç sonuç durumu sonludur (geri dönüş yok). KAYBEDİLDİ bir kayıp nedeni ister.
 - **BR-3:** KAZANILDI → iş açılır; sözleşme tutarı son revizyonun tutarıdır. Teklifsiz (doğrudan) iş
   açılabilir. Bir teklif en fazla bir işe dönüşür.
-- **BR-4:** İş durumları: AKTİF → TAMAMLANDI | İPTAL.
+- **BR-4:** İş durumları: AKTİF → TAMAMLANDI | İPTAL. İkisi de sonludur; iptal isteğe bağlı bir not taşır.
+  İptal edilen işin kaynak teklifi KAZANILDI kalır ve yeniden işe dönüşmez. Sözleşme tutarı açılıştan sonra
+  değişmez; başlangıç tarihi 01.01.2000 ile bugün + 365 gün arasındadır (spec 0003, K6, G1).
 - **BR-5:** RevenueLine durumları: BEKLİYOR → TAHSİL_EDİLDİ. GECİKTİ ayrı durum değildir:
   BEKLİYOR ve dönemin son günü kurumun saat diliminde bugünden önce → GECİKTİ (hesaplanır).
 - **BR-6:** Gerçekleşme yalnızca tahsilattan doğar (v1 nakit esası). Karne toplamları sorgu/görünümdür;
@@ -84,6 +86,8 @@ Kod tanımlayıcıları İngilizcedir (`docs/conventions.md`); aşağıdaki TR �
   zorunda değildir ama asla tekrarlanmaz (spec 0002, S5).
 - **BR-17:** Teklifin geçerlilik tarihi zorunludur, varsayılanı bugün + 30 gün, geçmiş bir tarih olamaz.
   Süresi geçen açık teklif "süresi geçti" etiketi taşır; durumu kendiliğinden değişmez (spec 0002, G1).
+- **BR-18:** İş numarası `İŞ-NNN`: kurum sayacı, yılla sıfırlanmaz; en az üç hane, 1000'den sonra dört hane;
+  boşluksuz verilmek zorunda değildir ama asla tekrarlanmaz. Adreslerde ASCII `IS-NNN` (spec 0003, K3).
 - **BR-15:** Public onay, müşteriye gösterilen revizyona bağlanır; arada yeni revizyon oluştuysa onay
   reddedilir ve güncel özet yeniden gösterilir. Onay kaydı değiştirilemez ve işin açılışını tetikler.
 
