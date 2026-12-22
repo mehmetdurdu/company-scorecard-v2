@@ -2,9 +2,8 @@ using FluentValidation;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using ScoreCard.Application.Abstractions;
+using ScoreCard.Application.Customers;
 using ScoreCard.Domain.Common;
-using ScoreCard.Domain.Customers;
-using ScoreCard.Domain.Events;
 using ScoreCard.Domain.Quotes;
 using ScoreCard.Domain.Users;
 
@@ -70,33 +69,15 @@ public sealed class OpenQuoteHandler(
             return amount.Error!;
         }
 
-        Customer? newCustomer = null;
-        Guid customerId;
-        if (command.CustomerId is { } existingId)
+        var customer = await CustomerChoice.ResolveAsync(
+                db, currentUser, command.CustomerId, command.NewCustomerTitle, command.NewCustomerContact, now.Now, cancellationToken)
+            .ConfigureAwait(false);
+        if (!customer.IsSuccess)
         {
-            if (!await db.Customers.AnyAsync(c => c.Id == existingId, cancellationToken).ConfigureAwait(false))
-            {
-                return Error.NotFound("customer/not-found");
-            }
-
-            customerId = existingId;
+            return customer.Error!;
         }
-        else
-        {
-            var created = Customer.Create(Guid.CreateVersion7(), currentUser.TenantId, command.NewCustomerTitle, command.NewCustomerContact, now.Now);
-            if (!created.IsSuccess)
-            {
-                return created.Error!;
-            }
 
-            if (await DuplicateOfAsync(created.Value.NormalizedTitle, cancellationToken).ConfigureAwait(false) is { } duplicate)
-            {
-                return duplicate;
-            }
-
-            newCustomer = created.Value;
-            customerId = newCustomer.Id;
-        }
+        var customerId = customer.Value.Id;
 
         var validUntil = command.ValidUntil ?? now.Today.AddDays(30);
         if (validUntil < now.Today)
@@ -118,14 +99,7 @@ public sealed class OpenQuoteHandler(
             quote.Value.Id, currentUser.TenantId, number, command.Title, customerId,
             owner.Value, validUntil, amount.Value, command.ScopeNote, now.Today, now.Now, currentUser.UserId).Value;
 
-        if (newCustomer is not null)
-        {
-            db.Customers.Add(newCustomer);
-            db.EventLog.Add(EventLogEntry.Create(
-                newCustomer.TenantId, "customer", newCustomer.Id, "customer.created", currentUser.UserId, now.Now,
-                System.Text.Json.JsonSerializer.Serialize(new { title = newCustomer.Title })));
-        }
-
+        CustomerChoice.AddIfNew(db, customer.Value, currentUser, now.Now);
         db.Quotes.Add(numbered);
         db.EventLog.Add(QuoteEvents.Of(numbered, "quote.opened", currentUser, now.Now, new
         {
@@ -138,10 +112,10 @@ public sealed class OpenQuoteHandler(
         {
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
-        catch (DbUpdateException) when (newCustomer is not null)
+        catch (DbUpdateException) when (customer.Value.Created is { } newCustomer)
         {
             // Someone added the same customer title in the meantime (unique index): same answer as above.
-            var duplicate = await DuplicateOfAsync(newCustomer.NormalizedTitle, CancellationToken.None).ConfigureAwait(false);
+            var duplicate = await CustomerChoice.DuplicateOfAsync(db, newCustomer.NormalizedTitle, CancellationToken.None).ConfigureAwait(false);
             if (duplicate is null)
             {
                 throw;
@@ -163,21 +137,6 @@ public sealed class OpenQuoteHandler(
 
         var ownerId = requested ?? currentUser.UserId;
         return await ResponsibleUsers.CheckAsync(db, ownerId, cancellationToken).ConfigureAwait(false);
-    }
-
-    private async Task<Error?> DuplicateOfAsync(string normalizedTitle, CancellationToken cancellationToken)
-    {
-        var existing = await db.Customers.AsNoTracking()
-            .Where(c => c.NormalizedTitle == normalizedTitle)
-            .Select(c => c.Title)
-            .FirstOrDefaultAsync(cancellationToken)
-            .ConfigureAwait(false);
-        return existing is null
-            ? null
-            : Error.Conflict("customer/duplicate", $"\"{existing}\" zaten kayıtlı. Mevcut müşteriyi seçin.") with
-            {
-                FieldErrors = new Dictionary<string, string[]>(StringComparer.Ordinal) { ["customerTitle"] = [existing] },
-            };
     }
 }
 

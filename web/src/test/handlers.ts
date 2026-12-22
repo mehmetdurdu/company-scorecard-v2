@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
+import type { JobDetail, JobList, JobListItem } from '../jobs/api';
 import type { Pipeline, PipelineItem, QuoteDetail } from '../quotes/api';
 import type { Scorecard } from '../scorecard/useScorecard';
 
@@ -44,6 +45,7 @@ const item = (over: Partial<PipelineItem>): PipelineItem => ({
   expired: false,
   ownerUserId: 'u-owner',
   ownerName: 'Selim Boreas',
+  hasJob: false,
   ...over,
 });
 
@@ -126,6 +128,8 @@ export const quoteDetail = (over: Partial<QuoteDetail> = {}): QuoteDetail => ({
   version: 7,
   canEdit: true,
   canReassign: true,
+  job: null,
+  canOpenJob: false,
   revisions: [
     {
       label: 'R0',
@@ -152,6 +156,96 @@ export const quoteDetail = (over: Partial<QuoteDetail> = {}): QuoteDetail => ({
   ...over,
 });
 
+const jobItem = (over: Partial<JobListItem>): JobListItem => ({
+  id: 'j-4',
+  number: 'İŞ-004',
+  address: 'IS-004',
+  title: 'Bakım ve işletme sözleşmesi 2027',
+  sourceQuoteId: null,
+  sourceQuoteNumber: null,
+  customerTitle: 'Vega Lojistik A.Ş.',
+  contractAmount: '240000.00',
+  status: 'Active',
+  startDate: '2026-11-20',
+  ...over,
+});
+
+/** The seeded Boreas jobs, every filter's rows (spec 0003, Requirement 16). */
+export const jobItems: JobListItem[] = [
+  jobItem({}),
+  jobItem({
+    id: 'j-1',
+    number: 'İŞ-001',
+    address: 'IS-001',
+    title: 'Fabrika enerji izleme sistemi',
+    sourceQuoteId: 'q-7',
+    sourceQuoteNumber: 'TKF-2025-001',
+    customerTitle: 'Atlas Tekstil A.Ş.',
+    contractAmount: '215000.00',
+    startDate: '2025-12-20',
+  }),
+  jobItem({
+    id: 'j-3',
+    number: 'İŞ-003',
+    address: 'IS-003',
+    title: 'Depo raf sistemi montajı',
+    customerTitle: 'Marmara Liman İşletmeleri',
+    contractAmount: '58000.00',
+    status: 'Cancelled',
+    startDate: '2026-10-21',
+  }),
+  jobItem({
+    id: 'j-2',
+    number: 'İŞ-002',
+    address: 'IS-002',
+    title: 'Kazan dairesi revizyonu',
+    customerTitle: 'Kuzey Gıda San. Tic. A.Ş.',
+    contractAmount: '74500.50',
+    status: 'Completed',
+    startDate: '2026-08-22',
+  }),
+];
+
+export const jobList = (over: Partial<JobList> = {}): JobList => ({
+  summary: { activeTotal: '455000.00', active: 2, completed: 1, cancelled: 1 },
+  items: jobItems.slice(0, 2),
+  canOpen: true,
+  today: '2026-12-20',
+  ...over,
+});
+
+export const jobDetail = (over: Partial<JobDetail> = {}): JobDetail => ({
+  id: 'j-4',
+  number: 'İŞ-004',
+  address: 'IS-004',
+  title: 'Bakım ve işletme sözleşmesi 2027',
+  customerId: 'c-vega',
+  customerTitle: 'Vega Lojistik A.Ş.',
+  contractAmount: '240000.00',
+  startDate: '2026-11-20',
+  status: 'Active',
+  sourceQuoteId: null,
+  sourceQuoteNumber: null,
+  openedBy: 'Selim Boreas',
+  openedAt: '2026-11-15T09:00:00Z',
+  closedOn: null,
+  closedBy: null,
+  cancelNote: null,
+  hasRevenuePlan: false,
+  version: 11,
+  canEdit: true,
+  ...over,
+});
+
+/** The list for a status filter, from the seeded rows. */
+export const jobListFor = (status: string | null, over: Partial<JobList> = {}) =>
+  jobList({
+    items: jobItems.filter((j) =>
+      status === 'All' ? true : j.status === (status === null ? 'Active' : status),
+    ),
+    ...over,
+  });
+
 /** Default world: no session cookie; a valid sign-in works; the scorecard is empty. */
 export const handlers = [
   http.post('*/api/auth/refresh', () => problem(401, 'auth/session-expired', 'Oturumunuzun süresi doldu.')),
@@ -166,6 +260,13 @@ export const handlers = [
   http.get('*/api/quotes/:id', ({ params }) => HttpResponse.json(quoteDetail({ id: String(params.id) }))),
   http.get('*/api/users/assignable', () => HttpResponse.json(users)),
   http.get('*/api/customers', () => HttpResponse.json({ options: [], exactMatch: null })),
+  http.get('*/api/jobs', ({ request }) =>
+    HttpResponse.json(jobListFor(new URL(request.url).searchParams.get('status'))),
+  ),
+  http.get('*/api/jobs/:id', ({ params }) => {
+    const item = jobItems.find((j) => j.id === params.id);
+    return HttpResponse.json(jobDetail(item ? { ...item } : { id: String(params.id) }));
+  }),
 ];
 
 export const server = setupServer(...handlers);

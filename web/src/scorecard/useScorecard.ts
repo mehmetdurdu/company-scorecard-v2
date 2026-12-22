@@ -25,6 +25,9 @@ export const roleLabels: Record<Role, string> = {
 
 export const canSeePipeline = (role: Role) => role !== 'Viewer';
 
+/** İş ve Gelir Planı: Owner, Sales and Finance read it (spec 0003, Requirement 12). */
+export const canSeeJobs = (role: Role) => role !== 'Viewer';
+
 export const scorecardKey = ['scorecard'] as const;
 
 export function useScorecard() {

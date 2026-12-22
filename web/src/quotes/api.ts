@@ -19,6 +19,8 @@ export type PipelineItem = {
   expired: boolean;
   ownerUserId: string;
   ownerName: string;
+  /** A won quote with a job opened from it (spec 0003, Req. 11): no longer "iş bekliyor". */
+  hasJob: boolean;
 };
 
 export type Pipeline = {
@@ -41,6 +43,9 @@ export type QuoteRevision = {
   createdBy: string;
 };
 
+/** The job a won quote became (spec 0003): "İş açıldı: İŞ-NNN". */
+export type QuoteJob = { id: string; number: string; address: string };
+
 export type QuoteDetail = {
   id: string;
   number: string;
@@ -59,6 +64,9 @@ export type QuoteDetail = {
   canEdit: boolean;
   canReassign: boolean;
   revisions: QuoteRevision[];
+  job: QuoteJob | null;
+  /** "İş aç" is offered: a won quote with no job yet, for the Owner. */
+  canOpenJob: boolean;
 };
 
 export type CustomerOption = { id: string; title: string; quoteCount: number };

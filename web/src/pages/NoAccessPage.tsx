@@ -2,7 +2,13 @@ import { Link } from 'react-router';
 import { roleLabels, type Role } from '../scorecard/useScorecard';
 
 /** S-11: a role without access reached the page by its address. */
-export function NoAccessPage({ role }: { role: Role }) {
+export function NoAccessPage({
+  role,
+  who = 'Teklif Hattı satış, finans ve sahip rollerine açıktır.',
+}: {
+  role: Role;
+  who?: string;
+}) {
   return (
     <main className="page">
       <section className="panel empty-state" role="alert">
@@ -20,7 +26,7 @@ export function NoAccessPage({ role }: { role: Role }) {
         </svg>
         <h1 className="empty-title">Bu sayfayı görüntüleme yetkiniz yok</h1>
         <p className="muted small">
-          Rolünüz: {roleLabels[role]}. Teklif Hattı satış, finans ve sahip rollerine açıktır.
+          Rolünüz: {roleLabels[role]}. {who}
         </p>
         <Link to="/" className="btn-outline btn-link">
           Karneye dön

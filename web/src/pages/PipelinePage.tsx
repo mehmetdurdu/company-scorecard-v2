@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { formatTry, possessive } from '../format/money';
 import { NewQuoteForm } from '../quotes/NewQuoteForm';
 import { QuotePanel } from '../quotes/QuotePanel';
@@ -82,7 +83,10 @@ export function PipelineFailure({ retrying, onRetry }: { retrying: boolean; onRe
 export function PipelinePage() {
   const { data: me } = useScorecard();
   const [filters, setFilters] = useState<PipelineFilters>(defaultFilters);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // `?teklif=<id>` — the job panel's source-quote link (spec 0003, G5): that quote is pinned in the
+  // panel under the default filters, shown even when a final quote is not in the "Açık" list.
+  const [params] = useSearchParams();
+  const [selectedId, setSelectedId] = useState<string | null>(params.get('teklif'));
   const [creating, setCreating] = useState(false);
   const { data: pipeline, isPending, isError, refetch, isFetching } = usePipeline(filters);
   const { data: users = [] } = useAssignableUsers();
@@ -212,8 +216,8 @@ export function PipelinePage() {
                   tutar son sürümün tutarıdır.
                 </section>
                 <section className="note note-ok">
-                  <b>Kazanılınca ne olur?</b> Teklif "İş açılışı bekliyor" olarak işaretlenir; iş ve gelir
-                  planı İş ve Gelir ekranından açılır.
+                  <b>Kazanılınca ne olur?</b> Teklif "İş açılışı bekliyor" olarak işaretlenir; sahip teklifin
+                  panelinden "İş aç" ile işi açar.
                 </section>
               </aside>
             </div>

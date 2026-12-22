@@ -38,7 +38,7 @@
 |---|---|---|---|---|---|
 | Sahip | tümü | tümü | tümü | yaz | tümü |
 | Satış | tümünü okur, kendi tekliflerini yazar | okuma | — | — | okuma |
-| Finans | okuma | tahsilat işler | tümü | — | okuma |
+| Finans | okuma | okuma; tahsilat işler (tahsilat dilimi) | tümü | — | okuma |
 | Görüntüleyici | — | — | — | — | okuma |
 
 **Public teklif bağlantısı:**

@@ -117,10 +117,11 @@ public class QuoteEndpointsTests(ApiFixture fixture) : QuoteTest(fixture)
         var won = await JsonAsync(response);
         won.GetProperty("status").GetString().ShouldBe("Won"); // the panel shows "İş açılışı bekliyor" for Won
         won.GetProperty("canEdit").GetBoolean().ShouldBeFalse();
+        won.GetProperty("job").ValueKind.ShouldBe(JsonValueKind.Null); // awaiting a job (spec 0003): "İş aç" opens it
+        won.GetProperty("canOpenJob").GetBoolean().ShouldBeTrue();
         await using var db = ContextFor(Boreas);
-        var jobTables = await db.Database.SqlQuery<int>(
-            $"SELECT COUNT(*)::int AS \"Value\" FROM information_schema.tables WHERE table_schema = 'public' AND table_name LIKE '%job%'").SingleAsync();
-        jobTables.ShouldBe(0);
+        var wonId = won.GetProperty("id").GetGuid();
+        (await db.Jobs.CountAsync(j => j.SourceQuoteId == wonId)).ShouldBe(0); // winning opens no job by itself (B-13)
     }
 
     [Fact]
@@ -221,7 +222,7 @@ public class QuoteEndpointsTests(ApiFixture fixture) : QuoteTest(fixture)
         (await JsonAsync(response)).GetProperty("errors").TryGetProperty(field, out var messages).ShouldBeTrue(field);
         messages[0].GetString().ShouldNotBeNullOrWhiteSpace();
         await using var db = ContextFor(Boreas);
-        (await db.Quotes.CountAsync()).ShouldBe(6); // nothing saved, no number burned
+        (await db.Quotes.CountAsync()).ShouldBe(7); // nothing saved, no number burned (the seed holds 7 since spec 0003)
     }
 
     [Fact]

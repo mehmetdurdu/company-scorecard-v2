@@ -24,6 +24,24 @@ public class TenantIsolationTests(ApiFixture fixture) : IntegrationTest(fixture)
     {
         ["organization"] = (Boreas, Ege),
         ["quote"] = (DemoSeeder.QuoteId(0, 4), DemoSeeder.QuoteId(1, 1)),
+        ["job"] = (DemoSeeder.JobId(0, 4), DemoSeeder.JobId(1, 1)),
+    };
+
+    /// <summary>A write's valid body per probe resource (its action names differ); the version is stale on purpose.</summary>
+    private static readonly Dictionary<string, object> WriteBodies = new(StringComparer.Ordinal)
+    {
+        ["organization"] = new { version = 0 },
+        ["quote"] = new { version = 0, action = "Send", amount = "10" },
+        ["job"] = new { version = 0, action = "Complete" },
+    };
+
+    /// <summary>
+    /// Writes that carry no version: the status that proves the own resource was reached. The own probe
+    /// quote is GÖNDERİLDİ, so opening a job from it is refused as "not won" (422) — after it was found.
+    /// </summary>
+    private static readonly Dictionary<string, HttpStatusCode> OwnWriteReached = new(StringComparer.Ordinal)
+    {
+        ["/api/quotes/{id:guid}/job"] = HttpStatusCode.UnprocessableEntity,
     };
 
     private IReadOnlyList<RouteEndpoint> Endpoints() =>
@@ -71,12 +89,15 @@ public class TenantIsolationTests(ApiFixture fixture) : IntegrationTest(fixture)
             var (own, other) = Probes[meta.ProbeResource!];
             var method = endpoint.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods[0];
 
-            var ownResponse = await session.Client.SendAsync(Probe(method, Url(endpoint, own), session.AccessToken));
-            var otherResponse = await session.Client.SendAsync(Probe(method, Url(endpoint, other), session.AccessToken));
+            var body = WriteBodies[meta.ProbeResource!];
+            var ownResponse = await session.Client.SendAsync(Probe(method, Url(endpoint, own), session.AccessToken, body));
+            var otherResponse = await session.Client.SendAsync(Probe(method, Url(endpoint, other), session.AccessToken, body));
 
             // Reads succeed on the own id. Writes carry version 0, which no row has: reaching the own
             // resource means its version check answers 409 — the other tenant's id must still be 404.
-            var reached = method == HttpMethods.Get ? HttpStatusCode.OK : HttpStatusCode.Conflict;
+            var reached = method == HttpMethods.Get
+                ? HttpStatusCode.OK
+                : OwnWriteReached.GetValueOrDefault(endpoint.RoutePattern.RawText!, HttpStatusCode.Conflict);
             ownResponse.StatusCode.ShouldBe(reached, endpoint.RoutePattern.RawText);
             otherResponse.StatusCode.ShouldBe(HttpStatusCode.NotFound, endpoint.RoutePattern.RawText);
             (await otherResponse.Content.ReadAsStringAsync()).ShouldNotContain("Ege", Case.Insensitive);
@@ -95,12 +116,12 @@ public class TenantIsolationTests(ApiFixture fixture) : IntegrationTest(fixture)
         }
     }
 
-    private static HttpRequestMessage Probe(string method, string url, string accessToken)
+    private static HttpRequestMessage Probe(string method, string url, string accessToken, object body)
     {
         var request = Authorized(new HttpMethod(method), url, accessToken);
         if (method != HttpMethods.Get)
         {
-            request.Content = JsonContent.Create(new { version = 0, action = "Send", amount = "10" }); // valid input, stale version
+            request.Content = JsonContent.Create(body); // valid input, stale version
         }
 
         return request;
