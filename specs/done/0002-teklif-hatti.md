@@ -1,6 +1,6 @@
 # Spec 0002 — Teklif Hattı: teklif açma, revizyon, sonuçlandırma
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0002-plan.md`
 - Self-critique: done
@@ -145,49 +145,49 @@ ilgili gereksinimlere işlendi.
 
 ## Acceptance criteria
 
-- [ ] AC-1 — Satış kullanıcısı mevcut bir müşteriyi seçip başlık, tutar ve geçerlilikle teklif açar;
+- [x] AC-1 — Satış kullanıcısı mevcut bir müşteriyi seçip başlık, tutar ve geçerlilikle teklif açar;
   teklif TASLAK, R0 ve kurumun o yılki sıradaki `TKF-YYYY-NNN` numarasıyla listede seçili görünür;
   sorumlusu kendisidir.
-- [ ] AC-2 — Formda listede olmayan unvan "Yeni müşteri" olarak eklenip teklif açılır; aynı unvan büyük/küçük
+- [x] AC-2 — Formda listede olmayan unvan "Yeni müşteri" olarak eklenip teklif açılır; aynı unvan büyük/küçük
   harf, İ/ı ya da boşluk farkıyla yeniden girildiğinde yeni müşteri oluşmaz, mevcut müşteri önerilir.
-- [ ] AC-3 — Numara: aynı kurumda art arda açılan teklifler artan numara alır; iki kurumun numaraları
+- [x] AC-3 — Numara: aynı kurumda art arda açılan teklifler artan numara alır; iki kurumun numaraları
   birbirinden bağımsızdır; eşzamanlı açılan teklifler farklı numara alır; yıl kurumun saat dilimine
   göredir (31 Aralık 23:30 İstanbul → o yıl); 1000. teklif `TKF-YYYY-1000` olur.
-- [ ] AC-4 — Revizyon: TASLAK ve REVİZYONDA teklife eklenen revizyon bir sonraki sürüm numarasını alır ve
+- [x] AC-4 — Revizyon: TASLAK ve REVİZYONDA teklife eklenen revizyon bir sonraki sürüm numarasını alır ve
   geçerli tutar olur; önceki sürümler aynen kalır; GÖNDERİLDİ ve sonlu teklife revizyon eklenemez;
   hiçbir sürüm düzenlenemez ya da silinemez; eşzamanlı iki revizyon aynı sürüm numarasını almaz.
-- [ ] AC-5 — Durum makinesi: Requirement 5'teki her izinli geçiş başarılıdır; diğer her geçiş (ör. TASLAK
+- [x] AC-5 — Durum makinesi: Requirement 5'teki her izinli geçiş başarılıdır; diğer her geçiş (ör. TASLAK
   → KAZANILDI, KAZANILDI → herhangi bir durum) reddedilir ve teklif değişmez; KAYBEDİLDİ nedensiz
   reddedilir; KAZANILDI teklif "İş açılışı bekliyor" notuyla görünür ve iş oluşmaz.
-- [ ] AC-6 — Teklif açılışı, revizyon, durum geçişi ve sorumlu değişikliği aktör ve zamanla kaydedilir;
+- [x] AC-6 — Teklif açılışı, revizyon, durum geçişi ve sorumlu değişikliği aktör ve zamanla kaydedilir;
   kayıtlar değiştirilemez ve silinemez.
-- [ ] AC-7 — Başka biri teklifi değiştirdikten sonra eski haline dayanan revizyon, durum ya da sorumlu
+- [x] AC-7 — Başka biri teklifi değiştirdikten sonra eski haline dayanan revizyon, durum ya da sorumlu
   işlemi reddedilir (S-9) ve teklif ikinci işlemden etkilenmez.
-- [ ] AC-8 — Teklif Hattı başlık satırı: açık toplam = açık tekliflerin son revizyon tutarlarının toplamı;
+- [x] AC-8 — Teklif Hattı başlık satırı: açık toplam = açık tekliflerin son revizyon tutarlarının toplamı;
   açık ve REVİZYONDA adetleri doğru; kazanma oranı seçili dönemde sonuçlananlardan adet ve tutar bazında
   hesaplanır, VAZGEÇİLDİ paydaya girmez, payda sıfırsa "—"; yaş kurumun saat dilimiyle gün olarak,
   sonlu tekliflerde "—"; filtreler (durum, dönem, sorumlu) listeyi ve sayıları doğru daraltır; açık
   teklifler dönemden bağımsız görünür, sonlu teklifler sonuçlanma çeyreğine göre; sıralama Requirement 9'daki
   gibidir; süresi geçen açık teklif "süresi geçti" etiketi taşır.
-- [ ] AC-9 — RBAC: Sahip her teklifi değiştirir ve açık tekliflerde sorumlu atar; Satış ve Finans sorumlu
+- [x] AC-9 — RBAC: Sahip her teklifi değiştirir ve açık tekliflerde sorumlu atar; Satış ve Finans sorumlu
   değiştiremez; Satış tüm teklifleri okur, yalnız
   sorumlusu olduğu teklifi değiştirir, başkasınınkini değiştirme girişimi reddedilir; Finans okur,
   hiçbir yazma işlemi yapamaz; Görüntüleyici Teklif Hattı'nın hiçbir işlevine erişemez ve menüde
   görmez; reddedilen her girişimde teklif değişmez.
-- [ ] AC-10 — İzolasyon: başka kurumun teklifi ya da müşterisiyle yapılan her okuma ve yazma "bulunamadı"
+- [x] AC-10 — İzolasyon: başka kurumun teklifi ya da müşterisiyle yapılan her okuma ve yazma "bulunamadı"
   alır; başka kurumun kullanıcısı sorumlu yapılamaz; liste, toplamlar ve kazanma oranı başka kurumun
   tekliflerini içermez; Teklif Hattı'na eklenen her yeni işlev izolasyon kontrolüne otomatik girer.
-- [ ] AC-11 — Geçersiz girdiler alan bazında mesajla reddedilir: boş başlık ya da müşteri, 0 ya da negatif
+- [x] AC-11 — Geçersiz girdiler alan bazında mesajla reddedilir: boş başlık ya da müşteri, 0 ya da negatif
   tutar, 999.999.999.999'u aşan tutar, sayı olmayan tutar, 200 karakteri aşan başlık ya da unvan, 2.000
   karakteri aşan kapsam notu, bugünden önceki geçerlilik tarihi; sınır değerler (1, 999.999.999.999, 200,
   2.000 karakter) kabul edilir; sonlu teklife gelen istek "sonuçlanmış" mesajıyla reddedilir; tutarlar kuruş kaybı olmadan saklanır ve tr-TR
   biçiminde gösterilir.
-- [ ] AC-12 — Ekran durumları: S-1…S-11 kullanıcı deneyimindeki gibi görünür (S-4 yükleniyor, S-5
+- [x] AC-12 — Ekran durumları: S-1…S-11 kullanıcı deneyimindeki gibi görünür (S-4 yükleniyor, S-5
   yüklenemedi + "Tekrar dene" çalışır, S-6 kaydederken düğme pasif); Teklif Hattı 360 px'te yatay
   kaydırma olmadan okunur.
-- [ ] AC-13 — Karnedeki "Açık teklif hattı" kartı açık toplamı ve "N teklif · M'i revizyonda" satırını
+- [x] AC-13 — Karnedeki "Açık teklif hattı" kartı açık toplamı ve "N teklif · M'i revizyonda" satırını
   gösterir (S-12); açık teklif yokken "Henüz veri yok" kalır; değer başka kurumun tekliflerini içermez.
-- [ ] AC-14 — Demo seed her kuruma müşteriler ve farklı durumlarda teklifler ekler; ikinci çalıştırma
+- [x] AC-14 — Demo seed her kuruma müşteriler ve farklı durumlarda teklifler ekler; ikinci çalıştırma
   sayıları değiştirmez. Üst çubuktaki "Çıkış" düğmesi en az 44 px yüksekliktedir (B-10).
 
 ## Evidence
@@ -211,11 +211,11 @@ Kanıt `./scripts/check` (full) ile yeniden üretilir; CI full green: https://gi
 | AC-14 | `DemoSeederTests::Seed_Twice_SameCounts`; Ege KAYBEDİLDİ teklifi; Çıkış 360 px'te 59,4×44; bozma Ege KAYBEDİLDİ silindi RED | PASS |
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
