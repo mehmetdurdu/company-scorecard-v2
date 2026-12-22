@@ -7,7 +7,7 @@ import { renderApp } from '../test/render';
 describe('AppShell', () => {
   beforeEach(() => server.use(http.post('*/api/auth/refresh', () => token())));
 
-  it('shows quarter, organization, user name and role; the menu has "Karne" and "Teklif Hattı"', async () => {
+  it('shows quarter, organization, user name and role; the menu has "Karne", "Teklif Hattı" and "İş ve Gelir Planı"', async () => {
     renderApp('/');
 
     expect(await screen.findByText('Selim Boreas')).toBeInTheDocument();
@@ -19,8 +19,22 @@ describe('AppShell', () => {
       within(nav)
         .getAllByRole('link')
         .map((l) => l.textContent?.trim()),
-    ).toEqual(['Karne', 'Teklif Hattı']);
+    ).toEqual(['Karne', 'Teklif Hattı', 'İş ve Gelir Planı']);
   });
+
+  it.each(['Sales', 'Finance'] as const)(
+    'spec 0003: %s sees "İş ve Gelir Planı" in the menu',
+    async (role) => {
+      server.use(http.get('*/api/scorecard', () => HttpResponse.json({ ...emptyScorecard, role })));
+      renderApp('/');
+
+      const nav = await screen.findByRole('navigation', { name: 'Ana menü' });
+      expect(await within(nav).findByRole('link', { name: 'İş ve Gelir Planı' })).toHaveAttribute(
+        'href',
+        '/isler',
+      );
+    },
+  );
 
   it('S-11: a Viewer\'s menu has no "Teklif Hattı"', async () => {
     server.use(http.get('*/api/scorecard', () => HttpResponse.json({ ...emptyScorecard, role: 'Viewer' })));
@@ -29,6 +43,7 @@ describe('AppShell', () => {
     expect(await screen.findByText('Görüntüleyici')).toBeInTheDocument();
     const nav = screen.getByRole('navigation', { name: 'Ana menü' });
     expect(within(nav).queryByRole('link', { name: 'Teklif Hattı' })).not.toBeInTheDocument();
+    expect(within(nav).queryByRole('link', { name: 'İş ve Gelir Planı' })).not.toBeInTheDocument();
   });
 
   it('"Çıkış" ends the session and returns to sign-in', async () => {

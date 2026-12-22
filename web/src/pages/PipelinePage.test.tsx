@@ -277,4 +277,27 @@ describe('PipelinePage', () => {
     expect(await screen.findByRole('table')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '+ Yeni teklif' })).not.toBeInTheDocument();
   });
+
+  it('spec 0003, G5: /teklifler?teklif=<id> pins that quote in the panel, even when it is not in the "Açık" list', async () => {
+    signedIn();
+    server.use(
+      http.get('*/api/quotes/:id', ({ params }) =>
+        HttpResponse.json(
+          quoteDetail({
+            id: String(params.id),
+            number: 'TKF-2025-001',
+            title: 'Fabrika enerji izleme sistemi',
+            status: 'Won',
+          }),
+        ),
+      ),
+    );
+    renderApp('/teklifler?teklif=q-7');
+
+    const panel = await screen.findByRole('region', { name: 'TKF-2025-001 ayrıntısı' });
+    expect(panel).toHaveTextContent('Fabrika enerji izleme sistemi');
+    expect(screen.getByRole('combobox', { name: /Durum/ })).toHaveValue('Open');
+    const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1);
+    expect(rows.some((r) => r.getAttribute('aria-selected') === 'true')).toBe(false);
+  });
 });

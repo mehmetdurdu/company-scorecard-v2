@@ -31,7 +31,8 @@ public sealed record JobListItemDto(
 /// <summary>The header line: all time, whatever the filter (G4).</summary>
 public sealed record JobSummaryDto(decimal ActiveTotal, int Active, int Completed, int Cancelled);
 
-public sealed record JobListDto(JobSummaryDto Summary, IReadOnlyList<JobListItemDto> Items, bool CanOpen);
+/// <summary><see cref="Today"/> is the organization's today: the forms' default start date (Requirement 4).</summary>
+public sealed record JobListDto(JobSummaryDto Summary, IReadOnlyList<JobListItemDto> Items, bool CanOpen, DateOnly Today);
 
 /// <summary>
 /// İş ve Gelir Planı (Requirement 10): the all-time header, and the list — AKTİF first, then the final
@@ -43,7 +44,8 @@ public sealed record GetJobs(JobStatusFilter Status) : IQuery<Result<JobListDto>
     public static IReadOnlyCollection<Role> AllowedRoles => JobAccess.Readers;
 }
 
-public sealed class GetJobsHandler(IAppDbContext db, ICurrentUser currentUser) : IQueryHandler<GetJobs, Result<JobListDto>>
+public sealed class GetJobsHandler(IAppDbContext db, ICurrentUser currentUser, IOrganizationClock clock)
+    : IQueryHandler<GetJobs, Result<JobListDto>>
 {
     public async ValueTask<Result<JobListDto>> Handle(GetJobs query, CancellationToken cancellationToken)
     {
@@ -51,6 +53,12 @@ public sealed class GetJobsHandler(IAppDbContext db, ICurrentUser currentUser) :
         if (!Enum.IsDefined(query.Status))
         {
             return Error.Validation("status", "Bilinmeyen durum filtresi.");
+        }
+
+        var now = await clock.NowAsync(cancellationToken).ConfigureAwait(false);
+        if (now is null)
+        {
+            return Error.NotFound();
         }
 
         var rows = await (
@@ -94,6 +102,6 @@ public sealed class GetJobsHandler(IAppDbContext db, ICurrentUser currentUser) :
                 r.Job.StartDate))
             .ToList();
 
-        return new JobListDto(summary, items, JobAccess.CanWrite(currentUser));
+        return new JobListDto(summary, items, JobAccess.CanWrite(currentUser), now.Today);
     }
 }

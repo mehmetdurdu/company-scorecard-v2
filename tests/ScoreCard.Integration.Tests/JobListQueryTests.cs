@@ -27,6 +27,9 @@ public class JobListQueryTests(ApiFixture fixture) : JobTest(fixture)
         {
             ShouldHaveSummary(await ListAsync(owner, status), "455000.00", 2, 1, 1); // 215.000 + 240.000
         }
+
+        (await ListAsync(owner)).GetProperty("today").GetString().ShouldBe(Today); // the forms' default start date
+
     }
 
     [Fact]

@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { ApiError } from '../auth/apiClient';
 import { formatDate, formatTry } from '../format/money';
+import { OpenJobForm } from '../jobs/OpenJobForm';
 import { isOpen, quoteApi, type LossReason, type QuoteAction, type QuoteDetail } from './api';
 import { CloseQuoteForm } from './CloseQuoteForm';
 import { ConflictBanner } from './ConflictBanner';
@@ -9,7 +11,7 @@ import { StatusBadge } from './QuoteTable';
 import { useAssignableUsers } from './usePipeline';
 import { useQuote, useQuoteWrite } from './useQuote';
 
-type Mode = 'view' | 'revise' | 'close';
+type Mode = 'view' | 'revise' | 'close' | 'open-job';
 
 /**
  * The selected quote: revision chain and the actions the caller may take (S-1, S-7…S-10).
@@ -109,12 +111,26 @@ function QuoteDetails({
           {ruleBroken}
         </div>
       )}
-      {quote.status === 'Won' && (
+      {quote.status === 'Won' && quote.job && (
         <div className="notice notice-ok small">
-          <b>İş açılışı bekliyor.</b> Sözleşme tutarı son sürümün tutarı: {formatTry(quote.currentAmount)} (
-          {quote.currentRevision}).
+          <b>İş açıldı:</b> <Link to={`/isler/${quote.job.address}`}>{quote.job.number}</Link> ·{' '}
+          {formatTry(quote.currentAmount)}
         </div>
       )}
+      {quote.status === 'Won' && !quote.job && mode !== 'open-job' && (
+        <div className="notice notice-ok small awaiting-job">
+          <div>
+            <b>İş açılışı bekliyor.</b> Sözleşme tutarı son sürümün tutarı: {formatTry(quote.currentAmount)} (
+            {quote.currentRevision}).
+          </div>
+          {quote.canOpenJob && (
+            <button type="button" className="btn-primary btn-sm" onClick={() => setMode('open-job')}>
+              İş aç
+            </button>
+          )}
+        </div>
+      )}
+      {mode === 'open-job' && <OpenJobForm quote={quote} onCancel={() => setMode('view')} />}
 
       <h3 className="eyebrow">{quote.number} — REVİZYON GEÇMİŞİ</h3>
       <ol className="revisions">
