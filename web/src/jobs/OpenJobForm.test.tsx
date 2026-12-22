@@ -35,7 +35,8 @@ const showWon = (detail = won, role: Role = 'Owner') =>
     http.get('*/api/quotes/:id', () => HttpResponse.json(detail)),
   );
 
-const panel = async () => screen.findByRole('region', { name: /ayrıntısı$/ });
+// The first panel of a file loads on a cold start; under load (check --fast after a full run) 1 s was not enough.
+const panel = async () => screen.findByRole('region', { name: /ayrıntısı$/ }, { timeout: 3000 });
 
 describe('OpenJobForm (S-8)', () => {
   it('"İş aç" on a won quote: title prefilled, customer and amount shown read-only, start today; opens the job', async () => {

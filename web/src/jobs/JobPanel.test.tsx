@@ -13,7 +13,8 @@ const showJob = (detail: JobDetail, role: Role = 'Owner') =>
     http.get('*/api/jobs/:id', () => HttpResponse.json(detail)),
   );
 
-const panel = async () => screen.findByRole('region', { name: /ayrıntısı$/ });
+// The first panel of a file loads on a cold start; under load (check --fast after a full run) 1 s was not enough.
+const panel = async () => screen.findByRole('region', { name: /ayrıntısı$/ }, { timeout: 3000 });
 
 describe('JobPanel', () => {
   it('S-1: number, customer, contract amount, start, "Teklifsiz" and the revenue-plan note', async () => {
