@@ -4,16 +4,19 @@
  * shared by all requests that hit it at the same time — and one retry.
  */
 
-export type Problem = { status: number; code: string; title: string };
+/** RFC 9457 problem; `errors` holds field messages (validation) or a hint such as the existing customer's title. */
+export type Problem = { status: number; code: string; title: string; errors?: Record<string, string[]> };
 
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
+  readonly fields: Record<string, string[]>;
 
   constructor(problem: Problem) {
     super(problem.title);
     this.status = problem.status;
     this.code = problem.code;
+    this.fields = problem.errors ?? {};
   }
 }
 
@@ -44,6 +47,7 @@ async function toApiError(response: Response): Promise<ApiError> {
       status: response.status,
       code: body.code ?? 'unknown',
       title: body.title ?? 'Bir sorun oluştu.',
+      errors: body.errors,
     });
   } catch {
     return new ApiError({ status: response.status, code: 'unknown', title: 'Bir sorun oluştu.' });
@@ -111,4 +115,13 @@ export async function apiFetch(path: string, init: RequestInit = {}): Promise<Re
 
 export async function getJson<T>(path: string): Promise<T> {
   return (await (await apiFetch(path)).json()) as T;
+}
+
+export async function sendJson<T>(method: 'POST' | 'PUT', path: string, body: unknown): Promise<T> {
+  const response = await apiFetch(path, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  return (await response.json()) as T;
 }

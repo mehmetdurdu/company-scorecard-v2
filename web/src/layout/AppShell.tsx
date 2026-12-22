@@ -1,6 +1,6 @@
-import { NavLink, Outlet } from 'react-router';
+import { NavLink, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../auth/AuthProvider';
-import { roleLabels, useScorecard } from '../scorecard/useScorecard';
+import { canSeePipeline, roleLabels, useScorecard } from '../scorecard/useScorecard';
 
 const initials = (name: string) =>
   name
@@ -13,6 +13,7 @@ const initials = (name: string) =>
 export function AppShell() {
   const { signOut } = useAuth();
   const { data } = useScorecard();
+  const onPipeline = useLocation().pathname.startsWith('/teklifler');
 
   return (
     <div className="shell">
@@ -35,11 +36,28 @@ export function AppShell() {
           </svg>
           Karne
         </NavLink>
+        {data && canSeePipeline(data.role) && (
+          <NavLink to="/teklifler" className="nav-item">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden="true"
+            >
+              <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
+              <path d="M14 3v6h6M9 14h6M9 18h4" />
+            </svg>
+            Teklif Hattı
+          </NavLink>
+        )}
       </nav>
       <div className="content">
         <header className="topbar">
           <div className="topbar-title">
-            Karne{data && <> — {data.quarter}</>}
+            {onPipeline ? 'Teklif Hattı' : <>Karne{data && <> — {data.quarter}</>}</>}
             {data && <span className="muted"> · {data.organizationName}</span>}
           </div>
           <div className="topbar-user">

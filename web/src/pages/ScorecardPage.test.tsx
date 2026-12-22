@@ -48,6 +48,49 @@ describe('ScorecardPage', () => {
     expect(screen.getByText('GİDER DAĞILIMI — OCAK')).toBeInTheDocument();
   });
 
+  it('S-12: the open pipeline card shows the total and "N teklif · M\'i revizyonda", linking to Teklif Hattı', async () => {
+    signedIn();
+    server.use(
+      http.get('*/api/scorecard', () =>
+        HttpResponse.json({
+          ...emptyScorecard,
+          heroCards: emptyScorecard.heroCards.map((c) =>
+            c.key === 'open-pipeline' ? { ...c, value: '1855000.00', count: 4, subCount: 1 } : c,
+          ),
+        }),
+      ),
+    );
+    const { router } = renderApp('/');
+
+    const card = await screen.findByRole('link', { name: 'AÇIK TEKLİF HATTI' });
+    expect(card).toHaveTextContent('₺1.855.000');
+    expect(card).toHaveTextContent("4 teklif · 1'i revizyonda");
+    expect(
+      within(screen.getByRole('region', { name: 'GECİKEN TAHSİLAT' })).getByText('Henüz veri yok'),
+    ).toBeInTheDocument();
+    await userEvent.setup().click(card);
+    expect(router.state.location.pathname).toBe('/teklifler');
+  });
+
+  it('S-12: for a Viewer the card is not a link', async () => {
+    signedIn();
+    server.use(
+      http.get('*/api/scorecard', () =>
+        HttpResponse.json({
+          ...emptyScorecard,
+          role: 'Viewer',
+          heroCards: emptyScorecard.heroCards.map((c) =>
+            c.key === 'open-pipeline' ? { ...c, value: '1855000.00', count: 4, subCount: 1 } : c,
+          ),
+        }),
+      ),
+    );
+    renderApp('/');
+
+    expect(await screen.findByRole('region', { name: 'AÇIK TEKLİF HATTI' })).toHaveTextContent('₺1.855.000');
+    expect(screen.queryByRole('link', { name: 'AÇIK TEKLİF HATTI' })).not.toBeInTheDocument();
+  });
+
   it('S-3: shows the skeleton while loading', async () => {
     signedIn();
     server.use(http.get('*/api/scorecard', () => new Promise(() => {})));

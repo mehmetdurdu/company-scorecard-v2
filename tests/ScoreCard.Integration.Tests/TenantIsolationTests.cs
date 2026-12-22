@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using ScoreCard.Api.Http;
@@ -22,6 +23,7 @@ public class TenantIsolationTests(ApiFixture fixture) : IntegrationTest(fixture)
     private static readonly Dictionary<string, (Guid Own, Guid Other)> Probes = new(StringComparer.Ordinal)
     {
         ["organization"] = (Boreas, Ege),
+        ["quote"] = (DemoSeeder.QuoteId(0, 4), DemoSeeder.QuoteId(1, 1)),
     };
 
     private IReadOnlyList<RouteEndpoint> Endpoints() =>
@@ -69,10 +71,13 @@ public class TenantIsolationTests(ApiFixture fixture) : IntegrationTest(fixture)
             var (own, other) = Probes[meta.ProbeResource!];
             var method = endpoint.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods[0];
 
-            var ownResponse = await session.Client.SendAsync(Authorized(new HttpMethod(method), Url(endpoint, own), session.AccessToken));
-            var otherResponse = await session.Client.SendAsync(Authorized(new HttpMethod(method), Url(endpoint, other), session.AccessToken));
+            var ownResponse = await session.Client.SendAsync(Probe(method, Url(endpoint, own), session.AccessToken));
+            var otherResponse = await session.Client.SendAsync(Probe(method, Url(endpoint, other), session.AccessToken));
 
-            ownResponse.StatusCode.ShouldBe(HttpStatusCode.OK, endpoint.RoutePattern.RawText);
+            // Reads succeed on the own id. Writes carry version 0, which no row has: reaching the own
+            // resource means its version check answers 409 — the other tenant's id must still be 404.
+            var reached = method == HttpMethods.Get ? HttpStatusCode.OK : HttpStatusCode.Conflict;
+            ownResponse.StatusCode.ShouldBe(reached, endpoint.RoutePattern.RawText);
             otherResponse.StatusCode.ShouldBe(HttpStatusCode.NotFound, endpoint.RoutePattern.RawText);
             (await otherResponse.Content.ReadAsStringAsync()).ShouldNotContain("Ege", Case.Insensitive);
         }
@@ -88,6 +93,17 @@ public class TenantIsolationTests(ApiFixture fixture) : IntegrationTest(fixture)
                 .Content.ReadFromJsonAsync<JsonElement>();
             body.GetProperty("organizationName").GetString().ShouldBe(expected);
         }
+    }
+
+    private static HttpRequestMessage Probe(string method, string url, string accessToken)
+    {
+        var request = Authorized(new HttpMethod(method), url, accessToken);
+        if (method != HttpMethods.Get)
+        {
+            request.Content = JsonContent.Create(new { version = 0, action = "Send", amount = "10" }); // valid input, stale version
+        }
+
+        return request;
     }
 
     private static string Url(RouteEndpoint endpoint, Guid id) =>

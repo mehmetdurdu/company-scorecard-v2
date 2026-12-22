@@ -3,7 +3,8 @@ import { getJson } from '../auth/apiClient';
 
 export type Role = 'Owner' | 'Sales' | 'Finance' | 'Viewer';
 
-export type HeroCard = { key: string; value: string | null };
+/** value: decimal string or null ("Henüz veri yok"); open-pipeline also carries count and subCount (S-12). */
+export type HeroCard = { key: string; value: string | null; count?: number | null; subCount?: number | null };
 
 export type Scorecard = {
   organizationName: string;
@@ -21,6 +22,8 @@ export const roleLabels: Record<Role, string> = {
   Finance: 'Finans',
   Viewer: 'Görüntüleyici',
 };
+
+export const canSeePipeline = (role: Role) => role !== 'Viewer';
 
 export const scorecardKey = ['scorecard'] as const;
 

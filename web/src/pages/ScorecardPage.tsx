@@ -1,4 +1,6 @@
-import { useScorecard } from '../scorecard/useScorecard';
+import { Link } from 'react-router';
+import { formatTry, possessive } from '../format/money';
+import { canSeePipeline, useScorecard, type HeroCard } from '../scorecard/useScorecard';
 
 // Period labels come from the API (organization time zone), never from the browser clock.
 const heroLabel = (key: string, quarter: string) =>
@@ -13,6 +15,28 @@ const monthName = (month: number) =>
   new Date(Date.UTC(2000, month - 1, 15))
     .toLocaleDateString('tr-TR', { month: 'long', timeZone: 'UTC' })
     .toLocaleUpperCase('tr-TR');
+
+/** S-12: the open pipeline card, a way into Teklif Hattı for the roles that may open it. */
+function PipelineCard({ card, label, linked }: { card: HeroCard; label: string; linked: boolean }) {
+  const body = (
+    <>
+      <h2 className="eyebrow">{label}</h2>
+      <div className="card-value filled">{formatTry(card.value ?? '0')}</div>
+      <div className="card-sub">
+        {card.count ?? 0} teklif · {possessive(card.subCount ?? 0)} revizyonda
+      </div>
+    </>
+  );
+  return linked ? (
+    <Link to="/teklifler" className="card card-link" aria-label={label}>
+      {body}
+    </Link>
+  ) : (
+    <section className="card" aria-label={label}>
+      {body}
+    </section>
+  );
+}
 
 export function ScorecardPage() {
   const { data, isPending, isError, refetch, isFetching } = useScorecard();
@@ -55,13 +79,22 @@ export function ScorecardPage() {
         <p className="muted small">Tüm tutarlar KDV hariç</p>
       </div>
       <div className="cards">
-        {data.heroCards.map((card) => (
-          <section key={card.key} className="card" aria-label={heroLabel(card.key, data.quarter)}>
-            <h2 className="eyebrow">{heroLabel(card.key, data.quarter)}</h2>
-            <div className="card-value">—</div>
-            <div className="muted small">Henüz veri yok</div>
-          </section>
-        ))}
+        {data.heroCards.map((card) =>
+          card.key === 'open-pipeline' && card.value !== null ? (
+            <PipelineCard
+              key={card.key}
+              card={card}
+              label={heroLabel(card.key, data.quarter)}
+              linked={canSeePipeline(data.role)}
+            />
+          ) : (
+            <section key={card.key} className="card" aria-label={heroLabel(card.key, data.quarter)}>
+              <h2 className="eyebrow">{heroLabel(card.key, data.quarter)}</h2>
+              <div className="card-value">—</div>
+              <div className="muted small">Henüz veri yok</div>
+            </section>
+          ),
+        )}
       </div>
       <div className="row">
         <section className="panel panel-chart" aria-label="Aylık hedef vs gerçekleşme">

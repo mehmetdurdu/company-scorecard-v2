@@ -79,6 +79,11 @@ Kod tanımlayıcıları İngilizcedir (`docs/conventions.md`); aşağıdaki TR �
 - **BR-13:** Tutarlar KDV hariçtir, tek para birimi (kurum ayarı) ile tutulur.
 - **BR-14:** Tekrarlı gider gelecek aylara projeksiyon üretir; ay içinde öneri olarak gelir, tek tıkla
   onaylanınca gider kaydı olur.
+- **BR-16:** Teklif numarası `TKF-YYYY-NNN`: kurum × takvim yılı sayacı; yıl kurumun saat dilimine göredir
+  (31 Aralık 23:30 İstanbul → o yıl). En az üç hane, 1000'den sonra dört hane; numara boşluksuz verilmek
+  zorunda değildir ama asla tekrarlanmaz (spec 0002, S5).
+- **BR-17:** Teklifin geçerlilik tarihi zorunludur, varsayılanı bugün + 30 gün, geçmiş bir tarih olamaz.
+  Süresi geçen açık teklif "süresi geçti" etiketi taşır; durumu kendiliğinden değişmez (spec 0002, G1).
 - **BR-15:** Public onay, müşteriye gösterilen revizyona bağlanır; arada yeni revizyon oluştuysa onay
   reddedilir ve güncel özet yeniden gösterilir. Onay kaydı değiştirilemez ve işin açılışını tetikler.
 

@@ -1,6 +1,10 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using Microsoft.EntityFrameworkCore;
 using ScoreCard.Api.Endpoints;
+using ScoreCard.Application.Abstractions;
+using ScoreCard.Domain.Users;
+using ScoreCard.Infrastructure.Persistence;
 
 namespace ScoreCard.Integration.Tests.Infrastructure;
 
@@ -63,5 +67,27 @@ public abstract class IntegrationTest(ApiFixture fixture) : IAsyncLifetime
         return request;
     }
 
+    /// <summary>A DbContext acting for one tenant, configured like the app's (tenant filter, append-only interceptor).</summary>
+    protected AppDbContext ContextFor(Guid tenantId, Guid userId = default, Role role = Role.Owner) =>
+        new(new DbContextOptionsBuilder<AppDbContext>()
+                .UseNpgsql(Fixture.ConnectionString)
+                .UseSnakeCaseNamingConvention()
+                .AddInterceptors(new AppendOnlyInterceptor())
+                .Options,
+            new TestCaller(tenantId, userId, role));
+
     protected sealed record Session(HttpClient Client, string AccessToken, string RefreshToken);
+
+    private sealed class TestCaller(Guid tenantId, Guid userId, Role role) : ICurrentUser
+    {
+        public bool IsAuthenticated => tenantId != Guid.Empty;
+
+        public Guid UserId => userId;
+
+        public Guid TenantId => tenantId;
+
+        public Role Role => role;
+
+        public string DisplayName => "test";
+    }
 }

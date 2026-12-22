@@ -65,7 +65,11 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
 builder.Services.AddAuthorizationBuilder()
     .SetFallbackPolicy(new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 builder.Services.AddProblemDetails();
-builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.ConfigureHttpJsonOptions(o =>
+{
+    o.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    o.SerializerOptions.Converters.Add(new MoneyJsonConverter());
+});
 
 var app = builder.Build();
 
@@ -88,6 +92,9 @@ app.UseAuthorization();
 app.MapAuthEndpoints();
 app.MapOrganizationEndpoints();
 app.MapScorecardEndpoints();
+app.MapQuoteEndpoints();
+app.MapCustomerEndpoints();
+app.MapUserEndpoints();
 
 await app.RunAsync();
 return 0;
