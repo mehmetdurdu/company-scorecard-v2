@@ -43,3 +43,7 @@ fix-2 lands here with `Deferred by: auto`). Nothing lands here without that deci
   — Recommendation: doküman ya da kod hizalanır (test modu anahtarı eklenir ya da doküman gerçek mekanizmayı anlatır) — Deferred by: MehmetDurdu25, 2026-12-21, 0001'den kalma; bu spec'in kapsamı dışında
 - **B-15** — Teklif paneli: yazma sürerken başka satır seçilir ya da filtre değişirse, yanıt gelince `onPinned` eski teklifi yeniden sabitliyor — Source: spec 0002 review round 4, L-1 (`web/src/pages/PipelinePage.tsx`, `web/src/quotes/useQuote.ts`) — Severity: Low
   — Recommendation: yalnız seçim değişmediyse sabitle (`setSelectedId((c) => c ?? id)` + yazma anındaki filtre karşılaştırması), yanıt gelmeden tıklayan bir test ekle
+- **B-16** — Teklif hattı: filtre değişince seçimin ilk satıra sıfırlanması (`changeFilters` → `setSelectedId(null)`) testle korunmuyor; kaldırılınca `PipelinePage.test.tsx` yeşil kalıyor — Source: spec 0002 verify round 2, L-1 (`web/src/pages/PipelinePage.tsx`) — Severity: Low
+  — Recommendation: "filtre değişince ilk satır seçilir" bileşen testi ekle (sabit/kapanmış teklif varken de)
+- **B-17** — Yeni teklif formu: boş Başlık hatası istemcide denetlenmiyor, ilk gönderimde görünmüyor; sunucudan ikinci gönderimde geliyor — Source: spec 0002 verify round 2, I-1 (`web/src/quotes/NewQuoteForm.tsx`) — Severity: Info
+  — Recommendation: istemci doğrulamasına başlık zorunluluğunu ekle, tüm alan hataları tek gönderimde görünsün
