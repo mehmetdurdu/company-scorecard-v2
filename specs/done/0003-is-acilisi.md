@@ -1,6 +1,6 @@
 # Spec 0003 — İş açılışı: kazanılan tekliften ve teklifsiz iş
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0003-plan.md`
 - Self-critique: done
@@ -139,41 +139,41 @@ iptal edilen işin teklifi yeniden işe dönüşmez; K7 İş ve Gelir Planı ekr
 
 ## Acceptance criteria
 
-- [ ] AC-1 — Sahip KAZANILDI bir tekliften iş açar: iş AKTİF, kurumun sıradaki `İŞ-NNN` numarasıyla, teklifin
+- [x] AC-1 — Sahip KAZANILDI bir tekliften iş açar: iş AKTİF, kurumun sıradaki `İŞ-NNN` numarasıyla, teklifin
   müşterisi ve son revizyon tutarıyla açılır; listede seçili görünür; teklif paneli "İş açıldı: İŞ-NNN" gösterir.
-- [ ] AC-2 — KAZANILDI olmayan (TASLAK, GÖNDERİLDİ, REVİZYONDA, KAYBEDİLDİ, VAZGEÇİLDİ) tekliften iş açma
+- [x] AC-2 — KAZANILDI olmayan (TASLAK, GÖNDERİLDİ, REVİZYONDA, KAYBEDİLDİ, VAZGEÇİLDİ) tekliften iş açma
   isteği reddedilir; iş oluşmaz. İstekte gönderilen tutar ya da müşteri yok sayılır: iş her zaman teklifin
   müşterisi ve son revizyon tutarıyla açılır.
-- [ ] AC-3 — Aynı tekliften ikinci iş açılamaz: ardışık ikinci istek "Bu teklif zaten bir işe dönüştü" ile
+- [x] AC-3 — Aynı tekliften ikinci iş açılamaz: ardışık ikinci istek "Bu teklif zaten bir işe dönüştü" ile
   mevcut işin numarasını döner; eşzamanlı iki istekten yalnız biri iş açar; iş iptal edilse de teklif yeniden
   işe dönüşmez.
-- [ ] AC-4 — Sahip teklifsiz iş açar: mevcut müşteriyle ya da formda eklenen yeni müşteriyle; aynı unvanın
+- [x] AC-4 — Sahip teklifsiz iş açar: mevcut müşteriyle ya da formda eklenen yeni müşteriyle; aynı unvanın
   büyük/küçük harf, İ/ı ya da boşluk varyantı yeni müşteri oluşturmaz, mevcut müşteri önerilir.
-- [ ] AC-5 — Numara: aynı kurumda art arda açılan işler artan numara alır; iki kurumun numaraları birbirinden
+- [x] AC-5 — Numara: aynı kurumda art arda açılan işler artan numara alır; iki kurumun numaraları birbirinden
   bağımsızdır; eşzamanlı açılan işler aynı numarayı almaz; yıl değişince numara sıfırlanmaz; 999'dan sonra
   `İŞ-1000` gelir.
-- [ ] AC-6 — Durumlar: AKTİF → TAMAMLANDI ve AKTİF → İPTAL (notlu ve notsuz) başarılıdır; sonlu işe her
+- [x] AC-6 — Durumlar: AKTİF → TAMAMLANDI ve AKTİF → İPTAL (notlu ve notsuz) başarılıdır; sonlu işe her
   geçiş "İş sonuçlanmış, değiştirilemez" ile reddedilir ve iş değişmez.
-- [ ] AC-7 — Açılış, tamamlanma ve iptal aktör ve zamanla olay kaydına yazılır (aktör, işi yapan
+- [x] AC-7 — Açılış, tamamlanma ve iptal aktör ve zamanla olay kaydına yazılır (aktör, işi yapan
   kullanıcıdır); kayıtlar değiştirilemez ve silinemez.
-- [ ] AC-8 — Başka biri işi değiştirdikten sonra eski haline dayanan tamamlama ya da iptal "Bu iş siz
+- [x] AC-8 — Başka biri işi değiştirdikten sonra eski haline dayanan tamamlama ya da iptal "Bu iş siz
   bakarken değişti" ile reddedilir; iş değişmez.
-- [ ] AC-9 — İş ve Gelir Planı ekranı: başlık satırındaki aktif toplam yalnız AKTİF işlerin sözleşme
+- [x] AC-9 — İş ve Gelir Planı ekranı: başlık satırındaki aktif toplam yalnız AKTİF işlerin sözleşme
   tutarlarının kuruş kaybı olmadan toplamıdır; adetler doğrudur; durum filtresi ve sıralama Requirement 10'a
   uyar; her iş "Gelir planı kurulmadı" notunu taşır; işin hiçbir tutarı karneye akmaz.
-- [ ] AC-10 — RBAC: Sahip açar, tamamlar, iptal eder. Satış ve Finans okur; açma, tamamlama ve iptal
+- [x] AC-10 — RBAC: Sahip açar, tamamlar, iptal eder. Satış ve Finans okur; açma, tamamlama ve iptal
   istekleri reddedilir, iş ve teklif değişmez, eylem düğmeleri görünmez. Görüntüleyici menüde ekranı görmez,
   doğrudan adresle S-11'i görür, istekleri reddedilir.
-- [ ] AC-11 — İzolasyon: başka kurumun işi okunmak ya da değiştirilmek istendiğinde, başka kurumun
+- [x] AC-11 — İzolasyon: başka kurumun işi okunmak ya da değiştirilmek istendiğinde, başka kurumun
   teklifinden iş açılmak istendiğinde ve teklifsiz işe başka kurumun müşterisi verildiğinde "bulunamadı"
   döner; liste ve toplamlar yalnız kendi kurumunun işlerini içerir.
-- [ ] AC-12 — Geçersiz girdiler alan bazında tek gönderimde reddedilir: boş başlık ya da müşteri, 0 ya da
+- [x] AC-12 — Geçersiz girdiler alan bazında tek gönderimde reddedilir: boş başlık ya da müşteri, 0 ya da
   negatif tutar, üst sınırı aşan tutar, sayı olmayan tutar, 200 karakteri aşan başlık ya da unvan, 2.000
   karakteri aşan iptal notu, eksik ya da sınır dışı başlangıç tarihi; sınır değerler (1, 999.999.999.999,
   200 ve 2.000 karakter, 01.01.2000 ve bugün + 365 gün) kabul edilir ve kuruş kaybolmadan saklanır.
-- [ ] AC-13 — Ekran durumları S-1…S-11 kullanıcı deneyimindeki gibi görünür (S-4 yükleniyor, S-5 yüklenemedi
+- [x] AC-13 — Ekran durumları S-1…S-11 kullanıcı deneyimindeki gibi görünür (S-4 yükleniyor, S-5 yüklenemedi
   + Tekrar dene, S-6 kaydederken düğme pasif); 360 px'te yatay kaydırma yoktur; dokunma hedefleri en az 44 px.
-- [ ] AC-14 — Demo seed Requirement 16'daki işleri ekler; ikinci çalıştırma sayıları değiştirmez.
+- [x] AC-14 — Demo seed Requirement 16'daki işleri ekler; ikinci çalıştırma sayıları değiştirmez.
 
 ## Evidence
 Kanıt `./scripts/check` (full) ile yeniden üretilir; CI full green: https://github.com/mehmetdurdu/company-scorecard-v2/actions/runs/51150486819 @342e951, yerel `CHECK GREEN (full, 10 steps, 294 s)` @d77ffe0 (test-unit 157, test-integration 173, web 123); SHIP öncesi test-integration tabanı 172 → 173 @8ba589a, `CHECK GREEN (full, 10 steps, 249 s)`, `RESIDUE CLEAN (full, 2 runs)` ve `RESIDUE CLEAN (fast, 2 runs)`. Hassas alan (Tenant/RBAC, Para) kriterlerinin her biri kasıtlı bozmayla RED kanıtlandı (plan `## Build evidence`, 19 bozma; VERIFY round 2, QA: bozma BA RED). VERIFY round 2 (QA, @342e951): AC-1…AC-14 PASS.
@@ -196,11 +196,11 @@ Kanıt `./scripts/check` (full) ile yeniden üretilir; CI full green: https://gi
 | AC-14 | `DemoSeederTests::Seed_Twice_SameCounts` (işler dahil), `::Seed_JobsPerOrganization`; bozma Ege'de TAMAMLANDI yok 1/3 RED | PASS |
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
