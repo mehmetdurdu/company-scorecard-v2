@@ -5,6 +5,8 @@ import type { Role } from '../scorecard/useScorecard';
 import {
   emptyScorecard,
   jobDetail,
+  jobItems,
+  jobListFor,
   pipeline,
   pipelineItems,
   problem,
@@ -78,6 +80,52 @@ describe('OpenJobForm (S-8)', () => {
       quote: 'q-4',
       body: { title: 'Depo otomasyonu — sözleşme', startDate: '2026-12-20' },
     });
+  });
+
+  it('review 0003 L-1: after an earlier /isler/IS-… visit, the new job is never "bulunamadı" while the list refreshes', async () => {
+    const opened = jobDetail({
+      id: 'j-5',
+      number: 'İŞ-005',
+      address: 'IS-005',
+      title: 'Depo otomasyonu — Faz 1',
+      sourceQuoteId: 'q-4',
+      sourceQuoteNumber: 'TKF-2026-001',
+    });
+    let release: () => void = () => {};
+    const refreshed = new Promise<void>((resolve) => (release = resolve));
+    showWon();
+    server.use(
+      http.post('*/api/quotes/:id/job', () => {
+        // From now on the list holds the new job, but the refresh after the write is slow.
+        server.use(
+          http.get('*/api/jobs', async ({ request }) => {
+            const status = new URL(request.url).searchParams.get('status');
+            if (status === 'All') await refreshed; // as in the browser (QA, R-05): only "Tümü" is slow
+            return HttpResponse.json(jobListFor(status, { items: [{ ...opened }, ...jobItems] }));
+          }),
+          http.get('*/api/jobs/:id', () => HttpResponse.json(opened)),
+        );
+        return HttpResponse.json(opened);
+      }),
+    );
+    const { router } = renderApp('/isler/IS-001'); // fills the cached "Tümü" list without İŞ-005
+    const user = userEvent.setup();
+    expect(
+      await screen.findByRole('region', { name: 'İŞ-001 ayrıntısı' }, { timeout: 3000 }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Teklif Hattı' }));
+    const region = await panel();
+    await user.click(within(region).getByRole('button', { name: 'İş aç' }));
+    const form = within(region).getByRole('form');
+    await waitFor(() => expect(within(form).getByLabelText('Başlangıç tarihi')).toHaveValue('2026-12-20'));
+    await user.click(within(form).getByRole('button', { name: 'İşi aç' }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/isler/IS-005'));
+    await new Promise((r) => setTimeout(r, 50)); // the stale list has rendered by now
+    expect(screen.queryByText(/numaralı iş bulunamadı/)).not.toBeInTheDocument();
+    release();
+    expect(await screen.findByRole('region', { name: 'İŞ-005 ayrıntısı' })).toBeInTheDocument();
+    expect(screen.queryByText(/numaralı iş bulunamadı/)).not.toBeInTheDocument();
   });
 
   it('the button is disabled while saving', async () => {

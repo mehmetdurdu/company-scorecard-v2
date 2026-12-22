@@ -75,8 +75,11 @@ export function JobsPage() {
   const addressed = jobNumber ? list.items.find((i) => i.address === jobNumber) : undefined;
   // A job that was clicked, addressed, or written to from the panel stays in the panel until the
   // filter changes, even when it leaves the list (as in Teklif Hattı, spec 0002).
-  const selected = selectedId ?? addressed?.id ?? list.items[0]?.id ?? null;
-  const unknownAddress = jobNumber !== undefined && selectedId === null && addressed === undefined;
+  // An address the list does not hold yet may be a job just opened: the cached list can be older than
+  // the job (review 0003, L-1). Only the refreshed list can say it does not exist.
+  const awaiting = jobNumber !== undefined && selectedId === null && addressed === undefined;
+  const unknownAddress = awaiting && !isFetching;
+  const selected = selectedId ?? addressed?.id ?? (awaiting ? null : list.items[0]?.id) ?? null;
   const changeFilter = (next: JobStatusFilter) => {
     setSelectedId(null);
     setFilter(next);
@@ -160,7 +163,16 @@ export function JobsPage() {
                 <JobTable items={list.items} selectedId={selected} onSelect={setSelectedId} />
               )}
               <aside className="split-side">
-                {selected && !unknownAddress && <JobPanel jobId={selected} onPinned={setSelectedId} />}
+                {awaiting && isFetching && (
+                  <section className="panel" aria-busy="true">
+                    <span className="visually-hidden" role="status">
+                      İş yükleniyor…
+                    </span>
+                    <div className="skeleton skeleton-row" />
+                    <div className="skeleton skeleton-row" />
+                  </section>
+                )}
+                {selected && !awaiting && <JobPanel jobId={selected} onPinned={setSelectedId} />}
                 <section className="note">
                   <b>Sözleşme kuralı:</b> tekliften açılan işin tutarı son revizyonun tutarıdır ve değişmez.
                   Bir teklif en fazla bir işe dönüşür.
