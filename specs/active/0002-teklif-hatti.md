@@ -190,6 +190,26 @@ ilgili gereksinimlere işlendi.
 - [ ] AC-14 — Demo seed her kuruma müşteriler ve farklı durumlarda teklifler ekler; ikinci çalıştırma
   sayıları değiştirmez. Üst çubuktaki "Çıkış" düğmesi en az 44 px yüksekliktedir (B-10).
 
+## Evidence
+Kanıt `./scripts/check` (full) ile yeniden üretilir; CI full green: https://github.com/mehmetdurdu/company-scorecard-v2/actions/runs/50973809320 @352edb9, yerel `CHECK GREEN (full, 10 steps, 279 s)` @61ddb3e (VERIFY round 2, QA; test-unit 102, test-integration 104, web 83). Hassas alan (Tenant/RBAC, Para) kriterlerinin her biri kasıtlı bozmayla RED kanıtlandı (VERIFY round 2, QA, plan `## Triage`; önceki bozmalar plan `## Build evidence`).
+
+| Criterion | Evidence | Status |
+|---|---|---|
+| AC-1 | `QuoteEndpointsTests::OpenQuote_ExistingCustomer_DraftR0NumberedOwnedBySales`; tarayıcı S-6f (TASLAK, R0, seçili); bozma `Money.Create` kuruş kesme 3/24 RED | PASS |
+| AC-2 | `CustomerTitleTests`, `CustomerEndpointsTests::OpenQuote_NewCustomer_ThenSameTitleVariants_SuggestExisting`; tarayıcı S-6d; bozma ı/İ katlaması 5/7 RED | PASS |
+| AC-3 | `QuoteNumberingTests::*` (sıra, iki kurum, eşzamanlı, yıl/TZ, 1000); bozma sayaç ilerlemiyor 6/8 RED | PASS |
+| AC-4 | `QuoteStateMachineTests::Revision_*`, `QuoteConcurrencyTests::ParallelRevisions_DistinctNumbers`; DB `UPDATE quote_revisions` trigger reddi; bozma GÖNDERİLDİ'de revizyon RED | PASS |
+| AC-5 | `QuoteStateMachineTests::Transition_EveryStatusAndAction_FollowsBr2`; API 422 `quote/closed`; tarayıcı S-8a, S-8c; bozma TASLAK→KAZANILDI 1/45 RED | PASS |
+| AC-6 | `QuoteEndpointsTests::EveryWrite_AppendsEventWithActorAndTime` (aktör ≠ sorumlu); gerçek DB aktör/sorumlu ayrımı; `event_log` UPDATE/DELETE trigger reddi; bozma aktör = sorumlu 1/24 RED | PASS |
+| AC-7 | `QuoteConcurrencyTests::StaleVersion_Returns409_QuoteUnchanged`; tarayıcı S-9a; bozma sürüm kontrolü kapalı 2/2 RED | PASS |
+| AC-8 | `PipelineQueryTests::*` (`Expired_FromTheDayAfterValidity_NotOnTheLastValidDay`, `StatusFilter_NarrowsListAndOpenFigures_NotWinRate` dahil), `PipelinePage.test.tsx`; Ege %67 / %80 elle doğrulandı; bozmalar `<=` 1/14, VAZGEÇİLDİ paydada, yaş "0 g" 1/13, "süresi geçti" kaldırıldı 1/13 RED | PASS |
+| AC-9 | `QuoteRbacTests::*`; API Satış/Finans/Görüntüleyici yazma 403, sürüm değişmedi; bozma Satış herkesin teklifini yazıyor RED | PASS |
+| AC-10 | `TenantIsolationTests::*`, `QuoteEndpointsTests::Owner_FromOtherTenant_NotFound`; API başka kurum teklif/müşteri/kullanıcı 404; bozmalar TenantUsers filtresiz, `IgnoreQueryFilters` RED | PASS |
+| AC-11 | `QuoteEndpointsTests::InvalidInput_FieldErrors`, `::BoundaryValues_Accepted_StoredWithoutLoss`, `PipelineQueryTests::PeriodOutOfRange_FieldError_Not500`, `money.test.ts`; bozmalar üst sınır ×10, kuruş kesme 3/24 RED | PASS |
+| AC-12 | `PipelinePage.test.tsx`, `QuotePanel.test.tsx`, `NewQuoteForm.test.tsx`, `router.test.tsx`; tarayıcı S-8 tıklamasız/tıklamalı/son teklif, 360 px `scrollWidth=360`, filtreler 44 px; bozmalar `onPinned` 2/13, `pinnedOnly` 1/13 RED; S-1…S-12 agent-captured, judged by MehmetDurdu25 at SHIP, 2026-12-22 | PASS |
+| AC-13 | `ScorecardPipelineCardTests::*`, `ScorecardPage.test.tsx`; tarayıcı S-12b elle toplandı, S-12c; bozma kart KAZANILDI'yı sayıyor 3/3 RED | PASS |
+| AC-14 | `DemoSeederTests::Seed_Twice_SameCounts`; Ege KAYBEDİLDİ teklifi; Çıkış 360 px'te 59,4×44; bozma Ege KAYBEDİLDİ silindi RED | PASS |
+
 ## Definition of Done
 - [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
 - [ ] `scripts/check` green
@@ -200,8 +220,8 @@ ilgili gereksinimlere işlendi.
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 (Approved sürümü değişmedi; R-07 sapmaları plan Amendments A-1…A-8'de) |
+| Fix rounds | 3 (fix-1 review r1; fix-2 VERIFY r1; fix-3 review r3) |
+| Review findings: real / noise / deferred | 14 / 10 / 7 (review 4 tur + VERIFY 2 tur; +1 investigate, kod değişikliği gerekmedi) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 (henüz yayında değil) |
