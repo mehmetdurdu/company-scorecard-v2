@@ -1,17 +1,23 @@
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using ScoreCard.Application.Abstractions;
+using ScoreCard.Application.Jobs;
 using ScoreCard.Domain.Common;
+using ScoreCard.Domain.Jobs;
 using ScoreCard.Domain.Quotes;
 using ScoreCard.Domain.Users;
 
 namespace ScoreCard.Application.Quotes;
+
+/// <summary>The job a won quote became (spec 0003, Requirement 11).</summary>
+public sealed record QuoteJobDto(Guid Id, string Number, string Address);
 
 public sealed record QuoteRevisionDto(string Label, decimal Amount, string? ScopeNote, DateOnly CreatedOn, string CreatedBy);
 
 /// <summary>
 /// The selected quote's panel (S-1, S-7…S-10). <see cref="Version"/> is sent back with every write
 /// (Requirement 8); <see cref="CanEdit"/> hides the actions the caller may not take (S-10).
+/// <see cref="Job"/> is the job a won quote became; <see cref="CanOpenJob"/> shows "İş aç" (spec 0003, Requirement 11).
 /// </summary>
 public sealed record QuoteDetailDto(
     Guid Id,
@@ -30,7 +36,9 @@ public sealed record QuoteDetailDto(
     uint Version,
     bool CanEdit,
     bool CanReassign,
-    IReadOnlyList<QuoteRevisionDto> Revisions);
+    IReadOnlyList<QuoteRevisionDto> Revisions,
+    QuoteJobDto? Job,
+    bool CanOpenJob);
 
 /// <summary>One quote with its revision chain. Another organization's id is "not found" (Requirement 11).</summary>
 public sealed record GetQuote(Guid Id) : IQuery<Result<QuoteDetailDto>>, IAuthorizedRequest
@@ -78,6 +86,11 @@ internal static class QuoteDetails
             .Where(u => userIds.Contains(u.Id))
             .ToDictionaryAsync(u => u.Id, u => u.DisplayName, cancellationToken)
             .ConfigureAwait(false);
+        var job = await db.Jobs.AsNoTracking()
+            .Where(j => j.SourceQuoteId == quote.Id)
+            .Select(j => new { j.Id, j.Number, j.Sequence })
+            .FirstOrDefaultAsync(cancellationToken)
+            .ConfigureAwait(false);
         var last = quote.Revisions.MaxBy(r => r.Number)!;
         var editable = QuoteAccess.CanEdit(user, quote) && quote.Status.IsOpen();
         return new QuoteDetailDto(
@@ -98,6 +111,8 @@ internal static class QuoteDetails
             editable,
             user.Role == Role.Owner && quote.Status.IsOpen(),
             [.. quote.Revisions.OrderBy(r => r.Number).Select(r => new QuoteRevisionDto(
-                r.Label, r.Amount.Amount, r.ScopeNote, r.CreatedOn, names.GetValueOrDefault(r.CreatedBy, string.Empty)))]);
+                r.Label, r.Amount.Amount, r.ScopeNote, r.CreatedOn, names.GetValueOrDefault(r.CreatedBy, string.Empty)))],
+            job is null ? null : new QuoteJobDto(job.Id, job.Number, new JobNumber(job.Sequence).ToAddress()),
+            job is null && quote.Status == QuoteStatus.Won && JobAccess.CanWrite(user));
     }
 }
