@@ -3,7 +3,7 @@
 - Status: Draft
 - Mode: lite
 - Plan: `specs/plans/0003-plan.md`
-- Self-critique: pending
+- Self-critique: done
 
 ## Intent
 
@@ -42,12 +42,14 @@ iptal edilen işin teklifi yeniden işe dönüşmez; K7 İş ve Gelir Planı ekr
    da çakışmaz, asla tekrarlanmaz ve değişmez; boşluksuz olması garanti edilmez. Ekranda `İŞ-NNN`, adreslerde
    `IS-NNN` (ASCII) yazılır.
 4. **Başlangıç tarihi.** Zorunludur, varsayılanı bugündür (kurumun saat dilimi) ve geçmiş bir tarih
-   olabilir. [NEEDS CLARIFICATION: Başlangıç tarihinin alt ve üst sınırı ne olsun (ör. gelecekteki bir tarih kabul edilsin mi)?]
+   olabilir. Geçerli aralık 01.01.2000 ile bugün + 365 gün arasıdır (sınırlar dahil); gelecekte başlayacak
+   sözleşme kabul edilir, aralık dışı tarih "Başlangıç tarihi 01.01.2000 ile bir yıl sonrası arasında olmalı"
+   ile reddedilir.
 5. **Durumlar.** İş AKTİF açılır. AKTİF → TAMAMLANDI ("Tamamlandı") ve AKTİF → İPTAL ("İptal et", isteğe
    bağlı not ile) geçişleri onaylanarak yapılır. TAMAMLANDI ve İPTAL sonludur: sonlu iş yeniden açılmaz,
    başlığı, durumu ve notu değişmez; böyle bir istek "İş sonuçlanmış, değiştirilemez" ile reddedilir.
-   İptal edilen işin kaynak teklifi KAZANILDI kalır ve yeniden işe dönüşemez.
-   [NEEDS CLARIFICATION: Tamamlandı geçişi için bir ön koşul olsun mu (ör. başlangıç tarihi geçmiş olmalı)?]
+   İptal edilen işin kaynak teklifi KAZANILDI kalır ve yeniden işe dönüşemez. Tamamlandı geçişinin ön koşulu
+   yoktur: AKTİF her iş, başlangıç tarihi gelmemiş olsa da tamamlanabilir.
 6. **Sözleşme tutarı.** Açıldıktan sonra değişmez. Teklifsiz işte tutar teklif tutarıyla aynı kurallara
    uyar: KDV hariç, kurumun para biriminde, 0'dan büyük, en çok 999.999.999.999,99; girişte bin ayracı kabul
    edilir; kuruş kaybolmaz; gösterim tr-TR (`₺285.000`).
@@ -65,11 +67,12 @@ iptal edilen işin teklifi yeniden işe dönüşmez; K7 İş ve Gelir Planı ekr
     kaynak teklif bağlantısı, "Gelir planı kurulmadı" notu, sonlu işte kapanış tarihi, kapatan ve not,
     Sahip için eylemler). **Filtre:** Durum (Aktif — varsayılan · Tümü · tek bir durum). **Sıralama:** önce
     AKTİF, sonra sonlu işler; her grupta en son açılan en üstte. Sayfalama yoktur. Ekran her açılışta güncel
-    veriyi gösterir. [NEEDS CLARIFICATION: Başlık satırındaki tamamlanan ve iptal adetleri bir döneme (ör. bu çeyrek) mi bağlı, yoksa tüm zamanlar mı?]
+    veriyi gösterir. Başlık satırındaki toplam ve adetler tüm zamanlar içindir; bir döneme ya da seçili
+    filtreye bağlı değildir.
 11. **Teklif Hattı bağı.** KAZANILDI teklifin panelinde, iş açılmadıysa "İş açılışı bekliyor" notunun
     yanında Sahip için "İş aç" düğmesi görünür; iş açıldıysa not "İş açıldı: İŞ-NNN" olur ve işe bağlanır.
-    İşin panelindeki kaynak teklif bağlantısı Teklif Hattı'nda o teklifi gösterir.
-    [NEEDS CLARIFICATION: Kaynak teklif bağlantısı Teklif Hattı'nı hangi filtreyle açsın? Sonlu teklif varsayılan "Açık" listesinde yoktur.]
+    İşin panelindeki kaynak teklif bağlantısı Teklif Hattı'nı varsayılan filtrelerle açar ve o teklifi
+    panelde sabit gösterir; teklif listede görünmese de panel açık kalır (0002'nin sabitleme davranışı).
 12. **Roller (RBAC).** Sahip: işleri okur, açar (tekliften ve teklifsiz), tamamlar ve iptal eder. Satış ve
     Finans: kurumun tüm işlerini okur, hiçbir işi açamaz ve değiştiremez; eylem düğmelerini görmez, doğrudan
     istekleri "yetkiniz yok" ile reddedilir ve iş değişmez. Görüntüleyici: İş ve Gelir Planı ekranına erişemez;
@@ -81,9 +84,9 @@ iptal edilen işin teklifi yeniden işe dönüşmez; K7 İş ve Gelir Planı ekr
 14. **Sınırlar.** Başlık ve unvan 1–200 karakter, iptal notu en fazla 2.000 karakterdir (baştaki/sondaki
     boşluklar sayılmaz). Geçersiz girdiler alan bazında, tek gönderimde, alanın altında mesajla reddedilir.
 15. **Menü.** Sol menüye "İş ve Gelir Planı" eklenir (Görüntüleyici hariç).
-16. **Demo verisi.** Demo seed her kurumun bazı kazanılmış tekliflerinden iş açar ve teklifsiz bir iş
-    ekler; tekrar çalıştırmak kayıtları çoğaltmaz.
-    [NEEDS CLARIFICATION: Demo seed hangi işleri içersin (kaç aktif, tamamlanmış, iptal; işi açılmamış kazanılmış teklif kalsın mı)?]
+16. **Demo verisi.** Demo seed her kurum için kazanılmış tekliften açılmış 1 AKTİF iş, 1 teklifsiz AKTİF iş,
+    1 TAMAMLANDI iş ve işi açılmamış 1 kazanılmış teklif içerir (gerekirse kazanılmış teklif eklenir);
+    Boreas'ta ayrıca 1 İPTAL iş vardır. Tekrar çalıştırmak kayıtları çoğaltmaz.
 
 ## User experience
 
@@ -127,7 +130,8 @@ iptal edilen işin teklifi yeniden işe dönüşmez; K7 İş ve Gelir Planı ekr
 - Sensitive area: Tenant izolasyonu ve RBAC
 - Sensitive area: Para
 - Performans: kurum başına ≤ 2.000 teklif/yıl (brief §7); işler bundan az, ekran sayfalamasız açılır.
-- [NEEDS CLARIFICATION: 14 kabul kriteri SIZE eşiğini aşıyor. Tekliften iş (0003) ve teklifsiz iş + kapanış (0004) olarak bölünsün mü, tek spec kalsın mı?]
+- Split: proposed 0003 tekliften iş + 0004 teklifsiz iş ve kapanış (14 AC, SIZE eşiğinin üstü); kept as one —
+  MehmetDurdu25, 2026-12-22, tek yetenek (iş açılışı); hassas alan zinciri bir kez koşsun.
 - **Out of scope:** gelir planı (dağıtım şablonu, aylık satırlar, kuruş farkı), tahsilat ve kısmi tahsilat,
   karneye ve hedeflere etki, iş tutarının ya da müşterisinin sonradan değiştirilmesi, iş silme, işin
   yeniden açılması, bitiş tarihi, public onayla iş açılışı (BR-15, public onay dilimi), Excel içe aktarım,
@@ -166,7 +170,7 @@ iptal edilen işin teklifi yeniden işe dönüşmez; K7 İş ve Gelir Planı ekr
 - [ ] AC-12 — Geçersiz girdiler alan bazında tek gönderimde reddedilir: boş başlık ya da müşteri, 0 ya da
   negatif tutar, üst sınırı aşan tutar, sayı olmayan tutar, 200 karakteri aşan başlık ya da unvan, 2.000
   karakteri aşan iptal notu, eksik ya da sınır dışı başlangıç tarihi; sınır değerler (999.999.999.999,99,
-  200 ve 2.000 karakter) kabul edilir ve kuruş kaybolmadan saklanır.
+  200 ve 2.000 karakter, 01.01.2000 ve bugün + 365 gün) kabul edilir ve kuruş kaybolmadan saklanır.
 - [ ] AC-13 — Ekran durumları S-1…S-11 kullanıcı deneyimindeki gibi görünür (S-4 yükleniyor, S-5 yüklenemedi
   + Tekrar dene, S-6 kaydederken düğme pasif); 360 px'te yatay kaydırma yoktur; dokunma hedefleri en az 44 px.
 - [ ] AC-14 — Demo seed Requirement 16'daki işleri ekler; ikinci çalıştırma sayıları değiştirmez.
