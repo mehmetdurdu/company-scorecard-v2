@@ -95,6 +95,7 @@ app.MapScorecardEndpoints();
 app.MapQuoteEndpoints();
 app.MapCustomerEndpoints();
 app.MapUserEndpoints();
+app.MapJobEndpoints();
 
 await app.RunAsync();
 return 0;

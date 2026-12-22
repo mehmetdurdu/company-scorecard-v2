@@ -31,6 +31,22 @@ public class ScorecardPipelineCardTests(ApiFixture fixture) : QuoteTest(fixture)
     }
 
     [Fact]
+    public async Task JobsDoNotChangeScorecard()
+    {
+        // Spec 0003, Requirement 7 / AC-9: opening, completing and cancelling jobs moves no scorecard figure.
+        var owner = await AsAsync("sahip");
+        var before = (await JsonAsync(await SendAsync(owner, HttpMethod.Get, "/api/scorecard"))).GetRawText();
+
+        var job = await JsonAsync(await SendAsync(owner, HttpMethod.Post, $"/api/quotes/{BoreasQuote(1)}/job", new { startDate = "2026-12-20" }));
+        await SendAsync(owner, HttpMethod.Post, $"/api/jobs/{Id(job)}/transitions", new { version = Version(job), action = "Complete" });
+        var direct = await JsonAsync(await SendAsync(owner, HttpMethod.Post, "/api/jobs", new { newCustomerTitle = "Karne A.Ş.", title = "x", amount = "500000", startDate = "2026-12-01" }));
+        await SendAsync(owner, HttpMethod.Post, $"/api/jobs/{Id(direct)}/transitions", new { version = Version(direct), action = "Cancel" });
+
+        job.GetProperty("number").GetString().ShouldBe("İŞ-005");
+        (await JsonAsync(await SendAsync(owner, HttpMethod.Get, "/api/scorecard"))).GetRawText().ShouldBe(before);
+    }
+
+    [Fact]
     public async Task Card_FollowsLatestRevision()
     {
         var owner = await AsAsync("sahip");
