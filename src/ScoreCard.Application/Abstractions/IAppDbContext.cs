@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using ScoreCard.Domain.Customers;
 using ScoreCard.Domain.Events;
+using ScoreCard.Domain.Jobs;
 using ScoreCard.Domain.Organizations;
 using ScoreCard.Domain.Quotes;
 
@@ -19,6 +20,8 @@ public interface IAppDbContext
     DbSet<Quote> Quotes { get; }
 
     DbSet<QuoteRevision> QuoteRevisions { get; }
+
+    DbSet<Job> Jobs { get; }
 
     /// <summary>Append-only: add lines, never change or remove them (BR-8).</summary>
     DbSet<EventLogEntry> EventLog { get; }

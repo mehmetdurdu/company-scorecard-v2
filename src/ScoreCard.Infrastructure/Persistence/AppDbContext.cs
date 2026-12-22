@@ -6,6 +6,7 @@ using ScoreCard.Application.Abstractions;
 using ScoreCard.Domain.Common;
 using ScoreCard.Domain.Customers;
 using ScoreCard.Domain.Events;
+using ScoreCard.Domain.Jobs;
 using ScoreCard.Domain.Organizations;
 using ScoreCard.Domain.Quotes;
 using ScoreCard.Infrastructure.Identity;
@@ -32,6 +33,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
     public DbSet<Quote> Quotes => Set<Quote>();
 
     public DbSet<QuoteRevision> QuoteRevisions => Set<QuoteRevision>();
+
+    public DbSet<Job> Jobs => Set<Job>();
 
     public DbSet<EventLogEntry> EventLog => Set<EventLogEntry>();
 

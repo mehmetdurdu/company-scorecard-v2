@@ -21,6 +21,7 @@ public static class DependencyInjection
             .AddInterceptors(sp.GetRequiredService<AppendOnlyInterceptor>()));
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddScoped<IQuoteNumberAllocator, QuoteNumberAllocator>();
+        services.AddScoped<IJobNumberAllocator, JobNumberAllocator>();
 
         services.AddSingleton<ILookupNormalizer, InvariantLookupNormalizer>();
         services.AddIdentityCore<AppUser>(o =>

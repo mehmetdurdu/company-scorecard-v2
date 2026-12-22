@@ -187,7 +187,6 @@ namespace ScoreCard.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("ScoreCard.Domain.Customers.Customer", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -229,7 +228,6 @@ namespace ScoreCard.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("ScoreCard.Domain.Events.EventLogEntry", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -275,6 +273,120 @@ namespace ScoreCard.Infrastructure.Persistence.Migrations
                     b.ToTable("event_log", (string)null);
                 });
 
+            modelBuilder.Entity("ScoreCard.Domain.Jobs.Job", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CancelNote")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("cancel_note");
+
+                    b.Property<Guid?>("ClosedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("closed_by");
+
+                    b.Property<DateOnly?>("ClosedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("closed_on");
+
+                    b.Property<decimal>("ContractAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("contract_amount");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("number");
+
+                    b.Property<int>("Sequence")
+                        .HasColumnType("integer")
+                        .HasColumnName("sequence");
+
+                    b.Property<Guid?>("SourceQuoteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_quote_id");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date")
+                        .HasColumnName("start_date");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_jobs");
+
+                    b.HasIndex("ClosedBy")
+                        .HasDatabaseName("ix_jobs_closed_by");
+
+                    b.HasIndex("CreatedBy")
+                        .HasDatabaseName("ix_jobs_created_by");
+
+                    b.HasIndex("CustomerId")
+                        .HasDatabaseName("ix_jobs_customer_id");
+
+                    b.HasIndex("SourceQuoteId")
+                        .HasDatabaseName("ix_jobs_source_quote_id");
+
+                    b.HasIndex("TenantId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_jobs_tenant_id_number");
+
+                    b.HasIndex("TenantId", "Sequence")
+                        .IsUnique()
+                        .HasDatabaseName("ix_jobs_tenant_id_sequence");
+
+                    b.HasIndex("TenantId", "SourceQuoteId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_jobs_tenant_id_source_quote_id")
+                        .HasFilter("source_quote_id IS NOT NULL");
+
+                    b.HasIndex("TenantId", "Status")
+                        .HasDatabaseName("ix_jobs_tenant_id_status");
+
+                    b.ToTable("jobs", (string)null);
+                });
+
             modelBuilder.Entity("ScoreCard.Domain.Organizations.Organization", b =>
                 {
                     b.Property<Guid>("Id")
@@ -311,7 +423,6 @@ namespace ScoreCard.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("ScoreCard.Domain.Quotes.Quote", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -410,7 +521,6 @@ namespace ScoreCard.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("ScoreCard.Domain.Quotes.QuoteRevision", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -619,6 +729,22 @@ namespace ScoreCard.Infrastructure.Persistence.Migrations
                     b.ToTable("refresh_tokens", (string)null);
                 });
 
+            modelBuilder.Entity("ScoreCard.Infrastructure.Persistence.JobCounter", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<int>("LastSequence")
+                        .HasColumnType("integer")
+                        .HasColumnName("last_sequence");
+
+                    b.HasKey("TenantId")
+                        .HasName("pk_job_counters");
+
+                    b.ToTable("job_counters", (string)null);
+                });
+
             modelBuilder.Entity("ScoreCard.Infrastructure.Persistence.QuoteCounter", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -706,6 +832,42 @@ namespace ScoreCard.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_customers_organizations_tenant_id");
                 });
 
+            modelBuilder.Entity("ScoreCard.Domain.Jobs.Job", b =>
+                {
+                    b.HasOne("ScoreCard.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("ClosedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_jobs_users_closed_by");
+
+                    b.HasOne("ScoreCard.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_jobs_users_created_by");
+
+                    b.HasOne("ScoreCard.Domain.Customers.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_jobs_customers_customer_id");
+
+                    b.HasOne("ScoreCard.Domain.Quotes.Quote", null)
+                        .WithMany()
+                        .HasForeignKey("SourceQuoteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_jobs_quotes_source_quote_id");
+
+                    b.HasOne("ScoreCard.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_jobs_organizations_tenant_id");
+                });
+
             modelBuilder.Entity("ScoreCard.Domain.Quotes.Quote", b =>
                 {
                     b.HasOne("ScoreCard.Domain.Customers.Customer", null)
@@ -758,6 +920,16 @@ namespace ScoreCard.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_refresh_tokens_users_user_id");
+                });
+
+            modelBuilder.Entity("ScoreCard.Infrastructure.Persistence.JobCounter", b =>
+                {
+                    b.HasOne("ScoreCard.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_job_counters_organizations_tenant_id");
                 });
 
             modelBuilder.Entity("ScoreCard.Infrastructure.Persistence.QuoteCounter", b =>
