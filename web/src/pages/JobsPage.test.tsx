@@ -151,6 +151,22 @@ describe('JobsPage', () => {
     expect(screen.getByRole('combobox', { name: /Durum/ })).toHaveValue('All');
   });
 
+  it('review 0003 round 3, L-1: on /isler/IS-003 a filter that leaves the job out lists that filter, never "bulunamadı"', async () => {
+    signedIn();
+    const { router } = renderApp('/isler/IS-003');
+    const user = userEvent.setup();
+    await screen.findByRole('region', { name: 'İŞ-003 ayrıntısı' });
+
+    await user.selectOptions(screen.getByRole('combobox', { name: /Durum/ }), 'Aktif');
+
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/isler'));
+    expect(screen.getByRole('combobox', { name: /Durum/ })).toHaveValue('Active');
+    expect(await screen.findByRole('region', { name: 'İŞ-004 ayrıntısı' })).toBeInTheDocument();
+    expect(rows()[0]).toHaveAttribute('aria-selected', 'true');
+    expect(screen.queryByText(/numaralı iş bulunamadı/)).not.toBeInTheDocument();
+  });
+
   it('an unknown address says so instead of showing another job', async () => {
     signedIn();
     renderApp('/isler/IS-999');

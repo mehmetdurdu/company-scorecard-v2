@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { formatTry } from '../format/money';
 import { jobStatusLabels, type JobList, type JobStatusFilter } from '../jobs/api';
 import { JobPanel } from '../jobs/JobPanel';
@@ -63,6 +63,7 @@ const filterOptions: { value: JobStatusFilter; label: string }[] = [
  */
 export function JobsPage() {
   const { jobNumber } = useParams();
+  const navigate = useNavigate();
   // A job named by its address may be final: the list then starts with every job, so it is in it.
   const [filter, setFilter] = useState<JobStatusFilter>(jobNumber ? 'All' : 'Active');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -80,9 +81,11 @@ export function JobsPage() {
   const awaiting = jobNumber !== undefined && selectedId === null && addressed === undefined;
   const unknownAddress = awaiting && !isFetching;
   const selected = selectedId ?? addressed?.id ?? (awaiting ? null : list.items[0]?.id) ?? null;
+  // A new filter is a new list: the address no longer chooses the job (review 0003, round 3, L-1).
   const changeFilter = (next: JobStatusFilter) => {
     setSelectedId(null);
     setFilter(next);
+    if (jobNumber !== undefined) void navigate('/isler', { replace: true });
   };
   const { active, completed, cancelled } = list.summary;
   const neverJob = active + completed + cancelled === 0;
