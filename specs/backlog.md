@@ -41,3 +41,5 @@ fix-2 lands here with `Deferred by: auto`). Nothing lands here without that deci
   — Recommendation: İş dilimi gelince davranış testine çevrilir (kazanılan teklif için iş kaydı yok / açılış bekliyor) — Deferred by: MehmetDurdu25, 2026-12-21, İş dilimi henüz yok
 - **B-14** — `docs/testing.md` Determinism bölümündeki `VITE_TEST_MODE` anahtarını uygulama okumuyor (yalnız `prefers-reduced-motion` CSS'i var) — Source: spec 0002 verify round 1, I-4 (`docs/testing.md`) — Severity: Info
   — Recommendation: doküman ya da kod hizalanır (test modu anahtarı eklenir ya da doküman gerçek mekanizmayı anlatır) — Deferred by: MehmetDurdu25, 2026-12-21, 0001'den kalma; bu spec'in kapsamı dışında
+- **B-15** — Teklif paneli: yazma sürerken başka satır seçilir ya da filtre değişirse, yanıt gelince `onPinned` eski teklifi yeniden sabitliyor — Source: spec 0002 review round 4, L-1 (`web/src/pages/PipelinePage.tsx`, `web/src/quotes/useQuote.ts`) — Severity: Low
+  — Recommendation: yalnız seçim değişmediyse sabitle (`setSelectedId((c) => c ?? id)` + yazma anındaki filtre karşılaştırması), yanıt gelmeden tıklayan bir test ekle
