@@ -175,6 +175,26 @@ iptal edilen işin teklifi yeniden işe dönüşmez; K7 İş ve Gelir Planı ekr
   + Tekrar dene, S-6 kaydederken düğme pasif); 360 px'te yatay kaydırma yoktur; dokunma hedefleri en az 44 px.
 - [ ] AC-14 — Demo seed Requirement 16'daki işleri ekler; ikinci çalıştırma sayıları değiştirmez.
 
+## Evidence
+Kanıt `./scripts/check` (full) ile yeniden üretilir; CI full green: https://github.com/mehmetdurdu/company-scorecard-v2/actions/runs/51150486819 @342e951, yerel `CHECK GREEN (full, 10 steps, 294 s)` @d77ffe0 (test-unit 157, test-integration 173, web 123); SHIP öncesi test-integration tabanı 172 → 173 @8ba589a, `CHECK GREEN (full, 10 steps, 249 s)`, `RESIDUE CLEAN (full, 2 runs)` ve `RESIDUE CLEAN (fast, 2 runs)`. Hassas alan (Tenant/RBAC, Para) kriterlerinin her biri kasıtlı bozmayla RED kanıtlandı (plan `## Build evidence`, 19 bozma; VERIFY round 2, QA: bozma BA RED). VERIFY round 2 (QA, @342e951): AC-1…AC-14 PASS.
+
+| Criterion | Evidence | Status |
+|---|---|---|
+| AC-1 | `JobFromQuoteTests::FromWonQuote_ActiveNumberedWithQuoteCustomerAndLastRevisionAmount`, `OpenJobForm.test.tsx` ("İş açıldı: İŞ-NNN", tabloda "iş bekliyor" kalkar); `JobFromQuoteTests::Pipeline_WonQuote_AwaitingUntilItsJobOpens`; bozmalar R0 tutarı 2/14 RED, `hasJob` hep false (VERIFY r2, BA) RED | PASS |
+| AC-2 | `JobStateMachineTests::FromQuote_*`, `JobFromQuoteTests::NotWonQuote_Rejected_NoJob`, `::RequestAmountAndCustomer_Ignored`; bozma KAZANILDI kontrolü yok 4/14 RED | PASS |
+| AC-3 | `JobFromQuoteTests::SecondRequest_ConflictWithExistingNumber`, `JobConcurrencyTests::ParallelConversions_OneJob`, `JobFromQuoteTests::CancelledJob_QuoteNotConvertedAgain`; bozma indeks benzersiz değil 1/4 RED | PASS |
+| AC-4 | `JobEndpointsTests::Direct_ExistingAndNewCustomer`, `::Direct_TitleVariant_SuggestsExisting`, `NewJobForm.test.tsx`; bozma yinelenen unvan kontrolü kapalı 3/22 RED | PASS |
+| AC-5 | `JobNumberingTests::*` (sıra, iki kurum, eşzamanlı, yıl değişimi, 1000), `JobNumberTests`; bozma sayaç ilerlemiyor 5/8 RED | PASS |
+| AC-6 | `JobStateMachineTests::Transition_*`, `JobEndpointsTests::Transitions_CompleteCancelWithAndWithoutNote_FinalRejected`; bozma sonlu iş kontrolü yok 1/22 RED | PASS |
+| AC-7 | `JobEndpointsTests::EveryWrite_AppendsEventWithActorAndTime`, `AppendOnlyTests::EventLog_UpdateAndDelete_Rejected` (tablo düzeyi trigger, A-6); bozma durum değişikliği loglanmıyor 1/22 RED | PASS |
+| AC-8 | `JobConcurrencyTests::StaleVersion_Returns409_JobUnchanged`, `JobPanel.test.tsx` (S-9); bozmalar sürüm kontrolü yok 2/4 RED, çakışma bandı yok RED | PASS |
+| AC-9 | `JobListQueryTests::*` (özet, adetler, filtre, sıralama), `ScorecardPipelineCardTests::JobsDoNotChangeScorecard`, `JobsPage.test.tsx`; bozma toplam sonlu işleri sayıyor 3/6 RED | PASS |
+| AC-10 | `JobRbacTests::*`, `JobAccessTests`, `AppShell.test.tsx` (menü), `JobsPage.test.tsx` (S-11), `JobPanel.test.tsx` (S-10); bozmalar teklifsiz iş okuyuculara açık 2/12, "İş aç" Satış/Finans'a görünüyor, Görüntüleyici menüde işleri görüyor RED | PASS |
+| AC-11 | `TenantIsolationTests::*` (iş, teklif probları), `JobEndpointsTests::OtherTenantQuoteOrCustomer_NotFound`, `JobListQueryTests::OtherTenant_NotCounted`; bozma müşteri kurum kontrolsüz 1/22 RED | PASS |
+| AC-12 | `JobStartDateTests`, `JobEndpointsTests::InvalidInput_FieldErrors`, `::BoundaryValues_Accepted_StoredWithoutLoss`, `NewJobForm.test.tsx`; bozmalar üst sınır 10 yıl 1/22, formda başlık kontrolü yok RED | PASS |
+| AC-13 | `JobsPage.test.tsx`, `JobPanel.test.tsx`, `NewJobForm.test.tsx`, `OpenJobForm.test.tsx`; tarayıcı (VERIFY r2) 360 px, 4 rol × 4 sayfa + formlar `scrollWidth=360`, kontroller ≥ 44 px (satır içi bağlantılar hariç, B-19); bozmalar kaydederken onay düğmesi aktif, S-3 metni RED; S-1…S-11 agent-captured, judged by the human at SHIP | PASS |
+| AC-14 | `DemoSeederTests::Seed_Twice_SameCounts` (işler dahil), `::Seed_JobsPerOrganization`; bozma Ege'de TAMAMLANDI yok 1/3 RED | PASS |
+
 ## Definition of Done
 - [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
 - [ ] `scripts/check` green
@@ -185,8 +205,8 @@ iptal edilen işin teklifi yeniden işe dönüşmez; K7 İş ve Gelir Planı ekr
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 1 (A-1, R-08: tutar sınırı teklif kuralına çekildi; plan yeniden onaylandı) |
+| Fix rounds | 3 (fix-1 review r2; fix-2 review r3; fix-3 VERIFY r1) |
+| Review findings: real / noise / deferred | 5 / 5 / 3 (review 5 tur + VERIFY 2 tur; +1 investigate, R-05 ile yeniden üretilip real oldu) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 (henüz yayında değil) |
