@@ -29,6 +29,31 @@ public class DemoSeederTests(ApiFixture fixture) : IntegrationTest(fixture)
             await db.Quotes.Select(q => q.Status).Distinct().CountAsync());
     }
 
+    /// <summary>Per organization: jobs by status, jobs from a quote, won quotes still awaiting their job.</summary>
+    private async Task<(int Active, int Completed, int Cancelled, int FromQuote, int AwaitingJob)> JobCountsAsync(Guid tenant)
+    {
+        await using var db = ContextFor(tenant);
+        var won = await db.Quotes.Where(q => q.Status == Domain.Quotes.QuoteStatus.Won).Select(q => q.Id).ToListAsync();
+        var converted = await db.Jobs.Where(j => j.SourceQuoteId != null).Select(j => j.SourceQuoteId!.Value).ToListAsync();
+        return (await db.Jobs.CountAsync(j => j.Status == Domain.Jobs.JobStatus.Active),
+            await db.Jobs.CountAsync(j => j.Status == Domain.Jobs.JobStatus.Completed),
+            await db.Jobs.CountAsync(j => j.Status == Domain.Jobs.JobStatus.Cancelled),
+            converted.Count,
+            won.Except(converted).Count());
+    }
+
+    [Fact]
+    public async Task Seed_JobsPerOrganization()
+    {
+        // Spec 0003, Requirement 16: one AKTİF from a won quote, one direct AKTİF, one TAMAMLANDI and a won
+        // quote awaiting its job in each organization; Boreas also has one İPTAL.
+        (await JobCountsAsync(DemoSeeder.Organizations[0].Id)).ShouldBe((2, 1, 1, 1, 1));
+        (await JobCountsAsync(DemoSeeder.Organizations[1].Id)).ShouldBe((2, 1, 0, 1, 1));
+
+        await using var db = ContextFor(DemoSeeder.Organizations[0].Id);
+        (await new JobNumberAllocator(db).NextAsync(CancellationToken.None)).Sequence.ShouldBe(5); // after İŞ-001…004
+    }
+
     [Fact]
     public async Task Seed_Twice_SameCounts()
     {
@@ -36,6 +61,7 @@ public class DemoSeederTests(ApiFixture fixture) : IntegrationTest(fixture)
         var ege = DemoSeeder.Organizations[1].Id;
         var before = await CountsAsync();
         var quotesBefore = (await QuoteCountsAsync(boreas), await QuoteCountsAsync(ege));
+        var jobsBefore = (await JobCountsAsync(boreas), await JobCountsAsync(ege));
 
         await using (var scope = Fixture.Factory.Services.CreateAsyncScope())
         {
@@ -46,9 +72,10 @@ public class DemoSeederTests(ApiFixture fixture) : IntegrationTest(fixture)
         (await CountsAsync()).ShouldBe(before);
 
         // Spec 0002, Requirement 15: customers and quotes in every state, never duplicated.
-        quotesBefore.Item1.ShouldBe((5, 6, 9, 5)); // TASLAK, GÖNDERİLDİ, REVİZYONDA, KAZANILDI, KAYBEDİLDİ
-        quotesBefore.Item2.ShouldBe((2, 4, 5, 4)); // TASLAK, GÖNDERİLDİ, KAZANILDI, KAYBEDİLDİ (Req. 15)
+        quotesBefore.Item1.ShouldBe((5, 7, 10, 5)); // TASLAK, GÖNDERİLDİ, REVİZYONDA, KAZANILDI, KAYBEDİLDİ (+ spec 0003's 2025 won quote)
+        quotesBefore.Item2.ShouldBe((2, 5, 6, 4)); // TASLAK, GÖNDERİLDİ, KAZANILDI, KAYBEDİLDİ (Req. 15; + spec 0003's 2025 won quote)
         (await QuoteCountsAsync(boreas), await QuoteCountsAsync(ege)).ShouldBe(quotesBefore);
+        (await JobCountsAsync(boreas), await JobCountsAsync(ege)).ShouldBe(jobsBefore); // spec 0003, AC-14
 
         // The counter continues after the seeded numbers: the next quote never collides.
         await using var db = ContextFor(boreas);

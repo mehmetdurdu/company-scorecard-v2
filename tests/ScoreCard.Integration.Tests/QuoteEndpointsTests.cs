@@ -222,7 +222,7 @@ public class QuoteEndpointsTests(ApiFixture fixture) : QuoteTest(fixture)
         (await JsonAsync(response)).GetProperty("errors").TryGetProperty(field, out var messages).ShouldBeTrue(field);
         messages[0].GetString().ShouldNotBeNullOrWhiteSpace();
         await using var db = ContextFor(Boreas);
-        (await db.Quotes.CountAsync()).ShouldBe(6); // nothing saved, no number burned
+        (await db.Quotes.CountAsync()).ShouldBe(7); // nothing saved, no number burned (the seed holds 7 since spec 0003)
     }
 
     [Fact]

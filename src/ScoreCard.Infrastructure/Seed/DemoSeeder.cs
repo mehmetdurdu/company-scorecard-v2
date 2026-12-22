@@ -5,6 +5,7 @@ using Microsoft.Extensions.Hosting;
 using ScoreCard.Domain.Common;
 using ScoreCard.Domain.Customers;
 using ScoreCard.Domain.Events;
+using ScoreCard.Domain.Jobs;
 using ScoreCard.Domain.Organizations;
 using ScoreCard.Domain.Quotes;
 using ScoreCard.Domain.Users;
@@ -15,7 +16,7 @@ namespace ScoreCard.Infrastructure.Seed;
 
 /// <summary>
 /// Development demo data: two organizations, one user per role in each (spec 0001, Requirement 10),
-/// customers and quotes in every state (spec 0002, Requirement 15). Idempotent; refused in Production;
+/// customers and quotes in every state (spec 0002, Requirement 15), jobs (spec 0003, Requirement 16). Idempotent; refused in Production;
 /// the password comes from configuration (Seed:DemoPassword). Quote dates are relative to today.
 /// </summary>
 public sealed class DemoSeeder(
@@ -53,18 +54,49 @@ public sealed class DemoSeeder(
             new(4, "Liman vinci bakım sözleşmesi", "Marmara Liman İşletmeleri", true, 12, 30, [248_000m], QuoteStatus.Sent),
             new(5, "Arıtma tesisi otomasyon yazılımı", "Vega Lojistik A.Ş.", true, 40, 37, [129_750.50m], QuoteStatus.Sent),
             new(6, "Fabrika HVAC dönüşümü", "Atlas Tekstil A.Ş.", true, 2, 30, [86_400m], QuoteStatus.Draft),
+            new(7, "Fabrika enerji izleme sistemi", "Atlas Tekstil A.Ş.", false, 400, 30, [215_000m], QuoteStatus.Won, 380),
         ],
         [
             new(1, "Rıhtım aydınlatma yenileme", "Körfez Enerji A.Ş.", true, 16, 30, [174_000m], QuoteStatus.Sent),
             new(2, "Konteyner sahası kamera sistemi", "Ege Gümrük Müşavirliği", false, 30, 30, [92_300m, 88_900m], QuoteStatus.Won, 6),
             new(3, "Römorkör bakım paketi", "Körfez Enerji A.Ş.", false, 3, 30, [57_000m], QuoteStatus.Draft),
             new(4, "Gümrük sahası bariyer sistemi", "Ege Gümrük Müşavirliği", true, 20, 30, [64_500m], QuoteStatus.Lost, 4, LossReason.Competitor),
+            new(5, "Liman ofisi yangın algılama", "Körfez Enerji A.Ş.", false, 390, 30, [146_500m], QuoteStatus.Won, 370),
+        ],
+    ];
+
+    /// <summary>
+    /// A seeded job (spec 0003, Requirement 16): from a seeded won quote (<see cref="FromQuote"/>) or direct.
+    /// Each organization: one AKTİF job from a won quote, one direct AKTİF, one TAMAMLANDI, and one won quote
+    /// still awaiting its job (Boreas 1, Ege 2); Boreas also has one İPTAL. Quotes of the previous year, so
+    /// this year's quote numbers and this quarter's win rate are those of spec 0002.
+    /// </summary>
+    private sealed record SeedJob(
+        int Position, int? FromQuote, string Title, string Customer, decimal Amount, int OpenedDaysAgo, int StartDaysAgo,
+        JobStatus Status = JobStatus.Active, int? ClosedDaysAgo = null, string? Note = null);
+
+    private static readonly SeedJob[][] Jobs =
+    [
+        [
+            new(1, 7, "Fabrika enerji izleme sistemi", "Atlas Tekstil A.Ş.", 0m, 375, 365),
+            new(2, null, "Kazan dairesi revizyonu", "Kuzey Gıda San. Tic. A.Ş.", 74_500.50m, 130, 120, JobStatus.Completed, 40),
+            new(3, null, "Depo raf sistemi montajı", "Marmara Liman İşletmeleri", 58_000m, 70, 60, JobStatus.Cancelled, 50, "Müşteri projeyi erteledi."),
+            new(4, null, "Bakım ve işletme sözleşmesi 2027", "Vega Lojistik A.Ş.", 240_000m, 35, 30),
+        ],
+        [
+            new(1, 5, "Liman ofisi yangın algılama", "Körfez Enerji A.Ş.", 0m, 365, 360),
+            new(2, null, "Gümrük sahası aydınlatma", "Ege Gümrük Müşavirliği", 41_250m, 100, 90, JobStatus.Completed, 15),
+            new(3, null, "Rıhtım vinç bakımı 2027", "Körfez Enerji A.Ş.", 132_000m, 25, 20),
         ],
     ];
 
     /// <summary>Fixed id of a seeded quote (organization index 0/1, position 1…): the isolation suite probes them.</summary>
     public static Guid QuoteId(int organization, int position) =>
         Guid.Parse($"01940000-0000-7000-8{organization + 1:D3}-{position:D12}");
+
+    /// <summary>Fixed id of a seeded job (organization index 0/1, position 1…): the isolation suite probes them.</summary>
+    public static Guid JobId(int organization, int position) =>
+        Guid.Parse($"01940000-0000-7000-9{organization + 1:D3}-{position:D12}");
 
     public async Task SeedAsync(CancellationToken ct)
     {
@@ -139,6 +171,7 @@ public sealed class DemoSeeder(
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
 
         var customers = new Dictionary<string, Customer>(StringComparer.Ordinal);
+        var quotes = new Dictionary<int, Quote>();
         var sequences = new Dictionary<int, int>();
         foreach (var seed in Quotes[index].OrderBy(q => q.OpenedDaysAgo).Reverse())
         {
@@ -157,11 +190,17 @@ public sealed class DemoSeeder(
                 QuoteId(index, seed.Position), tenantId, new QuoteNumber(opened.Year, sequence), seed.Title, customer.Id,
                 responsible, opened.AddDays(seed.ValidDays), Money.Create(seed.Amounts[0]).Value, "İlk teklif.", opened, openedAt, responsible).Value;
             Replay(quote, seed, today, now, responsible);
+            quotes[seed.Position] = quote;
             db.Quotes.Add(quote);
             db.EventLog.Add(EventLogEntry.Create(tenantId, "quote", quote.Id, "quote.opened", responsible, openedAt, "{\"seed\":true}"));
         }
 
+        var lastJob = SeedJobs(index, quotes, customers, owner, today, now);
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
+        await db.Database.ExecuteSqlAsync($"""
+            INSERT INTO job_counters (tenant_id, last_sequence) VALUES ({tenantId}, {lastJob})
+            ON CONFLICT (tenant_id) DO UPDATE SET last_sequence = GREATEST(job_counters.last_sequence, {lastJob})
+            """, ct).ConfigureAwait(false);
         foreach (var (year, last) in sequences)
         {
             await db.Database.ExecuteSqlAsync($"""
@@ -169,6 +208,43 @@ public sealed class DemoSeeder(
                 ON CONFLICT (tenant_id, year) DO UPDATE SET last_sequence = GREATEST(quote_counters.last_sequence, {last})
                 """, ct).ConfigureAwait(false);
         }
+    }
+
+    /// <summary>Opens and closes the seeded jobs through the domain, with the quotes seeded in the same unit of work; returns the last number.</summary>
+    private int SeedJobs(
+        int index, Dictionary<int, Quote> quotes, Dictionary<string, Customer> customers, Guid owner, DateOnly today, DateTimeOffset now)
+    {
+        var sequence = 0;
+        foreach (var seed in Jobs[index].OrderByDescending(j => j.OpenedDaysAgo))
+        {
+            var openedOn = today.AddDays(-seed.OpenedDaysAgo);
+            var openedAt = now.AddDays(-seed.OpenedDaysAgo);
+            var start = today.AddDays(-seed.StartDaysAgo);
+            var number = new JobNumber(++sequence);
+            var job = seed.FromQuote is { } position
+                ? Job.FromQuote(JobId(index, seed.Position), number, quotes[position], seed.Title, start, openedOn, openedAt, owner)
+                : Job.Direct(JobId(index, seed.Position), Organizations[index].Id, number, seed.Title, customers[seed.Customer].Id,
+                    Money.Create(seed.Amount).Value, start, openedOn, openedAt, owner);
+            if (!job.IsSuccess)
+            {
+                throw new InvalidOperationException($"Seed job '{seed.Title}' breaks a domain rule.");
+            }
+
+            if (seed.ClosedDaysAgo is { } closed)
+            {
+                var action = seed.Status == JobStatus.Completed ? JobAction.Complete : JobAction.Cancel;
+                if (!job.Value.Apply(action, seed.Note, today.AddDays(-closed), now.AddDays(-closed), owner).IsSuccess)
+                {
+                    throw new InvalidOperationException($"Seed job '{seed.Title}' cannot be closed.");
+                }
+            }
+
+            db.Jobs.Add(job.Value);
+            db.EventLog.Add(EventLogEntry.Create(
+                job.Value.TenantId, "job", job.Value.Id, "job.opened", owner, openedAt, "{\"seed\":true}"));
+        }
+
+        return sequence;
     }
 
     /// <summary>Walks a seeded quote to its state through the domain, so seed data obeys the same rules.</summary>
