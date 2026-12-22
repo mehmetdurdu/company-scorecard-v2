@@ -34,7 +34,8 @@ public sealed record PipelineItemDto(
     int? AgeDays,
     bool Expired,
     Guid OwnerUserId,
-    string OwnerName);
+    string OwnerName,
+    bool HasJob);
 
 /// <summary>
 /// The pipeline header and list. Every filter (status, quarter, owner) narrows the list and the open figures
@@ -138,6 +139,14 @@ public sealed class GetPipelineHandler(IAppDbContext db, IOrganizationClock cloc
             .ConfigureAwait(false);
         var users = await db.TenantUsers.ToDictionaryAsync(u => u.Id, u => u.DisplayName, cancellationToken).ConfigureAwait(false);
 
+        // A won quote "awaits its job" until one is opened from it (spec 0003, Req. 11; verify round 1, L-1).
+        var wonIds = rows.Where(r => r.Status == QuoteStatus.Won).Select(r => r.Id).ToList();
+        var converted = (await db.Jobs.AsNoTracking()
+            .Where(j => j.SourceQuoteId != null && wonIds.Contains(j.SourceQuoteId.Value))
+            .Select(j => j.SourceQuoteId!.Value)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false)).ToHashSet();
+
         var won = rows.Where(r => r.Status == QuoteStatus.Won).ToList();
         var lost = rows.Where(r => r.Status == QuoteStatus.Lost).ToList();
         rows = [.. rows.Where(r => Matches(query.Status, r.Status))];
@@ -160,7 +169,8 @@ public sealed class GetPipelineHandler(IAppDbContext db, IOrganizationClock cloc
                 r.Status.IsOpen() ? now.Today.DayNumber - r.CreatedOn.DayNumber : null,
                 Quote.IsExpired(r.Status, r.ValidUntil, now.Today),
                 r.OwnerUserId,
-                users.GetValueOrDefault(r.OwnerUserId, string.Empty)))
+                users.GetValueOrDefault(r.OwnerUserId, string.Empty),
+                converted.Contains(r.Id)))
             .ToList();
 
         return new PipelineDto(

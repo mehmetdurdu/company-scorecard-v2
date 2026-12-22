@@ -217,9 +217,22 @@ describe('OpenJobForm (S-8)', () => {
 
   it('a quote that became a job shows "İş açıldı: İŞ-NNN", linked to the job', async () => {
     showWon({ ...won, canOpenJob: false, job: { id: 'j-5', number: 'İŞ-005', address: 'IS-005' } });
+    server.use(
+      http.get('*/api/quotes', () =>
+        HttpResponse.json({
+          ...pipeline,
+          items: [...pipelineItems.slice(3, 4).map((i) => ({ ...i, hasJob: true }))],
+        }),
+      ),
+    );
     const { router } = renderApp('/teklifler');
     const user = userEvent.setup();
     const region = await panel();
+
+    // verify 0003 round 1, L-1: no "iş bekliyor" once the job is open — in the list nor in the panel.
+    expect(screen.getByRole('table')).not.toHaveTextContent('iş bekliyor');
+    expect(region).not.toHaveTextContent('iş bekliyor');
+    expect(region).toHaveTextContent('KAZANILDI');
 
     expect(region).toHaveTextContent('İş açıldı: İŞ-005 · ₺380.000');
     expect(region).not.toHaveTextContent('İş açılışı bekliyor');

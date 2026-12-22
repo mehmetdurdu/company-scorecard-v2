@@ -19,6 +19,8 @@ export type PipelineItem = {
   expired: boolean;
   ownerUserId: string;
   ownerName: string;
+  /** A won quote with a job opened from it (spec 0003, Req. 11): no longer "iş bekliyor". */
+  hasJob: boolean;
 };
 
 export type Pipeline = {

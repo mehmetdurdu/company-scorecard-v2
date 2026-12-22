@@ -41,6 +41,24 @@ public class JobFromQuoteTests(ApiFixture fixture) : JobTest(fixture)
     }
 
     [Fact]
+    public async Task Pipeline_WonQuote_AwaitingUntilItsJobOpens()
+    {
+        // verify 0003 round 1, L-1: the list's "KAZANILDI · iş bekliyor" follows the quote's job (Req. 11).
+        var owner = await AsAsync("sahip");
+        static async Task<bool> HasJobAsync(Session session, Guid quote)
+        {
+            var list = await JsonAsync(await SendAsync(session, HttpMethod.Get, "/api/quotes?status=All"));
+            return list.GetProperty("items").EnumerateArray().Single(i => i.GetProperty("id").GetGuid() == quote).GetProperty("hasJob").GetBoolean();
+        }
+
+        (await HasJobAsync(owner, AwaitingQuote)).ShouldBeFalse();
+        (await OpenFromQuoteAsync(owner, AwaitingQuote)).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        (await HasJobAsync(owner, AwaitingQuote)).ShouldBeTrue();
+        (await HasJobAsync(await AsAsync("satis"), AwaitingQuote)).ShouldBeTrue(); // a reader sees it too
+    }
+
+    [Fact]
     public async Task FromWonQuote_TitleMayChange_StartDateInPast()
     {
         var owner = await AsAsync("sahip");

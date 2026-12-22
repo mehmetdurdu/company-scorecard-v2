@@ -94,7 +94,7 @@ function QuoteDetails({
       <div className="stack-6">
         <div className="panel-head">
           <h2 className="strong">{quote.title}</h2>
-          <StatusBadge status={quote.status} lossReason={quote.lossReason} />
+          <StatusBadge status={quote.status} lossReason={quote.lossReason} hasJob={quote.job !== null} />
         </div>
         <div className="muted small">
           {quote.number} · {quote.customerTitle} · Sorumlu: {quote.ownerName}

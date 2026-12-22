@@ -2,11 +2,24 @@ import type { KeyboardEvent } from 'react';
 import { formatTry } from '../format/money';
 import { lossReasonLabels, statusLabels, type LossReason, type PipelineItem, type QuoteStatus } from './api';
 
-/** Status as text, never colour alone (Accessibility); final states carry their note. */
-export function StatusBadge({ status, lossReason }: { status: QuoteStatus; lossReason?: LossReason | null }) {
+/**
+ * Status as text, never colour alone (Accessibility); final states carry their note. A won quote
+ * "awaits its job" only until one is opened from it (spec 0003, Req. 11; verify round 1, L-1).
+ */
+export function StatusBadge({
+  status,
+  lossReason,
+  hasJob = false,
+}: {
+  status: QuoteStatus;
+  lossReason?: LossReason | null;
+  hasJob?: boolean;
+}) {
   const note =
     status === 'Won'
-      ? ' · iş bekliyor'
+      ? hasJob
+        ? ''
+        : ' · iş bekliyor'
       : status === 'Lost' && lossReason
         ? ` · ${lossReasonLabels[lossReason].toLocaleLowerCase('tr-TR')}`
         : '';
@@ -66,7 +79,7 @@ export function QuoteTable({ items, selectedId, onSelect }: Props) {
                 {formatTry(item.currentAmount)}
               </td>
               <td data-label="Durum">
-                <StatusBadge status={item.status} lossReason={item.lossReason} />
+                <StatusBadge status={item.status} lossReason={item.lossReason} hasJob={item.hasJob} />
               </td>
               <td data-label="Yaş" className="num">
                 {item.ageDays === null ? '—' : `${item.ageDays} g`}

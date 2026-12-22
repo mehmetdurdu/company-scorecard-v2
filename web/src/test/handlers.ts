@@ -45,6 +45,7 @@ const item = (over: Partial<PipelineItem>): PipelineItem => ({
   expired: false,
   ownerUserId: 'u-owner',
   ownerName: 'Selim Boreas',
+  hasJob: false,
   ...over,
 });
 

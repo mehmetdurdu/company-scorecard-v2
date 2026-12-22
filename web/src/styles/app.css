@@ -862,14 +862,20 @@ h1.empty-title {
   .login-form {
     padding: 24px 20px;
   }
+  /* At 360 px the menu wraps under the brand: three items no longer fit beside it (verify 0003, M-1). */
   .sidebar {
     max-width: none;
     flex-basis: 100%;
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-start;
     padding: 12px 16px;
-    gap: 12px;
+    gap: 4px 12px;
+  }
+  .sidebar .brand {
+    flex-basis: 100%;
+    padding: 0 8px 4px;
   }
   .topbar {
     padding: 12px 16px;
