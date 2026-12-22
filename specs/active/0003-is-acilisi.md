@@ -51,8 +51,8 @@ iptal edilen işin teklifi yeniden işe dönüşmez; K7 İş ve Gelir Planı ekr
    İptal edilen işin kaynak teklifi KAZANILDI kalır ve yeniden işe dönüşemez. Tamamlandı geçişinin ön koşulu
    yoktur: AKTİF her iş, başlangıç tarihi gelmemiş olsa da tamamlanabilir.
 6. **Sözleşme tutarı.** Açıldıktan sonra değişmez. Teklifsiz işte tutar teklif tutarıyla aynı kurallara
-   uyar: KDV hariç, kurumun para biriminde, 0'dan büyük, en çok 999.999.999.999,99; girişte bin ayracı kabul
-   edilir; kuruş kaybolmaz; gösterim tr-TR (`₺285.000`).
+   uyar: KDV hariç, kurumun para biriminde, 1 ile 999.999.999.999 arasında, en çok iki ondalık hane; girişte
+   bin ayracı kabul edilir; kuruş kaybolmaz; gösterim tr-TR (`₺285.000`).
 7. **Gelir planı yok.** Bu dilimde işin gelir planı satırı oluşmaz. Her iş "Gelir planı kurulmadı" notunu
    taşır; işin sözleşme tutarı karneye ve hedef gerçekleşmesine hiçbir yoldan akmaz. "Plan satırlarının
    toplamı = sözleşme tutarı" kuralı, plan kurulduğu andan itibaren geçerlidir (gelir planı dilimi).
@@ -169,7 +169,7 @@ iptal edilen işin teklifi yeniden işe dönüşmez; K7 İş ve Gelir Planı ekr
   döner; liste ve toplamlar yalnız kendi kurumunun işlerini içerir.
 - [ ] AC-12 — Geçersiz girdiler alan bazında tek gönderimde reddedilir: boş başlık ya da müşteri, 0 ya da
   negatif tutar, üst sınırı aşan tutar, sayı olmayan tutar, 200 karakteri aşan başlık ya da unvan, 2.000
-  karakteri aşan iptal notu, eksik ya da sınır dışı başlangıç tarihi; sınır değerler (999.999.999.999,99,
+  karakteri aşan iptal notu, eksik ya da sınır dışı başlangıç tarihi; sınır değerler (1, 999.999.999.999,
   200 ve 2.000 karakter, 01.01.2000 ve bugün + 365 gün) kabul edilir ve kuruş kaybolmadan saklanır.
 - [ ] AC-13 — Ekran durumları S-1…S-11 kullanıcı deneyimindeki gibi görünür (S-4 yükleniyor, S-5 yüklenemedi
   + Tekrar dene, S-6 kaydederken düğme pasif); 360 px'te yatay kaydırma yoktur; dokunma hedefleri en az 44 px.
