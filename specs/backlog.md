@@ -45,3 +45,5 @@ fix-2 lands here with `Deferred by: auto`). Nothing lands here without that deci
   — Recommendation: "filtre değişince ilk satır seçilir" bileşen testi ekle (sabit/kapanmış teklif varken de)
 - **B-17** — Yeni teklif formu: boş Başlık hatası istemcide denetlenmiyor, ilk gönderimde görünmüyor; sunucudan ikinci gönderimde geliyor — Source: spec 0002 verify round 2, I-1 (`web/src/quotes/NewQuoteForm.tsx`) — Severity: Info
   — Recommendation: istemci doğrulamasına başlık zorunluluğunu ekle, tüm alan hataları tek gönderimde görünsün
+- **B-18** — `job/quote-converted` yanıtı yalnız `İŞ-NNN` taşıyor; web adresi (`IS-NNN`) kendisi türetiyor, `JobNumber.ToAddress` kuralı istemcide yineleniyor — Source: spec 0003, review round 1, I-3 (`web/src/jobs/OpenJobForm.tsx:51`) — Severity: Info
+  — Recommendation: `job/quote-converted` yanıtına `address` alanı ekle; istemci onu kullansın — Deferred by: MehmetDurdu25, 2026-12-22, davranış doğru, kriterleri etkilemiyor; sonraki iş diliminde
