@@ -73,6 +73,25 @@ public class ScorecardPipelineCardTests(ApiFixture fixture) : QuoteTest(fixture)
     }
 
     [Fact]
+    public async Task CollectionDoesNotChangeScorecard()
+    {
+        // Spec 0005, Requirement 5: this slice shows nothing on the scorecard — collect (full and split) and undo.
+        var owner = await AsAsync("sahip");
+        var before = (await JsonAsync(await SendAsync(owner, HttpMethod.Get, "/api/scorecard"))).GetRawText();
+        var jobId = ScoreCard.Infrastructure.Seed.DemoSeeder.JobId(0, 1);
+        var job = await JsonAsync(await SendAsync(owner, HttpMethod.Get, $"/api/jobs/{jobId}"));
+        var lines = job.GetProperty("revenuePlan").GetProperty("lines");
+
+        var split = await JsonAsync(await SendAsync(owner, HttpMethod.Post, $"/api/jobs/{jobId}/revenue-lines/{lines[1].GetProperty("id").GetGuid()}/collect",
+            new { version = Version(job), collectedOn = "2026-12-20", amount = "1000" }));
+        var undone = await SendAsync(owner, HttpMethod.Post, $"/api/jobs/{jobId}/revenue-lines/{lines[0].GetProperty("id").GetGuid()}/undo-collection",
+            new { version = Version(split) });
+
+        undone.StatusCode.ShouldBe(System.Net.HttpStatusCode.OK);
+        (await JsonAsync(await SendAsync(owner, HttpMethod.Get, "/api/scorecard"))).GetRawText().ShouldBe(before);
+    }
+
+    [Fact]
     public async Task Card_FollowsLatestRevision()
     {
         var owner = await AsAsync("sahip");
