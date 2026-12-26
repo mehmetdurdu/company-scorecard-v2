@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
 import { formatTry } from '../format/money';
 import type { Role } from '../scorecard/useScorecard';
-import { emptyScorecard, jobDetail, problem, samplePlan, server, token } from '../test/handlers';
+import { emptyScorecard, jobDetail, planLine, problem, samplePlan, server, token } from '../test/handlers';
 import { renderApp } from '../test/render';
 import type { JobDetail, PlanLineInput, RevenuePlanPreview } from './api';
 
@@ -34,6 +34,7 @@ function judge(lines: PlanLineInput[]): RevenuePlanPreview {
         ? null
         : `Satırların toplamı sözleşme tutarından ${formatTry(decimal(Math.abs(difference)))} ${difference > 0 ? 'fazla' : 'eksik'}.`,
     errors,
+    remaining: contract, // no collected line in these plans (spec 0005)
   };
 }
 
@@ -310,5 +311,131 @@ describe('RevenuePlanEditor', () => {
 
     expect(screen.queryByRole('form', { name: /Planı düzenle/ })).not.toBeInTheDocument();
     expect(sent.saved).toBeNull();
+  });
+});
+
+describe('RevenuePlanEditor — tahsil edilmiş satırlar (spec 0005, S-6)', () => {
+  /** Ekim collected (₺95.000); Kasım and Aralık pending. */
+  const collected = () =>
+    jobDetail({
+      contractAmount: contract,
+      startDate: '2026-10-01',
+      hasRevenuePlan: true,
+      canCollect: true,
+      revenuePlan: samplePlan({
+        template: 'Manual',
+        installments: null,
+        firstPeriod: null,
+        lines: [
+          planLine({ id: 'l-1', period: '2026-10', collectedOn: '2026-10-30' }),
+          planLine({ id: 'l-2', period: '2026-11', overdue: true }),
+          planLine({ id: 'l-3', period: '2026-12' }),
+        ],
+        collected: '95000.00',
+        overdue: '95000.00',
+        remaining: '190000.00',
+      }),
+    });
+
+  /** The server plans the remaining ₺190.000: 2 × ₺63.333,33 + ₺63.333,34 (BR-9 on what is left). */
+  const onRemaining = (sent: { previews: unknown[] }) =>
+    server.use(
+      http.post('*/api/jobs/:id/revenue-plan/preview', async ({ request }) => {
+        const body = (await request.json()) as { lines?: PlanLineInput[] };
+        sent.previews.push(body);
+        if (body.lines) return HttpResponse.json(judge(body.lines));
+        return HttpResponse.json({
+          lines: [
+            { period: '2027-01', amount: '63333.33' },
+            { period: '2027-02', amount: '63333.33' },
+            { period: '2027-03', amount: '63333.34' },
+          ],
+          total: '285000.00',
+          difference: '0.00',
+          equal: true,
+          message: null,
+          errors: {},
+          remaining: '190000.00',
+        } satisfies RevenuePlanPreview);
+      }),
+    );
+
+  it("a collected line is read-only and cannot be removed; the remaining amount is the server's", async () => {
+    world(collected());
+    renderApp('/isler');
+    const { editor } = await openEditor('Planı düzenle');
+
+    const lockedRow = editor.getByRole('group', { name: '1. satır, tahsil edildi' });
+    expect(lockedRow).toHaveTextContent('Ekim 2026₺95.000TAHSİL EDİLDİ');
+    expect(within(lockedRow).queryByRole('button')).not.toBeInTheDocument();
+    expect(within(lockedRow).queryByRole('textbox')).not.toBeInTheDocument();
+    expect(editor.queryByLabelText('1. satır tutarı')).not.toBeInTheDocument();
+    expect(editor.queryByRole('button', { name: '1. satırı sil' })).not.toBeInTheDocument();
+    expect(editor.getByLabelText('2. satır tutarı')).toHaveValue('95.000,00');
+    expect(editor.getByText(/^Tahsil edilen ₺95\.000/)).toHaveTextContent(
+      'Tahsil edilen ₺95.000 · dağıtılacak kalan ₺190.000',
+    );
+    await waitFor(() => expect(save(editor)).toBeEnabled());
+  });
+
+  it('a template plans the rest: the collected line stays first, unchanged, and goes back with its id', async () => {
+    const sent = world(collected());
+    onRemaining(sent);
+    renderApp('/isler');
+    const { user, editor } = await openEditor('Planı düzenle');
+
+    await user.click(editor.getByRole('radio', { name: 'N eşit taksit' }));
+    expect(
+      editor.getByText('Şablon kalan tutara uygulanır; tahsil edilmiş satırlar değişmez.'),
+    ).toBeInTheDocument();
+    await user.type(editor.getByLabelText('Taksit sayısı (2–120)'), '3');
+    await user.selectOptions(editor.getByLabelText('İlk dönem'), '2027-01');
+    await user.click(editor.getByRole('button', { name: 'Satırları oluştur' }));
+    const confirm = editor.getByRole('alertdialog', { name: 'Satırlar yeniden oluşturulsun mu?' });
+    expect(confirm).toHaveTextContent(
+      'Editördeki 2 satır silinip seçilen şablonla yeniden oluşturulur. Tahsil edilmiş satırlar olduğu gibi kalır.',
+    );
+    await user.click(within(confirm).getByRole('button', { name: 'Yeniden oluştur' }));
+
+    expect(await editor.findByLabelText('4. satır tutarı')).toHaveValue('63.333,34');
+    expect(editor.getByRole('group', { name: '1. satır, tahsil edildi' })).toHaveTextContent(
+      'Ekim 2026₺95.000',
+    );
+    expect(editor.getByLabelText('2. satır tutarı')).toHaveValue('63.333,33');
+    expect(sent.previews).toContainEqual({
+      template: 'EqualInstallments',
+      installments: 3,
+      firstPeriod: '2027-01',
+    });
+    await waitFor(() => expect(save(editor)).toBeEnabled());
+    await user.click(save(editor));
+
+    await waitFor(() =>
+      expect(sent.saved).toEqual({
+        version: 11,
+        template: 'EqualInstallments',
+        installments: 3,
+        firstPeriod: '2027-01',
+        lines: [
+          { period: '2026-10', amount: '95000.00', id: 'l-1' },
+          { period: '2027-01', amount: '63333.33' },
+          { period: '2027-02', amount: '63333.33' },
+          { period: '2027-03', amount: '63333.34' },
+        ],
+      }),
+    );
+  });
+
+  it('a save that touches a collected line is refused by the server: "Tahsil edilmiş satır değiştirilemez."', async () => {
+    world(collected(), 'Owner', () =>
+      problem(422, 'job/collected-line-locked', 'Tahsil edilmiş satır değiştirilemez.'),
+    );
+    renderApp('/isler');
+    const { user, editor } = await openEditor('Planı düzenle');
+    await waitFor(() => expect(save(editor)).toBeEnabled());
+
+    await user.click(save(editor));
+
+    expect(await editor.findByRole('alert')).toHaveTextContent('Tahsil edilmiş satır değiştirilemez.');
   });
 });

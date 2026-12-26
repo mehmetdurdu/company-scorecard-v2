@@ -45,15 +45,30 @@ export type JobDetail = {
   revenuePlan: RevenuePlan | null;
   version: number;
   canEdit: boolean;
-  /** Owner and Finance, on an AKTİF job (spec 0004, Requirement 9). */
+  /** Owner and Finance, on an AKTİF job (spec 0004, Requirement 9); never once the whole plan is collected (spec 0005). */
   canEditPlan: boolean;
+  /** Owner and Finance, on a planned job that is not cancelled (spec 0005, Requirements 7 and 11). */
+  canCollect: boolean;
 };
 
 /** Spec 0004: how the contract amount was spread over months. */
 export type AllocationTemplate = 'OneTime' | 'EqualInstallments' | 'Manual';
 
-/** A stored line; `overdue` (GECİKTİ) is the server's, with the organization's today (BR-5). */
-export type RevenueLine = { period: string; amount: string; status: 'Pending'; overdue: boolean };
+export type RevenueLineStatus = 'Pending' | 'Collected';
+
+/**
+ * A stored line; `overdue` (GECİKTİ) is the server's, with the organization's today (BR-5), never set on a collected
+ * line. A collected line carries its date and note (spec 0005, Requirement 8).
+ */
+export type RevenueLine = {
+  id: string;
+  period: string;
+  amount: string;
+  status: RevenueLineStatus;
+  overdue: boolean;
+  collectedOn: string | null;
+  note: string | null;
+};
 
 export type RevenuePlan = {
   template: AllocationTemplate;
@@ -63,10 +78,17 @@ export type RevenuePlan = {
   total: string;
   updatedAt: string;
   updatedBy: string;
+  /** Spec 0005: Tahsil edilen, Geciken (the GECİKTİ lines), Kalan (every pending line) — the server's sums (AD-6). */
+  collected: string;
+  overdue: string;
+  remaining: string;
 };
 
-/** A line as the editor sends it: the amount is a decimal string, or the text as typed when it is not a number. */
-export type PlanLineInput = { period: string; amount: string };
+/**
+ * A line as the editor sends it: the amount is a decimal string, or the text as typed when it is not a number. A
+ * collected line goes back unchanged, with its id (spec 0005, Requirement 6).
+ */
+export type PlanLineInput = { period: string; amount: string; id?: string };
 
 /** Template parameters: the server makes the lines (spec 0004, G1; AD-6). */
 export type TemplateInput = {
@@ -86,9 +108,14 @@ export type RevenuePlanPreview = {
   equal: boolean;
   message: string | null;
   errors: Record<string, string[]>;
+  /** The contract amount less the collected lines: what a template plans (spec 0005). */
+  remaining: string;
 };
 
 export type SavePlanInput = TemplateInput & { lines: PlanLineInput[] };
+
+/** "Tahsilatı kaydet": the date as "YYYY-MM-DD", the amount as a decimal string or the text as typed (spec 0005). */
+export type CollectInput = { collectedOn: string | null; amount: string; note: string | null };
 
 export type OpenDirectJobInput = {
   customerId?: string;
@@ -131,4 +158,13 @@ export const jobApi = {
     sendJson<RevenuePlanPreview>('POST', `/api/jobs/${jobId}/revenue-plan/preview`, { lines }),
   savePlan: (job: JobDetail, input: SavePlanInput) =>
     sendJson<JobDetail>('PUT', `/api/jobs/${job.id}/revenue-plan`, { version: job.version, ...input }),
+  collectLine: (job: JobDetail, lineId: string, input: CollectInput) =>
+    sendJson<JobDetail>('POST', `/api/jobs/${job.id}/revenue-lines/${lineId}/collect`, {
+      version: job.version,
+      ...input,
+    }),
+  undoCollection: (job: JobDetail, lineId: string) =>
+    sendJson<JobDetail>('POST', `/api/jobs/${job.id}/revenue-lines/${lineId}/undo-collection`, {
+      version: job.version,
+    }),
 };

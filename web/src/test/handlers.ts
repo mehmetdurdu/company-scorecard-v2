@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import type { JobDetail, JobList, JobListItem, RevenuePlan } from '../jobs/api';
+import type { JobDetail, JobList, JobListItem, RevenueLine, RevenuePlan } from '../jobs/api';
 import type { Pipeline, PipelineItem, QuoteDetail } from '../quotes/api';
 import type { Scorecard } from '../scorecard/useScorecard';
 
@@ -239,6 +239,7 @@ export const jobDetail = (over: Partial<JobDetail> = {}): JobDetail => ({
   version: 11,
   canEdit: true,
   canEditPlan: true,
+  canCollect: false,
   ...over,
 });
 
@@ -248,13 +249,52 @@ export const samplePlan = (over: Partial<RevenuePlan> = {}): RevenuePlan => ({
   installments: 3,
   firstPeriod: '2026-11',
   lines: [
-    { period: '2026-11', amount: '95000.00', status: 'Pending', overdue: true },
-    { period: '2026-12', amount: '95000.00', status: 'Pending', overdue: false },
-    { period: '2027-01', amount: '95000.00', status: 'Pending', overdue: false },
+    {
+      id: 'l-1',
+      period: '2026-11',
+      amount: '95000.00',
+      status: 'Pending',
+      overdue: true,
+      collectedOn: null,
+      note: null,
+    },
+    {
+      id: 'l-2',
+      period: '2026-12',
+      amount: '95000.00',
+      status: 'Pending',
+      overdue: false,
+      collectedOn: null,
+      note: null,
+    },
+    {
+      id: 'l-3',
+      period: '2027-01',
+      amount: '95000.00',
+      status: 'Pending',
+      overdue: false,
+      collectedOn: null,
+      note: null,
+    },
   ],
   total: '285000.00',
   updatedAt: '2026-12-20T09:00:00Z',
   updatedBy: 'Murat Kaya',
+  collected: '0.00',
+  overdue: '95000.00',
+  remaining: '285000.00',
+  ...over,
+});
+
+/** A plan line (spec 0005): pending unless a collection date is given. */
+export const planLine = (over: Partial<RevenueLine> = {}): RevenueLine => ({
+  id: 'l-x',
+  period: '2026-12',
+  amount: '95000.00',
+  status: over.collectedOn ? 'Collected' : 'Pending',
+  overdue: false,
+  collectedOn: null,
+  note: null,
   ...over,
 });
 

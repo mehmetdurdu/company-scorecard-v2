@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Link } from 'react-router';
 import { ApiError } from '../auth/apiClient';
 import { formatDate, formatTry } from '../format/money';
-import { jobApi, type JobAction, type JobDetail, type RevenuePlan } from './api';
+import { jobApi, type JobAction, type JobDetail, type RevenueLine, type RevenuePlan } from './api';
 import { CloseJobForm } from './CloseJobForm';
+import { CollectDialog } from './CollectDialog';
+import { UndoCollectionConfirm } from './UndoCollectionConfirm';
 import { formatPeriod } from '../format/period';
 import { RevenuePlanEditor } from './RevenuePlanEditor';
 import { JobStatusBadge } from './JobTable';
@@ -11,11 +13,15 @@ import { useJob, useJobWrite } from './useJob';
 
 /**
  * The selected job (S-1, S-7, S-9, S-10): its contract, its source quote, its revenue plan (spec 0004,
- * S-1, S-2, S-8) and the actions the caller may take. `onPinned` hears of every successful write, so the page keeps this
- * job in the panel when the write takes it out of the filtered list.
+ * S-1, S-2, S-8), its collections (spec 0005) and the actions the caller may take. `onPinned` hears of every successful
+ * write, so the page keeps this job in the panel when the write takes it out of the filtered list.
  */
 export function JobPanel({ jobId, onPinned }: { jobId: string; onPinned?: (jobId: string) => void }) {
   const { data: job, isPending, isError, refetch } = useJob(jobId);
+  // A write remounts the details (a new version): the line whose button takes the focus back, and what is announced,
+  // live here (spec 0005, Accessibility).
+  const focusLineRef = useRef<string | null>(null);
+  const [announcement, setAnnouncement] = useState('');
 
   if (isPending) {
     return (
@@ -39,26 +45,70 @@ export function JobPanel({ jobId, onPinned }: { jobId: string; onPinned?: (jobId
     );
   }
   return (
-    <JobDetails
-      key={`${job.id}-${job.version}`}
-      job={job}
-      onReload={() => void refetch()}
-      onPinned={onPinned}
-    />
+    <>
+      <JobDetails
+        key={`${job.id}-${job.version}`}
+        job={job}
+        onReload={() => void refetch()}
+        onPinned={onPinned}
+        focusLineRef={focusLineRef}
+        onCollected={(written, message) => {
+          setAnnouncement(`${message} ${totalsText(written.revenuePlan)}`.trim());
+          onPinned?.(written.id);
+        }}
+      />
+      <div className="visually-hidden" aria-live="polite">
+        {announcement}
+      </div>
+    </>
   );
 }
+
+const totalsText = (plan: RevenuePlan | null) =>
+  plan
+    ? `Tahsil edilen ${formatTry(plan.collected)}, geciken ${formatTry(plan.overdue)}, kalan ${formatTry(plan.remaining)}.`
+    : '';
 
 function JobDetails({
   job,
   onReload,
   onPinned,
+  focusLineRef,
+  onCollected,
 }: {
   job: JobDetail;
   onReload: () => void;
   onPinned?: (jobId: string) => void;
+  focusLineRef: RefObject<string | null>;
+  onCollected: (job: JobDetail, message: string) => void;
 }) {
   const [closing, setClosing] = useState<JobAction | null>(null);
   const [planning, setPlanning] = useState(false);
+  const [collecting, setCollecting] = useState<RevenueLine | null>(null);
+  const [undoing, setUndoing] = useState<RevenueLine | null>(null);
+  const planRef = useRef<HTMLElement>(null);
+  const lineButton = (lineId: string) =>
+    planRef.current?.querySelector<HTMLButtonElement>(`button[data-line="${lineId}"]`) ?? null;
+
+  // After a collection or an undo the focus goes back to that line's button (now "Geri al" / "Tahsil et").
+  useEffect(() => {
+    const target = focusLineRef.current;
+    focusLineRef.current = null;
+    if (target) lineButton(target)?.focus();
+    // Once, on the mount that shows the written version.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const closeLineForm = (line: RevenueLine) => {
+    lineButton(line.id)?.focus();
+    setCollecting(null);
+    setUndoing(null);
+  };
+  const lineWritten = (line: RevenueLine, message: string, written: JobDetail) => {
+    focusLineRef.current = line.id;
+    onCollected(written, message);
+  };
+  const lineForm = collecting ?? undoing;
   const transition = useJobWrite(
     (input: { action: JobAction; note?: string }) => jobApi.transition(job, input.action, input.note),
     (written) => onPinned?.(written.id),
@@ -118,7 +168,49 @@ function JobDetails({
         </p>
       )}
 
-      {job.revenuePlan && <PlanSection plan={job.revenuePlan} contractAmount={job.contractAmount} />}
+      {job.revenuePlan && (
+        <PlanSection
+          ref={planRef}
+          job={job}
+          plan={job.revenuePlan}
+          buttons={job.canCollect && !planning && !closing}
+          active={lineForm?.id ?? null}
+          onCollect={(line) => {
+            setUndoing(null);
+            setCollecting(line);
+          }}
+          onUndo={(line) => {
+            setCollecting(null);
+            setUndoing(line);
+          }}
+        />
+      )}
+      {collecting && (
+        <CollectDialog
+          key={collecting.id}
+          job={job}
+          line={collecting}
+          onSaved={(written) => lineWritten(collecting, 'Tahsilat kaydedildi.', written)}
+          onCancel={() => closeLineForm(collecting)}
+          onShowLatest={() => {
+            setCollecting(null);
+            onReload();
+          }}
+        />
+      )}
+      {undoing && (
+        <UndoCollectionConfirm
+          key={undoing.id}
+          job={job}
+          line={undoing}
+          onDone={(written) => lineWritten(undoing, 'Tahsilat geri alındı.', written)}
+          onCancel={() => closeLineForm(undoing)}
+          onShowLatest={() => {
+            setUndoing(null);
+            onReload();
+          }}
+        />
+      )}
       {!job.hasRevenuePlan && (
         <div className="notice notice-warn small">
           <b>Gelir planı kurulmadı.</b>{' '}
@@ -142,7 +234,8 @@ function JobDetails({
       ) : (
         job.canEditPlan &&
         !closing &&
-        !conflict && (
+        !conflict &&
+        !lineForm && (
           <div className="actions" role="group" aria-label="Gelir planı eylemleri">
             <button
               type="button"
@@ -159,7 +252,11 @@ function JobDetails({
       )}
       {job.revenuePlan && !job.canEditPlan && (
         <p className="muted small">
-          {final ? 'İş sonuçlanmış; gelir planı değiştirilemez.' : 'Gelir planını Sahip ve Finans düzenler.'}
+          {final
+            ? 'İş sonuçlanmış; gelir planı değiştirilemez.'
+            : job.revenuePlan.remaining === '0.00'
+              ? 'Planın tamamı tahsil edildi.'
+              : 'Gelir planını Sahip ve Finans düzenler.'}
         </p>
       )}
 
@@ -193,7 +290,7 @@ function JobDetails({
         />
       )}
 
-      {job.canEdit && !closing && !conflict && !planning && (
+      {job.canEdit && !closing && !conflict && !planning && !lineForm && (
         <div className="actions" role="group" aria-label="İş eylemleri">
           <button type="button" className="btn-primary btn-sm" onClick={() => setClosing('Complete')}>
             Tamamlandı
@@ -228,10 +325,30 @@ const templateText = (plan: RevenuePlan) =>
       ? `${plan.installments ?? plan.lines.length} eşit taksit`
       : 'elle';
 
-/** S-1: the plan's lines with BEKLİYOR / GECİKTİ, and its total — always the contract amount (BR-9). */
-function PlanSection({ plan, contractAmount }: { plan: RevenuePlan; contractAmount: string }) {
+/**
+ * S-1: the plan's lines with BEKLİYOR / GECİKTİ / TAHSİL EDİLDİ and the collection date, the total — always the
+ * contract amount (BR-9) — and spec 0005's three sums under it, all the server's (AD-6). The row buttons are the
+ * Owner's and Finance's (S-8: read-only otherwise).
+ */
+function PlanSection({
+  ref,
+  job,
+  plan,
+  buttons,
+  active,
+  onCollect,
+  onUndo,
+}: {
+  ref: RefObject<HTMLElement | null>;
+  job: JobDetail;
+  plan: RevenuePlan;
+  buttons: boolean;
+  active: string | null;
+  onCollect: (line: RevenueLine) => void;
+  onUndo: (line: RevenueLine) => void;
+}) {
   return (
-    <section className="plan" aria-label="Gelir planı">
+    <section ref={ref} className="plan" aria-label="Gelir planı">
       <div className="plan-head">
         <h3 className="strong small">Gelir planı · {templateText(plan)}</h3>
         <span className="muted tiny">
@@ -245,23 +362,72 @@ function PlanSection({ plan, contractAmount }: { plan: RevenuePlan; contractAmou
             <th scope="col" className="num">
               PLANLANAN
             </th>
-            <th scope="col" className="num">
-              DURUM
-            </th>
+            <th scope="col">DURUM</th>
+            <th scope="col">TAHSİLAT TARİHİ</th>
+            {buttons && (
+              <th scope="col">
+                <span className="visually-hidden">İşlem</span>
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>
-          {plan.lines.map((line, index) => (
-            <tr key={`${line.period}-${index}`}>
+          {plan.lines.map((line) => (
+            <tr key={line.id} className={line.id === active ? 'plan-row-active' : undefined}>
               <td>{formatPeriod(line.period)}</td>
               <td className="num">{formatTry(line.amount)}</td>
-              <td className="num">
-                {line.overdue ? (
+              <td>
+                {line.status === 'Collected' ? (
+                  <span className="badge badge-collected">TAHSİL EDİLDİ</span>
+                ) : line.overdue ? (
                   <span className="badge badge-overdue">GECİKTİ</span>
                 ) : (
                   <span className="badge badge-pending">BEKLİYOR</span>
                 )}
               </td>
+              <td className="plan-collected-on">
+                {line.collectedOn ? (
+                  <>
+                    {formatDate(line.collectedOn)}
+                    {line.note && (
+                      <span className="muted plan-note">
+                        {' '}
+                        · <span className="visually-hidden">Not: </span>"{line.note}"
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <span aria-hidden="true">—</span>
+                    <span className="visually-hidden">Tahsil edilmedi</span>
+                  </>
+                )}
+              </td>
+              {buttons && (
+                <td className="num plan-row-action">
+                  {line.status === 'Collected' ? (
+                    <button
+                      type="button"
+                      className="btn-outline"
+                      data-line={line.id}
+                      aria-label={`${formatPeriod(line.period)} tahsilatını geri al`}
+                      onClick={() => onUndo(line)}
+                    >
+                      Geri al
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn-outline btn-accent"
+                      data-line={line.id}
+                      aria-label={`${formatPeriod(line.period)} satırını tahsil et`}
+                      onClick={() => onCollect(line)}
+                    >
+                      Tahsil et
+                    </button>
+                  )}
+                </td>
+              )}
             </tr>
           ))}
         </tbody>
@@ -269,12 +435,30 @@ function PlanSection({ plan, contractAmount }: { plan: RevenuePlan; contractAmou
           <tr>
             <th scope="row">Toplam</th>
             <td className="num strong">{formatTry(plan.total)}</td>
-            <td className="num tiny plan-equal">
-              {plan.total === contractAmount ? '= sözleşme tutarı' : ''}
+            <td className="tiny plan-equal" colSpan={buttons ? 3 : 2}>
+              {plan.total === job.contractAmount ? '= sözleşme tutarı' : ''}
             </td>
           </tr>
         </tfoot>
       </table>
+      <div className="plan-sums" role="status">
+        <div>
+          Tahsil edilen <b>{formatTry(plan.collected)}</b>
+        </div>
+        <div>
+          Geciken <b className="plan-sum-overdue">{formatTry(plan.overdue)}</b>
+        </div>
+        <div>
+          Kalan <b>{formatTry(plan.remaining)}</b>
+        </div>
+      </div>
+      {!job.canCollect && (
+        <p className="muted small">
+          {job.status === 'Cancelled'
+            ? 'İş iptal edilmiş; tahsilat işlenemez.'
+            : 'Tahsilatı Sahip ve Finans işler.'}
+        </p>
+      )}
     </section>
   );
 }
