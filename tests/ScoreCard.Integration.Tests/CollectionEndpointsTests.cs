@@ -298,8 +298,12 @@ public class CollectionEndpointsTests(ApiFixture fixture) : JobTest(fixture)
         await using var db = ContextFor(Boreas);
         var events = await db.EventLog
             .Where(e => e.EntityId == Id(job) && (e.EventType == "job.revenue-line-collected" || e.EventType == "job.revenue-line-uncollected"))
-            .OrderBy(e => e.Id).ToListAsync();
-        events.Select(e => e.EventType).ShouldBe(["job.revenue-line-collected", "job.revenue-line-uncollected"]);
+            .ToListAsync();
+        // One line each; the ids (Guid v7) are not an order within a millisecond (VERIFY round 1, M-1), so by type.
+        events = [
+            events.Where(e => e.EventType == "job.revenue-line-collected").ShouldHaveSingleItem(),
+            events.Where(e => e.EventType == "job.revenue-line-uncollected").ShouldHaveSingleItem(),
+        ];
         events.ShouldAllBe(e => e.ActorUserId == financeId && e.OccurredAt == ApiFixture.Start);
         using (var collected = JsonDocument.Parse(events[0].Data))
         {
@@ -338,11 +342,15 @@ public class CollectionEndpointsTests(ApiFixture fixture) : JobTest(fixture)
         await UndoAsync(owner, collected, LineId(job, 0));
 
         await using var after = ContextFor(Boreas);
-        var events = await after.EventLog.Where(e => e.EntityId == Id(job)).OrderBy(e => e.Id).ToListAsync();
-        events.TakeLast(2).Select(e => e.EventType).ShouldBe(["job.revenue-line-uncollected", "job.past-period-correction"]);
-        using var undone = JsonDocument.Parse(events[^2].Data);
+        var events = await after.EventLog.Where(e => e.EntityId == Id(job)).ToListAsync();
+        // Both lines of the undo come from one save: their ids (Guid v7, same millisecond) do not order them
+        // (VERIFY round 1, M-1) — each is asserted by its type, exactly once.
+        var uncollected = events.Where(e => e.EventType == "job.revenue-line-uncollected").ShouldHaveSingleItem();
+        var corrected = events.Where(e => e.EventType == "job.past-period-correction").ShouldHaveSingleItem();
+        uncollected.OccurredAt.ShouldBe(corrected.OccurredAt);
+        using var undone = JsonDocument.Parse(uncollected.Data);
         undone.RootElement.GetProperty("pastPeriodCorrection").GetBoolean().ShouldBeTrue();
-        using var correction = JsonDocument.Parse(events[^1].Data);
+        using var correction = JsonDocument.Parse(corrected.Data);
         correction.RootElement.GetProperty("periods").EnumerateArray().Select(p => p.GetString()).ShouldBe(["2026-10"]);
     }
 
