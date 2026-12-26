@@ -229,21 +229,19 @@ public class RevenuePlanEndpointsTests(ApiFixture fixture) : JobTest(fixture)
             CREATE TRIGGER fail_plan_line BEFORE INSERT ON revenue_lines FOR EACH ROW
             WHEN (NEW.job_id = '{Id(job)}') EXECUTE FUNCTION fail_plan_line();
             """);
-        HttpResponseMessage? failed = null;
+        HttpResponseMessage failed;
         try
         {
             failed = await SavePlanAsync(owner, set, "Manual", [Line("2027-02", "185000"), Line("2027-03", "100000")]);
-        }
-        catch (HttpRequestException)
-        {
-            // The test host may surface the server's failure as an exception: the write failed either way.
         }
         finally
         {
             await Exec(connection, "DROP TRIGGER fail_plan_line ON revenue_lines; DROP FUNCTION fail_plan_line();");
         }
 
-        failed?.IsSuccessStatusCode.ShouldBeFalse();
+        // 500, and only 500: the request passed every rule and failed inside the write. A 400/409/422 would mean it
+        // never reached the write, and this test would no longer prove the save is all or nothing (round 3, L-2).
+        failed.StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
         var after = await GetJobAsync(owner, Id(job));
         PlanLines(after).ShouldBe([("2027-01", "285000.00")]);
         Version(after).ShouldBe(Version(set));
