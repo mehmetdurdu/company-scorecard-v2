@@ -1,4 +1,5 @@
 using ScoreCard.Domain.Common;
+using ScoreCard.Domain.Periods;
 using ScoreCard.Domain.Quotes;
 
 namespace ScoreCard.Domain.Jobs;
@@ -73,6 +74,27 @@ public sealed class Job : ITenantOwned
     public DateTimeOffset CreatedAt { get; private set; }
 
     public DateTimeOffset UpdatedAt { get; private set; }
+
+    /// <summary>The revenue plan's template; null until a plan is set (spec 0004).</summary>
+    public AllocationTemplate? RevenuePlanTemplate { get; private set; }
+
+    /// <summary>N of an equal-installment plan, kept so an unchanged plan keeps its template when edited (G2).</summary>
+    public int? RevenuePlanInstallments { get; private set; }
+
+    /// <summary>The first period the template was applied from (one-time and equal installments).</summary>
+    public Period? RevenuePlanFirstPeriod { get; private set; }
+
+    /// <summary>
+    /// Raised by one on every plan save, whatever the clock says: the job row changes on every save, so its
+    /// version does too and a save based on an older version is refused (Requirement 10; plan R2).
+    /// </summary>
+    public int RevenuePlanRevision { get; private set; }
+
+    public DateTimeOffset? RevenuePlanUpdatedAt { get; private set; }
+
+    public Guid? RevenuePlanUpdatedBy { get; private set; }
+
+    public bool HasRevenuePlan => RevenuePlanRevision > 0;
 
     /// <summary>Row version (optimistic concurrency): a write based on an older version is refused (Requirement 9).</summary>
     public uint Version { get; private set; }
@@ -176,6 +198,85 @@ public sealed class Job : ITenantOwned
         ClosedBy = actorUserId;
         UpdatedAt = now;
         return from;
+    }
+
+    /// <summary>
+    /// Sets or replaces the revenue plan (spec 0004, Requirements 1–6, 8). A final job's plan never changes; the
+    /// lines must pass every line rule and sum to the contract amount; a plan whose lines differ from what its
+    /// template makes is kept as manual (G2). Returns the accepted lines in plan order and whether the save is a
+    /// past-period correction (G3). The caller replaces the stored lines with <see cref="RevenuePlanChange.Lines"/>.
+    /// </summary>
+    public Result<RevenuePlanChange> SetRevenuePlan(
+        AllocationTemplate? template, int? installments, Period? firstPeriod, IReadOnlyList<PlanLineInput>? lines,
+        IReadOnlyList<PlanLine> currentLines, DateOnly today, DateTimeOffset now, Guid actorUserId)
+    {
+        ArgumentNullException.ThrowIfNull(currentLines);
+        if (Status.IsFinal())
+        {
+            return Closed();
+        }
+
+        if (template is not { } chosen || !Enum.IsDefined(chosen))
+        {
+            return Error.Validation("template", "Dağıtım şablonu seçin.");
+        }
+
+        var checkedLines = Allocation.CheckLines(lines, ContractAmount, StartDate);
+        if (!checkedLines.IsSuccess)
+        {
+            return checkedLines.Error!;
+        }
+
+        var accepted = checkedLines.Value;
+        var effective = chosen;
+        if (chosen != AllocationTemplate.Manual)
+        {
+            var made = Allocation.FromTemplate(chosen, ContractAmount, installments, firstPeriod, StartDate);
+            if (!made.IsSuccess || !made.Value.SequenceEqual(accepted))
+            {
+                effective = AllocationTemplate.Manual; // edited after the template made them (G2)
+            }
+        }
+
+        var isFirst = !HasRevenuePlan;
+        var pastPeriods = isFirst ? [] : PastPeriodsTouched(currentLines, accepted, Period.From(today));
+
+        RevenuePlanTemplate = effective;
+        RevenuePlanInstallments = effective == AllocationTemplate.EqualInstallments ? installments : null;
+        RevenuePlanFirstPeriod = effective == AllocationTemplate.Manual ? null : accepted[0].Period;
+        RevenuePlanRevision++;
+        RevenuePlanUpdatedAt = now;
+        RevenuePlanUpdatedBy = actorUserId;
+        UpdatedAt = now;
+        return new RevenuePlanChange(effective, accepted, isFirst, pastPeriods);
+    }
+
+    /// <summary>
+    /// G3: the periods before the current month where the old and the new lines differ — a line added, removed, or
+    /// its amount or period changed (multiset difference of (period, amount)). A mere reorder touches nothing.
+    /// </summary>
+    public static IReadOnlyList<Period> PastPeriodsTouched(
+        IReadOnlyList<PlanLine> before, IReadOnlyList<PlanLine> after, Period currentMonth)
+    {
+        ArgumentNullException.ThrowIfNull(before);
+        ArgumentNullException.ThrowIfNull(after);
+        var counts = new Dictionary<PlanLine, int>();
+        foreach (var line in before)
+        {
+            counts[line] = counts.GetValueOrDefault(line) + 1;
+        }
+
+        foreach (var line in after)
+        {
+            counts[line] = counts.GetValueOrDefault(line) - 1;
+        }
+
+        return counts
+            .Where(kv => kv.Value != 0 && kv.Key.Period < currentMonth)
+            .Select(kv => kv.Key.Period)
+            .Distinct()
+            .Order()
+            .ToList();
     }
 
     public static Error NotWon() => Error.BusinessRule("job/quote-not-won", "Bu teklif kazanılmış değil.");
