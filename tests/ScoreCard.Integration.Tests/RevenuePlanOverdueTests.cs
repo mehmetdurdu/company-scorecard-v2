@@ -32,7 +32,13 @@ public class RevenuePlanOverdueTests(ApiFixture fixture) : JobTest(fixture)
 
         var lines = job.GetProperty("revenuePlan").GetProperty("lines").EnumerateArray().ToList();
         lines.ShouldContain(l => l.GetProperty("overdue").GetBoolean());
-        lines.ShouldAllBe(l => l.GetProperty("status").GetString() == "Pending");
+        // Spec 0005, Requirement 14 (R-02, MehmetDurdu25, 2026-12-26): the seed collects the oldest line. GECİKTİ stays a
+        // label: every overdue line is still Pending, and a collected line is never overdue.
+        lines.Where(l => l.GetProperty("overdue").GetBoolean())
+            .ShouldAllBe(l => l.GetProperty("status").GetString() == "Pending");
+        lines.ShouldContain(l => l.GetProperty("status").GetString() == "Collected");
+        lines.Where(l => l.GetProperty("status").GetString() == "Collected")
+            .ShouldAllBe(l => !l.GetProperty("overdue").GetBoolean());
     }
 
     private static bool[] Overdue(System.Text.Json.JsonElement job) =>

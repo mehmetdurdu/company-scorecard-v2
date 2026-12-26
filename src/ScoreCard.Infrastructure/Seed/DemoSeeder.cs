@@ -169,7 +169,70 @@ public sealed class DemoSeeder(
         {
             await SeedQuotesAsync(index, ct).ConfigureAwait(false);
             await SeedPlansAsync(index, ct).ConfigureAwait(false);
+            await SeedCollectionsAsync(index, ct).ConfigureAwait(false);
         }
+    }
+
+    /// <summary>
+    /// Spec 0005, Requirement 14 (G4): the AKTİF job's oldest line is collected in full, the TAMAMLANDI job's one line
+    /// half (the line splits; an odd kuruş stays with the rest). Its own check, so a database seeded before 0005 gets
+    /// them too: a planned job with no collected line, not cancelled (A-2). Each collection is dated within its period
+    /// or today, never in the future, and logged like one made on the screen (plan check round 2, L-1).
+    /// </summary>
+    private async Task SeedCollectionsAsync(int index, CancellationToken ct)
+    {
+        var (tenantId, _, domain) = Organizations[index];
+        var owner = (await users.FindByEmailAsync($"sahip@{domain}").ConfigureAwait(false))!.Id;
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(Organization.DefaultTimeZoneId);
+        var now = clock.GetUtcNow();
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
+        await using var scoped = new AppDbContext(dbOptions, new SeedCaller(tenantId, owner));
+        foreach (var seed in Jobs[index].Where(j => j.Plan != SeedPlan.None))
+        {
+            var job = await scoped.Jobs.SingleOrDefaultAsync(j => j.Id == JobId(index, seed.Position), ct).ConfigureAwait(false);
+            if (job is null || !job.HasRevenuePlan || job.Status == JobStatus.Cancelled)
+            {
+                continue;
+            }
+
+            var lines = await scoped.RevenueLines.Where(l => l.JobId == job.Id).OrderBy(l => l.Position).ToListAsync(ct).ConfigureAwait(false);
+            if (lines.Count == 0 || lines.Any(l => l.IsCollected))
+            {
+                continue;
+            }
+
+            var line = lines[0];
+            var amount = seed.Plan == SeedPlan.ThreeInstallments ? line.Amount : decimal.Floor(line.Amount * 100m / 2m) / 100m;
+            var date = line.Period.LastDay < today ? line.Period.LastDay : today;
+            var collected = line.Collect(amount, date, null, line.Position + 1);
+            if (!collected.IsSuccess || job.RecordCollection(now) is not null)
+            {
+                throw new InvalidOperationException($"Seed collection of '{job.Title}' breaks a domain rule.");
+            }
+
+            if (collected.Value is { } remainder)
+            {
+                foreach (var later in lines.Skip(1))
+                {
+                    later.MoveTo(later.Position + 1);
+                }
+
+                scoped.RevenueLines.Add(remainder);
+            }
+
+            var data = JsonSerializer.Serialize(new
+            {
+                seed = true,
+                lineId = line.Id,
+                period = line.Period.ToString(),
+                amount,
+                collectedOn = date,
+                remainder = collected.Value?.Amount,
+            });
+            scoped.EventLog.Add(EventLogEntry.Create(job.TenantId, "job", job.Id, "job.revenue-line-collected", owner, now, data));
+        }
+
+        await scoped.SaveChangesAsync(ct).ConfigureAwait(false);
     }
 
     /// <summary>

@@ -55,9 +55,10 @@ public class DemoSeederTests(ApiFixture fixture) : IntegrationTest(fixture)
     public async Task Seed_RevenuePlansPerOrganization()
     {
         // Spec 0004, Requirement 15: AKTİF from a quote → 3 equal installments, TAMAMLANDI → one time; the direct
-        // AKTİF job and İPTAL have none; no job is added; at least one line is overdue.
-        (await PlanCountsAsync(0)).ShouldBe((2, 4, "1,2"));
-        (await PlanCountsAsync(1)).ShouldBe((2, 4, "1,2"));
+        // AKTİF job and İPTAL have none; no job is added; at least one line is overdue. Spec 0005, Requirement 14 (R-02,
+        // MehmetDurdu25, 2026-12-26): the TAMAMLANDI job's line is half collected and splits, so 4 lines become 5.
+        (await PlanCountsAsync(0)).ShouldBe((2, 5, "1,2"));
+        (await PlanCountsAsync(1)).ShouldBe((2, 5, "1,2"));
 
         await using var db = ContextFor(DemoSeeder.Organizations[0].Id);
         var job = await db.Jobs.SingleAsync(j => j.Id == DemoSeeder.JobId(0, 1));
@@ -121,6 +122,80 @@ public class DemoSeederTests(ApiFixture fixture) : IntegrationTest(fixture)
         (await JobCountsAsync(DemoSeeder.Organizations[0].Id), await JobCountsAsync(DemoSeeder.Organizations[1].Id)).ShouldBe(jobsBefore);
     }
 
+    /// <summary>Per organization: each planned job's lines as "status amount" in plan order, and the seed's collection events.</summary>
+    private async Task<(string Active, string Completed, int Events)> CollectionsAsync(int organization)
+    {
+        await using var db = ContextFor(DemoSeeder.Organizations[organization].Id);
+        async Task<string> LinesOf(int position) => string.Join(" | ", (await db.RevenueLines
+                .Where(l => l.JobId == DemoSeeder.JobId(organization, position)).OrderBy(l => l.Position).ToListAsync())
+            .Select(l => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{l.Status} {l.Amount}")));
+        return (await LinesOf(1), await LinesOf(2), await db.EventLog.CountAsync(e => e.EventType == "job.revenue-line-collected"));
+    }
+
+    [Fact]
+    public async Task Seed_CollectionsPerOrganization()
+    {
+        // Spec 0005, Requirement 14 (G4): the AKTİF job's oldest line in full; half of the TAMAMLANDI job's line, which
+        // splits — collected part first, the rest below; each logged as a seed collection (round 2, L-1).
+        (await CollectionsAsync(0)).ShouldBe((
+            "Collected 71666.66 | Pending 71666.66 | Pending 71666.68", "Collected 37250.25 | Pending 37250.25", 2));
+        (await CollectionsAsync(1)).ShouldBe((
+            "Collected 48833.33 | Pending 48833.33 | Pending 48833.34", "Collected 20625.00 | Pending 20625.00", 2));
+
+        await using var db = ContextFor(DemoSeeder.Organizations[0].Id);
+        var collected = await db.RevenueLines.Where(l => l.Status == Domain.Jobs.RevenueLineStatus.Collected).ToListAsync();
+        collected.ShouldAllBe(l => l.CollectedOn <= l.Period.LastDay && l.CollectedOn <= new DateOnly(2026, 12, 20));
+        var events = await db.EventLog.Where(e => e.EventType == "job.revenue-line-collected").ToListAsync();
+        events.ShouldAllBe(e => System.Text.Json.JsonDocument.Parse(e.Data, default).RootElement.GetProperty("seed").GetBoolean());
+        foreach (var position in new[] { 1, 2 })
+        {
+            var job = await db.Jobs.SingleAsync(j => j.Id == DemoSeeder.JobId(0, position));
+            (await db.RevenueLines.Where(l => l.JobId == job.Id).SumAsync(l => l.Amount)).ShouldBe(job.ContractAmount.Amount);
+        }
+    }
+
+    [Fact]
+    public async Task Seed_OnPre0005Database_AddsCollections()
+    {
+        // A database seeded with 0004 (plans, no collection) gets the collections on the next seed; a planned job that
+        // was cancelled meanwhile is skipped without a seed exception (A-2); a second run adds nothing.
+        var boreasActive = DemoSeeder.JobId(0, 1);
+        var boreasCompleted = DemoSeeder.JobId(0, 2);
+        var egeCompleted = DemoSeeder.JobId(1, 2);
+        await using (var connection = new Npgsql.NpgsqlConnection(Fixture.ConnectionString))
+        {
+            await connection.OpenAsync();
+            await using var undo = new Npgsql.NpgsqlCommand(
+                $"""
+                DELETE FROM revenue_lines WHERE job_id IN ('{boreasCompleted}', '{egeCompleted}') AND position = 1;
+                UPDATE revenue_lines l SET amount = j.contract_amount FROM jobs j
+                    WHERE l.job_id = j.id AND j.id IN ('{boreasCompleted}', '{egeCompleted}');
+                UPDATE revenue_lines SET status = 'Pending', collected_on = NULL, collection_note = NULL;
+                UPDATE jobs SET status = 'Cancelled', closed_on = DATE '2026-12-01' WHERE id = '{boreasActive}';
+                """,
+                connection);
+            await undo.ExecuteNonQueryAsync();
+        }
+
+        var eventsBefore = ((await CollectionsAsync(0)).Events, (await CollectionsAsync(1)).Events);
+        (await CollectionsAsync(0)).Completed.ShouldBe("Pending 74500.50");
+
+        for (var run = 0; run < 2; run++)
+        {
+            await using var scope = Fixture.Factory.Services.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<DemoSeeder>().SeedAsync(CancellationToken.None);
+        }
+
+        var boreas = await CollectionsAsync(0);
+        boreas.Active.ShouldBe("Pending 71666.66 | Pending 71666.66 | Pending 71666.68"); // cancelled: skipped (A-2)
+        boreas.Completed.ShouldBe("Collected 37250.25 | Pending 37250.25");
+        boreas.Events.ShouldBe(eventsBefore.Item1 + 1);
+        var ege = await CollectionsAsync(1);
+        ege.Active.ShouldStartWith("Collected ");
+        ege.Completed.ShouldBe("Collected 20625.00 | Pending 20625.00");
+        ege.Events.ShouldBe(eventsBefore.Item2 + 2);
+    }
+
     [Fact]
     public async Task Seed_JobsPerOrganization()
     {
@@ -156,7 +231,7 @@ public class DemoSeederTests(ApiFixture fixture) : IntegrationTest(fixture)
         quotesBefore.Item2.ShouldBe((2, 5, 6, 4)); // TASLAK, GÖNDERİLDİ, KAZANILDI, KAYBEDİLDİ (Req. 15; + spec 0003's 2025 won quote)
         (await QuoteCountsAsync(boreas), await QuoteCountsAsync(ege)).ShouldBe(quotesBefore);
         (await JobCountsAsync(boreas), await JobCountsAsync(ege)).ShouldBe(jobsBefore); // spec 0003, AC-14
-        plansBefore.ShouldBe(((2, 4, "1,2"), (2, 4, "1,2")));
+        plansBefore.ShouldBe(((2, 5, "1,2"), (2, 5, "1,2"))); // spec 0005, Req. 14: the split line (R-02, MehmetDurdu25, 2026-12-26)
         (await PlanCountsAsync(0), await PlanCountsAsync(1)).ShouldBe(plansBefore); // spec 0004, AC-15
 
         // The counter continues after the seeded numbers: the next quote never collides.
