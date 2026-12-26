@@ -207,8 +207,8 @@ plan ekler; sonlu işe plan yazan istisna yolu açılmaz.
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 2 (plan denetimi tur 1 ve 2'de Req. 15, R-08; onaydan sonra spec değişmedi — A-1, A-2 plan değişikliği, davranış aynı) |
+| Fix rounds | 3 (fix-1 review r1; fix-2 VERIFY r1; fix-3 review r3) |
+| Review findings: real / noise / deferred | 6 / 3 / 6 (review 4 tur + VERIFY 2 tur; ertelenenler B-23…B-27; +1 investigate, fix-3'te ölçüldü, taşma yok) |
+| Regressions introduced | 1 (fix-2'nin sütun değişikliği başlığı kaydırdı; review r3 yakaladı, fix-3) |
+| Bugs escaped to production | 0 (henüz yayında değil) |
