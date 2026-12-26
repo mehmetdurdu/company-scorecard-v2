@@ -55,7 +55,8 @@ Modüller Domain ve Application içinde dikey dilimlerdir (klasör = modül).
 - Okuma, modülün Application katmanındaki sorgular üzerinden yapılır; Scorecard birden çok modülün
   verisini salt okur.
 - Tahsilat, gider veya hedef yazan her komut ilgili dönemin karne önbellek anahtarlarını düşürür.
-  Teklif hattı önbelleklenmez.
+  Teklif hattı önbelleklenmez. Karne önbelleği karne dilimiyle gelir; o güne kadar tahsilat komutlarının
+  (spec 0005: tahsil et, geri al) düşüreceği anahtar yoktur — bağlantıyı karne dilimi kurar.
 - Frontend yalnız `ScoreCard.Api` (iç) ve `/public` (PublicQuotes) uçlarıyla konuşur.
 
 ## Forbidden dependencies (make them testable)

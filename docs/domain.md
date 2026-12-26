@@ -42,11 +42,11 @@ Kod tanımlayıcıları İngilizcedir (`docs/conventions.md`); aşağıdaki TR �
 | Sözleşme tutarı (`ContractAmount`) | İşin toplam tutarı; tekliften geliyorsa son revizyon tutarı | |
 | Dağıtım şablonu (`AllocationTemplate`) | v1: tek seferlik · N eşit taksit (2–120) · elle (spec 0004); aylık tekrarlı (bitişli/süresiz) sonraki dilim (B-21) | Şablon çıktısından farklı kaydedilen satırlar "elle" sayılır |
 | Gelir Planı Satırı (`RevenueLine`) | İşin bir döneme düşen planlanan tutarı | Fatura değildir |
-| Tahsilat (`Collection`) | Satırın TAHSİL_EDİLDİ işaretlenmesi (tarih + isteğe bağlı not) | Gerçekleşmenin tek kaynağı (nakit esası) |
+| Tahsilat (`Collection`) | Satırın TAHSİL_EDİLDİ işaretlenmesi (tarih + isteğe bağlı not, ≤ 500 karakter); geri alınabilir, yerinde değiştirilmez (spec 0005) | Gerçekleşmenin tek kaynağı (nakit esası); kurallar `CollectionRules` |
 | Geciken tahsilat (`Overdue`) | BEKLİYOR + dönemi geçmiş satır — **hesaplanır, durum değildir** | |
 | Gider (`Expense`) | Tarih, kurum tanımlı kategori, tutar, açıklama, isteğe bağlı aylık tekrar kuralı | Tekrarlı gider gelecek aylara projeksiyon üretir |
 | Hedef (`Target`) | Dönem (ay) × metrik tutarı; v1 metriği: tahsil edilen gelir | Çeyrek/yıl = ayların toplamı |
-| Gerçekleşme (`Actual`) | Döneme düşen tahsilat toplamı | Elle girilmez |
+| Gerçekleşme (`Actual`) | Döneme düşen tahsilat toplamı: tahsil edilen satır, tahsilat tarihinde değil **satırın döneminde** sayılır (spec 0005, S2) | Elle girilmez |
 | Dönem (`Period`) | Takvim ayı, `YYYY-MM` | Mali yıl başlangıcı kurum ayarıdır |
 | Karne (`Scorecard`) | Hesaplanan görünüm: hedef vs gerçekleşme, açık hat, gelir−gider, geciken tahsilat, ileri projeksiyon | **Varlık değildir**, tablo tutulmaz |
 | Teklif Hattı (`Pipeline`) | Açık teklifler (TASLAK, GÖNDERİLDİ, REVİZYONDA), durum ve yaş | Önbelleksizdir (tazelik > hız) |
@@ -75,13 +75,19 @@ Kod tanımlayıcıları İngilizcedir (`docs/conventions.md`); aşağıdaki TR �
   kuruşa aşağı kesilir (`floor(tutar × 100 / N) / 100`), kalan kuruş farkı son taksite eklenir; sözleşme
   tutarı N kuruştan azsa N reddedilir (`docs/conventions.md`, Data rules; spec 0004, G1).
 - **BR-10:** Kısmi tahsilat satırı böler: tahsil edilen kısım TAHSİL_EDİLDİ, kalan aynı dönemde yeni bir
-  BEKLİYOR satırı olur. Bölme toplamı korur. Ayrıca "kısmi" durumu yoktur.
+  BEKLİYOR satırı olur. Bölme toplamı korur. Ayrıca "kısmi" durumu yoktur. Tahsil edilen tutar ₺0,01 ile
+  satır tutarı arasındadır (eşit = tam tahsilat; fazlası reddedilir), tarih 01.01.2000 ile kurumun bugünü
+  arasındadır. Tahsil edilen kısım üstte, kalan hemen altında durur; plan 120 satırdayken kısmi tahsilat
+  reddedilir, tam tahsilat yapılır. Geri alma satırı BEKLİYOR'a döndürür, bölünmüş satırları birleştirmez.
+  Tahsil edilmiş satır planda kilitlidir: şablonlar yalnız kalanı (sözleşme − tahsil edilen) dağıtır; İPTAL
+  işte tahsilat işlenmez ve geri alınmaz (spec 0005).
 - **BR-11:** Süresiz aylık işlerde satırlar ileriye 12 ay üretilir ve süre ilerledikçe uzatılır; bitişli
   işlerde ufuk sözleşme sonudur.
 - **BR-12:** Ay kapanışı kilitlenmez (v1). Geçmiş döneme dokunan her değişiklik EventLog'a "geçmiş
   dönem düzeltmesi" olarak yazılır. Gelir planında: kurulu planın, içinde bulunulan aydan önceki
   dönemlerdeki (dönem, tutar) satırları değişirse düzeltmedir; ilk kurulum, geçmiş dönemli olsa da, değildir
-  (spec 0004, G3).
+  (spec 0004, G3). Tahsilatta: geçmiş dönemli (geciken) satırı tahsil etmek normal akıştır; geçmiş dönemli
+  satırda tahsilatı geri almak kapanmış ayın gerçekleşmesini düşürür ve düzeltmedir (spec 0005, G3).
 - **BR-13:** Tutarlar KDV hariçtir, tek para birimi (kurum ayarı) ile tutulur.
 - **BR-14:** Tekrarlı gider gelecek aylara projeksiyon üretir; ay içinde öneri olarak gelir, tek tıkla
   onaylanınca gider kaydı olur.
