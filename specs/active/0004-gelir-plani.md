@@ -34,6 +34,8 @@ gösterilir; G5 tek spec kalır.
 
 Değişiklik (R-08, 2026-12-26, MehmetDurdu25): plan check round 1 M-1 — Req. 15'te seed yeni iş eklemez; teklifsiz
 AKTİF iş plansız kalır, tek seferlik plan TAMAMLANDI işte gösterilir.
+Değişiklik (R-08, 2026-12-26, MehmetDurdu25): plan check round 2 M-1 — eski (0003) veritabanında seed yalnız AKTİF işe
+plan ekler; sonlu işe plan yazan istisna yolu açılmaz.
 
 ## Requirements
 
@@ -100,7 +102,9 @@ AKTİF iş plansız kalır, tek seferlik plan TAMAMLANDI işte gösterilir.
 15. **Demo verisi.** Demo seed her kurumda: tekliften açılmış AKTİF işe 3 eşit taksitli plan ve TAMAMLANDI işe tek
     seferlik plan kurar; teklifsiz AKTİF iş ve Boreas'ın İPTAL işi plansız kalır. Yeni iş eklenmez (0003'ün iş
     numaraları ve listeleri değişmez). Planlardan en az biri geçmiş döneme düşen satır (GECİKTİ etiketi) içerir. Daha
-    önce seed edilmiş bir veritabanına da planlar eklenir. Tekrar çalıştırmak plan ve satırları çoğaltmaz.
+    önce (0003 ile) seed edilmiş bir veritabanında yalnız AKTİF işin planı eklenir; sonlu iş kuralı seed için de
+    istisnasızdır, TAMAMLANDI işin planı yalnız sıfırdan seed edilen veritabanında oluşur. Tekrar çalıştırmak plan ve
+    satırları çoğaltmaz.
 
 ## User experience
 
