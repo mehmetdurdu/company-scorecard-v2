@@ -11,7 +11,8 @@ namespace ScoreCard.Application.Jobs;
 /// The selected job's panel (S-1, S-7, S-9, S-10). <see cref="Version"/> is sent back with every write
 /// (Requirement 9); <see cref="CanEdit"/> hides the actions the caller may not take (S-10). The revenue plan
 /// (spec 0004) comes with it: <see cref="CanEditPlan"/> is the Owner or Finance on an AKTİF job; GECİKTİ is computed
-/// with the organization's today.
+/// with the organization's today. <see cref="CanCollect"/> (spec 0005): the Owner or Finance on a planned job that is
+/// not cancelled; a fully collected plan is not edited.
 /// </summary>
 public sealed record JobDetailDto(
     Guid Id,
@@ -34,7 +35,8 @@ public sealed record JobDetailDto(
     RevenuePlanDto? RevenuePlan,
     uint Version,
     bool CanEdit,
-    bool CanEditPlan);
+    bool CanEditPlan,
+    bool CanCollect);
 
 /// <summary>One job. Another organization's id is "not found" (Requirement 13).</summary>
 public sealed record GetJob(Guid Id) : IQuery<Result<JobDetailDto>>, IAuthorizedRequest
@@ -102,7 +104,8 @@ internal static class JobDetails
             plan,
             job.Version,
             JobAccess.CanWrite(user) && !job.Status.IsFinal(),
-            JobAccess.CanWritePlan(user) && !job.Status.IsFinal());
+            JobAccess.CanWritePlan(user) && !job.Status.IsFinal() && plan is not { Remaining: 0 }, // fully collected: no edit
+            JobAccess.CanCollect(user) && job.Status != JobStatus.Cancelled && plan is not null); // spec 0005, S7
     }
 
     private static async Task<RevenuePlanDto> LoadPlanAsync(
@@ -117,9 +120,13 @@ internal static class JobDetails
             job.RevenuePlanTemplate!.Value,
             job.RevenuePlanInstallments,
             job.RevenuePlanFirstPeriod?.ToString(),
-            lines.Select(l => new RevenueLineDto(l.Period.ToString(), l.Amount, l.Status, l.IsOverdue(today))).ToList(),
+            lines.Select(l => new RevenueLineDto(
+                l.Period.ToString(), l.Amount, l.Status, l.IsOverdue(today), l.Id, l.CollectedOn, l.CollectionNote)).ToList(),
             lines.Sum(l => l.Amount), // decimal: no kuruş lost (AC-14)
             job.RevenuePlanUpdatedAt!.Value,
-            names.GetValueOrDefault(job.RevenuePlanUpdatedBy!.Value, string.Empty));
+            names.GetValueOrDefault(job.RevenuePlanUpdatedBy!.Value, string.Empty),
+            lines.Where(l => l.IsCollected).Sum(l => l.Amount),
+            lines.Where(l => l.IsOverdue(today)).Sum(l => l.Amount),
+            lines.Where(l => !l.IsCollected).Sum(l => l.Amount));
     }
 }

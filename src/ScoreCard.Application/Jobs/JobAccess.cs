@@ -22,6 +22,15 @@ public static class JobAccess
     /// <summary>The Owner and Finance set and edit revenue plans (spec 0004, S2); Sales reads them.</summary>
     public static IReadOnlyCollection<Role> PlanWriters { get; } = [Role.Owner, Role.Finance];
 
+    /// <summary>The Owner and Finance collect lines and undo collections (spec 0005, Requirement 11).</summary>
+    public static IReadOnlyCollection<Role> CollectionWriters { get; } = [Role.Owner, Role.Finance];
+
+    public static bool CanCollect(ICurrentUser user)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        return CollectionWriters.Contains(user.Role);
+    }
+
     public static bool CanWritePlan(ICurrentUser user)
     {
         ArgumentNullException.ThrowIfNull(user);
