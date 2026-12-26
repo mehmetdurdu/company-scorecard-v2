@@ -61,3 +61,5 @@ fix-2 lands here with `Deferred by: auto`). Nothing lands here without that deci
   — Recommendation: şablon/dönem hatalarını satır hatalarıyla `Job.Merge` içinde birleştir — Deferred by: MehmetDurdu25, 2026-12-26, editör her zaman geçerli şablon gönderir; AC-5 karşılanıyor
 - **B-25** — Gelir planı editörü: "Satırlar yeniden oluşturulsun mu?" penceresi odağı "Yeniden oluştur"a verir, kapanınca odak tetikleyen düğmeye dönmez — Source: spec 0004, review round 1, I-1 (`web/src/jobs/RevenuePlanEditor.tsx` RegenerateConfirm) — Severity: Info
   — Recommendation: ilk odak "Vazgeç", kapanınca odak "Satırları oluştur"a — Deferred by: MehmetDurdu25, 2026-12-26, Escape ile kapanma şartı karşılanıyor
+- **B-26** — Gelir planı editörü: "+ Satır ekle" ile eklenen boş satır, kullanıcı yazmadan "Tutar bir sayı olmalı." hatasını gösterir — Source: spec 0004, VERIFY round 1, I-1 (`web/src/jobs/RevenuePlanEditor.tsx` addRow, önizleme) — Severity: Info
+  — Recommendation: boş tutarlı satırı önizlemeye göndermeden "eksik" say ya da hatayı alana dokunulunca göster — Deferred by: MehmetDurdu25, 2026-12-26, kurallar ve kayıt doğru; UX inceliği
