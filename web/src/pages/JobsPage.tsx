@@ -156,7 +156,7 @@ export function JobsPage() {
               </button>
             </section>
           ) : (
-            <div className="split">
+            <div className="split split-jobs">
               {pinnedOnly ? (
                 <section className="panel empty-state">
                   <div className="empty-title">Bu filtrede başka iş kalmadı</div>

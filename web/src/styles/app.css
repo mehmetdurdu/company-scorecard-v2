@@ -490,6 +490,18 @@ button:disabled {
   flex-direction: column;
   gap: 12px;
 }
+/*
+ * İş ve Gelir Planı: the job panel carries the plan table with its collections (spec 0005, artboard 9), so on a
+ * desktop it gets more of the row than Teklif Hattı's panel (VERIFY 0005, M-2): at 1280 px the plan box is ~424 px,
+ * at 1440 px ~488 px — above the 420 px where its table stacks. Below ~1010 px the two wrap.
+ */
+.split-jobs > .table-panel,
+.split-jobs > .empty-state {
+  flex-basis: 460px;
+}
+.split-jobs > .split-side {
+  flex-basis: 440px;
+}
 table.quotes {
   width: 100%;
   border-collapse: collapse;
@@ -1030,8 +1042,16 @@ h1.empty-title {
 }
 .plan-row-action button {
   min-height: 44px;
-  padding: 0 12px;
+  padding: 0 10px;
+}
+/* The period and the amount never break ("Aralık 2026", "₺1.129.166,70"); the note and the button label may. */
+.plan-table tbody td:nth-child(-n + 2) {
   white-space: nowrap;
+}
+/* In the table a long label ("Tahsilatı geri al") may take two lines rather than push the table wide. */
+.plan-table .plan-row-action button {
+  max-width: 8.5rem;
+  line-height: 1.2;
 }
 .plan-note {
   overflow-wrap: anywhere;
@@ -1059,8 +1079,12 @@ h1.empty-title {
 .plan-sums b.plan-sum-overdue {
   color: var(--danger-ink);
 }
-/* A narrow panel (a phone, 360 px): a plan line becomes two lines and its button takes the full width. */
-@container plan (max-width: 479px) {
+/*
+ * A narrow panel (a phone, 360 px): a plan line becomes two lines and its button takes the full width. The desktop
+ * side panel keeps the table (artboard 9; VERIFY 0005, M-2). 420 px: the widest line ("Ağustos 2036",
+ * "₺1.129.166,70", "Tahsilatı geri al") needs ~411 px as a table.
+ */
+@container plan (max-width: 419px) {
   .plan-table thead {
     position: absolute;
     width: 1px;
