@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -198,15 +199,19 @@ public sealed class DemoSeeder(
         await scoped.SaveChangesAsync(ct).ConfigureAwait(false);
     }
 
-    /// <summary>Sets a seeded job's plan through the domain (the same rules as the editor) and logs it.</summary>
-    private static void SetPlan(AppDbContext context, Job job, SeedPlan plan, Guid owner, DateOnly today, DateTimeOffset now)
+    /// <summary>
+    /// Sets a seeded job's plan through the domain (the same rules as the editor) and logs it at <paramref name="at"/>:
+    /// a fresh seed sets it when the job opens, so a final job's plan never reads as written after it closed (review
+    /// 0004, L-1); a database seeded before 0004 gets it now. The event carries what Requirement 9 asks.
+    /// </summary>
+    private static void SetPlan(AppDbContext context, Job job, SeedPlan plan, Guid owner, DateOnly today, DateTimeOffset at)
     {
         var template = plan == SeedPlan.ThreeInstallments ? AllocationTemplate.EqualInstallments : AllocationTemplate.OneTime;
         int? installments = plan == SeedPlan.ThreeInstallments ? 3 : null;
         var first = Period.From(job.StartDate);
         var lines = Allocation.FromTemplate(template, job.ContractAmount, installments, first, job.StartDate);
         var change = lines.IsSuccess
-            ? job.SetRevenuePlan(template, installments, first, [.. lines.Value.Select(l => new PlanLineInput(l.Period, l.Amount))], [], today, now, owner)
+            ? job.SetRevenuePlan(template, installments, first, [.. lines.Value.Select(l => new PlanLineInput(l.Period, l.Amount))], [], today, at, owner)
             : Result<RevenuePlanChange>.Fail(lines.Error!);
         if (!change.IsSuccess)
         {
@@ -214,7 +219,15 @@ public sealed class DemoSeeder(
         }
 
         context.RevenueLines.AddRange(RevenueLine.For(job, change.Value.Lines));
-        context.EventLog.Add(EventLogEntry.Create(job.TenantId, "job", job.Id, "job.revenue-plan-set", owner, now, "{\"seed\":true}"));
+        var data = JsonSerializer.Serialize(new
+        {
+            seed = true,
+            template = template.ToString(),
+            installments,
+            lineCount = change.Value.Lines.Count,
+            pastPeriodCorrection = false,
+        });
+        context.EventLog.Add(EventLogEntry.Create(job.TenantId, "job", job.Id, "job.revenue-plan-set", owner, at, data));
     }
 
     /// <summary>The seeder acting inside one organization (tenant filter), as its Owner.</summary>
@@ -309,7 +322,7 @@ public sealed class DemoSeeder(
             if (seed.Plan != SeedPlan.None)
             {
                 // Before closing: a final job's plan never changes, in the seed too (L-3).
-                SetPlan(db, job.Value, seed.Plan, owner, today, now);
+                SetPlan(db, job.Value, seed.Plan, owner, openedOn, openedAt);
             }
 
             if (seed.ClosedDaysAgo is { } closed)

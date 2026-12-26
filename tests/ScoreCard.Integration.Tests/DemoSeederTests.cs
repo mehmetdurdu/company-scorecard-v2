@@ -69,6 +69,28 @@ public class DemoSeederTests(ApiFixture fixture) : IntegrationTest(fixture)
     }
 
     [Fact]
+    public async Task Seed_PlanEvents_BeforeClosing_WithTemplateAndLines()
+    {
+        // Review 0004, L-1: a fresh seed sets a plan when its job opens — never after a final job closed — and the
+        // event carries the template and line count (Requirement 9).
+        await using var db = ContextFor(DemoSeeder.Organizations[0].Id);
+        var completed = await db.Jobs.SingleAsync(j => j.Id == DemoSeeder.JobId(0, 2));
+        var events = await db.EventLog.Where(e => e.EventType == "job.revenue-plan-set").ToListAsync();
+
+        completed.RevenuePlanUpdatedAt.ShouldNotBeNull();
+        DateOnly.FromDateTime(completed.RevenuePlanUpdatedAt.Value.UtcDateTime).ShouldBeLessThan(completed.ClosedOn!.Value);
+        events.Count.ShouldBe(2);
+        var completedEvent = events.Single(e => e.EntityId == completed.Id);
+        completedEvent.OccurredAt.ShouldBe(completed.RevenuePlanUpdatedAt.Value);
+        using var data = System.Text.Json.JsonDocument.Parse(completedEvent.Data);
+        data.RootElement.GetProperty("template").GetString().ShouldBe("OneTime");
+        data.RootElement.GetProperty("lineCount").GetInt32().ShouldBe(1);
+        using var active = System.Text.Json.JsonDocument.Parse(events.Single(e => e.EntityId == DemoSeeder.JobId(0, 1)).Data);
+        active.RootElement.GetProperty("template").GetString().ShouldBe("EqualInstallments");
+        active.RootElement.GetProperty("lineCount").GetInt32().ShouldBe(3);
+    }
+
+    [Fact]
     public async Task Seed_OnPre0004Database_AddsActivePlans()
     {
         // Round 2 M-1: a database seeded before spec 0004 gets the AKTİF job's plan on the next seed; the
