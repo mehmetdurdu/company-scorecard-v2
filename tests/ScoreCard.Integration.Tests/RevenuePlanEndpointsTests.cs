@@ -314,6 +314,7 @@ public class RevenuePlanEndpointsTests(ApiFixture fixture) : JobTest(fixture)
         events.Select(e => e.EventType).ShouldBe(
             ["job.revenue-plan-set", "job.revenue-plan-changed", "job.revenue-plan-changed", "job.past-period-correction"]);
         events.ShouldAllBe(e => e.ActorUserId == financeId);
+        events.ShouldAllBe(e => e.OccurredAt == ApiFixture.Start); // "ne zaman" (VERIFY 0004, L-2): the clock never moved
         Flag(events[0].Data).ShouldBeFalse();
         Flag(events[1].Data).ShouldBeFalse();
         Flag(events[2].Data).ShouldBeTrue();
