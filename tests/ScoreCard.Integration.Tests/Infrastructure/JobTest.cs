@@ -69,7 +69,7 @@ public abstract class JobTest(ApiFixture fixture) : QuoteTest(fixture)
             new { version = version ?? Version(job), collectedOn, amount, note });
 
     /// <summary>"Tahsilatı geri al" on the job's current version (spec 0005).</summary>
-    protected static Task<HttpResponseMessage> UncollectAsync(Session session, JsonElement job, Guid lineId, uint? version = null) =>
+    protected static Task<HttpResponseMessage> UndoAsync(Session session, JsonElement job, Guid lineId, uint? version = null) =>
         SendAsync(session, HttpMethod.Post, $"/api/jobs/{Id(job)}/revenue-lines/{lineId}/undo-collection",
             new { version = version ?? Version(job) });
 

@@ -20,7 +20,7 @@ public class CollectionRbacTests(ApiFixture fixture) : JobTest(fixture)
 
         var collect = await CollectAsync(session, job, LineId(job, 1), "71666.66");
         var afterCollect = await GetJobAsync(owner, BoreasJob(1));
-        var undo = await UncollectAsync(session, afterCollect, LineId(job, 0));
+        var undo = await UndoAsync(session, afterCollect, LineId(job, 0));
 
         collect.StatusCode.ShouldBe(expected);
         undo.StatusCode.ShouldBe(expected);

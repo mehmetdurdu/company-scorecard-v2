@@ -16,7 +16,7 @@ public class CollectionConcurrencyTests(ApiFixture fixture) : JobTest(fixture)
         var moved = await JsonAsync(await CollectAsync(owner, job, LineId(job, 0), "95000"));
 
         var collect = await CollectAsync(finance, job, LineId(job, 1), "95000");
-        var undo = await UncollectAsync(finance, job, LineId(job, 0));
+        var undo = await UndoAsync(finance, job, LineId(job, 0));
 
         foreach (var response in new[] { collect, undo })
         {

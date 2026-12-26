@@ -177,7 +177,7 @@ public class CollectionEndpointsTests(ApiFixture fixture) : JobTest(fixture)
         var job = await PlannedJobAsync(owner);
         var split = await JsonAsync(await CollectAsync(owner, job, LineId(job, 2), "30000.50", note: "Kapora"));
 
-        var response = await UncollectAsync(await AsAsync("finans"), split, LineId(split, 2));
+        var response = await UndoAsync(await AsAsync("finans"), split, LineId(split, 2));
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         var undone = await JsonAsync(response);
@@ -196,7 +196,7 @@ public class CollectionEndpointsTests(ApiFixture fixture) : JobTest(fixture)
         var owner = await AsAsync("sahip");
         var job = await PlannedJobAsync(owner);
 
-        var response = await UncollectAsync(owner, job, LineId(job, 0));
+        var response = await UndoAsync(owner, job, LineId(job, 0));
 
         response.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
         Code(await JsonAsync(response)).ShouldBe("job/line-not-collected");
@@ -250,7 +250,7 @@ public class CollectionEndpointsTests(ApiFixture fixture) : JobTest(fixture)
         var job = await GetJobAsync(owner, BoreasJob(2)); // seed: ₺37.250,25 collected + ₺37.250,25 pending
 
         var collected = await JsonAsync(await CollectAsync(owner, job, LineId(job, 1), "37250.25"));
-        var undone = await UncollectAsync(owner, collected, LineId(collected, 0));
+        var undone = await UndoAsync(owner, collected, LineId(collected, 0));
 
         undone.StatusCode.ShouldBe(HttpStatusCode.OK);
         var after = await JsonAsync(undone);
@@ -269,7 +269,7 @@ public class CollectionEndpointsTests(ApiFixture fixture) : JobTest(fixture)
         var cancelled = await JsonAsync(await TransitionJobAsync(owner, collected, "Cancel"));
 
         var collect = await CollectAsync(owner, cancelled, LineId(job, 1), "95000");
-        var undo = await UncollectAsync(owner, cancelled, LineId(job, 0));
+        var undo = await UndoAsync(owner, cancelled, LineId(job, 0));
 
         foreach (var response in new[] { collect, undo })
         {
@@ -293,7 +293,7 @@ public class CollectionEndpointsTests(ApiFixture fixture) : JobTest(fixture)
         var financeId = await UserIdAsync("finans");
         var job = await PlannedJobAsync(await AsAsync("sahip"));
         var split = await JsonAsync(await CollectAsync(finance, job, LineId(job, 2), "30000.50", "2026-12-15", "Kapora"));
-        await UncollectAsync(finance, split, LineId(split, 2));
+        await UndoAsync(finance, split, LineId(split, 2));
 
         await using var db = ContextFor(Boreas);
         var events = await db.EventLog
@@ -335,7 +335,7 @@ public class CollectionEndpointsTests(ApiFixture fixture) : JobTest(fixture)
             (await db.EventLog.CountAsync(e => e.EntityId == Id(job) && e.EventType == "job.past-period-correction")).ShouldBe(0);
         }
 
-        await UncollectAsync(owner, collected, LineId(job, 0));
+        await UndoAsync(owner, collected, LineId(job, 0));
 
         await using var after = ContextFor(Boreas);
         var events = await after.EventLog.Where(e => e.EntityId == Id(job)).OrderBy(e => e.Id).ToListAsync();
@@ -360,9 +360,9 @@ public class CollectionEndpointsTests(ApiFixture fixture) : JobTest(fixture)
         var responses = new[]
         {
             await CollectAsync(owner, egeJob, pending, "1"),
-            await UncollectAsync(owner, egeJob, collected),
+            await UndoAsync(owner, egeJob, collected),
             await CollectAsync(owner, boreasJob, pending, "1"),
-            await UncollectAsync(owner, boreasJob, collected),
+            await UndoAsync(owner, boreasJob, collected),
         };
 
         foreach (var response in responses)
@@ -388,7 +388,7 @@ public class CollectionEndpointsTests(ApiFixture fixture) : JobTest(fixture)
         var completed = await GetJobAsync(owner, BoreasJob(2));
 
         var collect = await CollectAsync(owner, active, LineId(completed, 1), "1");
-        var undo = await UncollectAsync(owner, active, LineId(completed, 0));
+        var undo = await UndoAsync(owner, active, LineId(completed, 0));
         var unknown = await CollectAsync(owner, active, Guid.CreateVersion7(), "1");
 
         collect.StatusCode.ShouldBe(HttpStatusCode.NotFound);
