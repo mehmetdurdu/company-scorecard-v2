@@ -44,8 +44,9 @@
 ## Data rules
 - **Para:** C# `decimal` + `Money` value object; PostgreSQL `numeric(18,2)`; API'de JSON **string**
   (`"1840000.00"`). `float`/`double` para için yasaktır. Gösterim tr-TR, bin ayracı, varsayılan kuruşsuz.
-- **Yuvarlama:** `MidpointRounding.AwayFromZero`; N taksitte kuruş farkı son taksite. Satır toplamı =
-  sözleşme tutarı (BR-9, testle korunur).
+- **Yuvarlama:** `MidpointRounding.AwayFromZero` genel kuraldır. İstisna, N eşit taksit: her taksit kuruşa
+  aşağı kesilir, kalan fark son taksite eklenir (₺775.000 / 6 → 5 × ₺129.166,66 + ₺129.166,70; spec 0004,
+  G1). Satır toplamı = sözleşme tutarı (BR-9, testle korunur).
 - **Dönem:** `Period` value object, `YYYY-MM`.
 - **Zaman:** iş tarihleri `DateOnly` (`date`); olay anları `DateTimeOffset` UTC (`timestamptz`).
   "Bugün" ve GECİKTİ kurum saat dilimine göre (varsayılan `Europe/Istanbul`). Saat yalnız `TimeProvider`
