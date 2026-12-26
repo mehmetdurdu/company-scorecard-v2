@@ -1,6 +1,6 @@
 # Spec 0004 — Gelir planı: sözleşme tutarının aylara dağıtımı
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0004-plan.md`
 - Self-critique: done
@@ -159,50 +159,50 @@ plan ekler; sonlu işe plan yazan istisna yolu açılmaz.
 
 ## Acceptance criteria
 
-- [ ] AC-1 — Sahip ve Finans plansız AKTİF işte tek seferlik plan kurar: tek satır, seçilen dönemde, sözleşme tutarının
+- [x] AC-1 — Sahip ve Finans plansız AKTİF işte tek seferlik plan kurar: tek satır, seçilen dönemde, sözleşme tutarının
   tamamı, BEKLİYOR; "Gelir planı kurulmadı" notu ve listedeki "plan yok" etiketi kalkar.
-- [ ] AC-2 — N eşit taksit: ardışık N ay, ilk dönemden başlar; toplam sözleşme tutarına kuruşu kuruşuna eşittir ve kuruş
+- [x] AC-2 — N eşit taksit: ardışık N ay, ilk dönemden başlar; toplam sözleşme tutarına kuruşu kuruşuna eşittir ve kuruş
   farkı son taksitte toplanır (₺775.000 / 6 → 5 × ₺129.166,66 + ₺129.166,70; ₺285.000 / 3 → 3 × ₺95.000); N = 2 ve
   N = 120 kabul, 1 ve 121 red; sözleşme tutarı N kuruştan azsa "Taksit sayısı bu tutar için çok büyük" ile red
   (₺1 ve N = 100 kabul, N = 101 red); yıl geçişi doğru (Kasım → Aralık → Ocak).
-- [ ] AC-3 — Elle: satır ekleme, silme, tutar ve dönem değiştirme ile kurulan plan, toplam eşitse kaydedilir; aynı
+- [x] AC-3 — Elle: satır ekleme, silme, tutar ve dönem değiştirme ile kurulan plan, toplam eşitse kaydedilir; aynı
   döneme iki satır kabul edilir.
-- [ ] AC-4 — Toplam kuralı: toplamı sözleşme tutarından bir kuruş bile farklı olan kayıt (eksik ya da fazla) istemcide
+- [x] AC-4 — Toplam kuralı: toplamı sözleşme tutarından bir kuruş bile farklı olan kayıt (eksik ya da fazla) istemcide
   engellenir ve doğrudan istekte "Satırların toplamı sözleşme tutarından ₺X eksik/fazla" ile reddedilir; plan değişmez.
-- [ ] AC-5 — Satır sınırları: ₺0,01 ve 999.999.999.999 tutarlı satır, Ocak 2000 ve başlangıç ayı + 120 ay dönemli satır,
+- [x] AC-5 — Satır sınırları: ₺0,01 ve 999.999.999.999 tutarlı satır, Ocak 2000 ve başlangıç ayı + 120 ay dönemli satır,
   1 ve 120 satırlı plan kabul edilir; 0, negatif, ikiden fazla ondalıklı ya da sayı olmayan tutar, aralık dışı dönem,
   0 ya da 121 satır alan bazında tek gönderimde reddedilir.
-- [ ] AC-6 — Planı düzenleme: elle değişiklik ve şablonu yeniden uygulama (onaylı) sonrası kayıt planın tüm satırlarını
+- [x] AC-6 — Planı düzenleme: elle değişiklik ve şablonu yeniden uygulama (onaylı) sonrası kayıt planın tüm satırlarını
   yeni halle değiştirir; yarıda kalan kayıt eski planı bozmaz; kurulu plan sıfır satıra indirilemez.
-- [ ] AC-7 — Olay kaydı: plan kurulması ve her değişiklik aktör, zaman, eski ve yeni satırlarla yazılır; geçmiş dönem
+- [x] AC-7 — Olay kaydı: plan kurulması ve her değişiklik aktör, zaman, eski ve yeni satırlarla yazılır; geçmiş dönem
   düzeltmesi Requirement 6'daki tanıma göre işaretlenir (kurulu planda geçmiş döneme dokunan değişiklik işaretli;
   yalnız gelecek dönemlere dokunan değişiklik ve geçmiş dönemli ilk kurulum işaretsiz); kayıtlar değiştirilemez ve silinemez.
-- [ ] AC-8 — GECİKTİ: BEKLİYOR satır, döneminin son günü kurumun saat diliminde bugünden önceyse GECİKTİ etiketiyle
+- [x] AC-8 — GECİKTİ: BEKLİYOR satır, döneminin son günü kurumun saat diliminde bugünden önceyse GECİKTİ etiketiyle
   gösterilir; içinde bulunulan ayın satırı ve ayın son günü 23:30 İstanbul'da o ayın satırı GECİKTİ değildir; satırın
   durumu değişmez.
-- [ ] AC-9 — Sonlu iş: TAMAMLANDI ve İPTAL işin planı salt okunur, düzenleme düğmesi yok; plansız sonlu işte plan
+- [x] AC-9 — Sonlu iş: TAMAMLANDI ve İPTAL işin planı salt okunur, düzenleme düğmesi yok; plansız sonlu işte plan
   kurulamaz; sonlu işe plan yazma isteği ve editör açıkken sonuçlanan işe kayıt "İş sonuçlanmış, değiştirilemez" ile
   reddedilir, plan değişmez.
-- [ ] AC-10 — Eşzamanlılık: başka biri planı ya da işi değiştirdikten sonra eski hale dayanan kayıt "Bu iş siz bakarken
+- [x] AC-10 — Eşzamanlılık: başka biri planı ya da işi değiştirdikten sonra eski hale dayanan kayıt "Bu iş siz bakarken
   değişti" ile reddedilir; aynı anda iki ilk kurulum isteğinden yalnız biri plan kurar.
-- [ ] AC-11 — RBAC: Sahip ve Finans kurar ve düzenler; Satış planı okur, kurma ve düzenleme istekleri reddedilir, plan
+- [x] AC-11 — RBAC: Sahip ve Finans kurar ve düzenler; Satış planı okur, kurma ve düzenleme istekleri reddedilir, plan
   değişmez, düğmeler görünmez; Finans "Tamamlandı" / "İptal et" düğmelerini görmez; Görüntüleyici'nin plan istekleri
   reddedilir.
-- [ ] AC-12 — İzolasyon: başka kurumun işinin planını okuma, kurma ve düzenleme istekleri "bulunamadı" döner; kendi
+- [x] AC-12 — İzolasyon: başka kurumun işinin planını okuma, kurma ve düzenleme istekleri "bulunamadı" döner; kendi
   kurumunun işine başka kurumun işine ait satır ya da plan bilgisi karışmaz.
-- [ ] AC-13 — Karneye etki yok: plan kurulması ve düzenlenmesi karne ekranının ve hiçbir toplam göstergenin
+- [x] AC-13 — Karneye etki yok: plan kurulması ve düzenlenmesi karne ekranının ve hiçbir toplam göstergenin
   değerlerini değiştirmez.
-- [ ] AC-14 — Ekran durumları S-1…S-10 kullanıcı deneyimindeki gibi görünür (S-3 kaydederken düğmeler pasif, S-4 fark
+- [x] AC-14 — Ekran durumları S-1…S-10 kullanıcı deneyimindeki gibi görünür (S-3 kaydederken düğmeler pasif, S-4 fark
   mesajı ve pasif kaydet); tutarlar Requirement 7'deki gösterim kuralına uyar ve toplam satırı kuruş kaybı olmadan
   gösterilir; 360 px'te yatay kaydırma yoktur; dokunma hedefleri en az 44 px.
-- [ ] AC-15 — Demo seed Requirement 15'teki planları kurar; ikinci çalıştırma plan ve satır sayılarını değiştirmez.
+- [x] AC-15 — Demo seed Requirement 15'teki planları kurar; ikinci çalıştırma plan ve satır sayılarını değiştirmez.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
