@@ -922,12 +922,14 @@ h1.empty-title {
   border: 1px solid var(--line);
   border-radius: 10px;
   overflow: hidden;
+  container: plan-lines / inline-size;
 }
+/* The period keeps room for "Aralık 2026" (VERIFY 0004, L-1); "Satırı sil" takes only its text. */
 .plan-line {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 110px;
-  gap: 12px;
-  padding: 8px 16px;
+  grid-template-columns: minmax(8.5rem, 1.2fr) minmax(6.5rem, 1fr) auto;
+  gap: 8px;
+  padding: 8px 12px;
   align-items: start;
   border-top: 1px solid var(--bg);
 }
@@ -943,6 +945,17 @@ h1.empty-title {
 .plan-line input {
   width: 100%;
   min-height: 44px;
+  padding-left: 10px;
+  padding-right: 10px;
+}
+/* Too narrow for the three side by side (a narrow panel, a phone): a line's fields stack. */
+@container plan-lines (max-width: 359px) {
+  .plan-line {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .plan-line-head {
+    display: none;
+  }
 }
 .plan-line .num,
 .plan-line-head .num {
@@ -950,6 +963,8 @@ h1.empty-title {
 }
 .btn-remove {
   min-height: 44px;
+  padding: 0 10px;
+  white-space: nowrap;
   color: #991b1b;
 }
 .plan-line-add {
