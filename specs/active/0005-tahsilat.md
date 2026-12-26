@@ -3,7 +3,7 @@
 - Status: Draft
 - Mode: lite
 - Plan: `specs/plans/0005-plan.md`
-- Self-critique: pending
+- Self-critique: done
 
 ## Intent
 
@@ -26,6 +26,12 @@ kendiliğinden birleşmez; S6 tahsil edilmiş satırlar plan editöründe salt o
 (sözleşme − tahsil edilen) BEKLİYOR satırlara dağıtır, toplam kuralı aynen geçerlidir; S7 TAMAMLANDI işte tahsilat
 işlenir ve geri alınır (plan salt okunur kalır), İPTAL işte tahsilat ve geri alma kapalıdır.
 
+Öz eleştiri kararları (2026-12-26, MehmetDurdu25): G1 bölünen satırlarda tahsil edilen kısım üstte, kalan altında;
+plan 120 satırdayken kısmi tahsilat reddedilir, tam tahsilat açık; G2 not en çok 500 karakter; G3 geciken satırın
+tahsilatı düzeltme sayılmaz, geçmiş dönemli satırda geri alma "geçmiş dönem düzeltmesi"dir; G4 seed her kurumda AKTİF
+işin en eski satırını tam, TAMAMLANDI işin satırının yarısını tahsil eder; G5 tasarım mevcut mockup'a eklenen artboard
+9–10'dur; G6 tek spec kalır.
+
 ## Requirements
 
 1. **Tahsil et.** AKTİF ya da TAMAMLANDI işin panelinde, planın her BEKLİYOR satırında Sahip ve Finans "Tahsil et"
@@ -36,13 +42,14 @@ işlenir ve geri alınır (plan salt okunur kalır), İPTAL işte tahsilat ve ge
    TAHSİL_EDİLDİ bir satır ve kalan tutarla aynı dönemde BEKLİYOR bir satır olur. Bölme planın toplamını değiştirmez;
    kuruş kaybolmaz (₺95.000 satırda ₺30.000,50 tahsilat → ₺30.000,50 TAHSİL_EDİLDİ + ₺64.999,50 BEKLİYOR). Ayrıca
    "kısmi" durumu yoktur. Kalan satır yeniden kısmi ya da tam tahsil edilebilir.
-   [NEEDS CLARIFICATION: Bölünen satırların gösterim sırası ve plan 120 satırdayken bölme ne olur?]
+   Bölünen satırlardan tahsil edilen kısım üstte, kalan hemen altında gösterilir. Plan 120 satırdayken kısmi tahsilat
+   "Plan en çok 120 satır olabilir; önce planı düzenleyin" ile reddedilir, hiçbir şey değişmez; tam tahsilat yapılabilir.
 3. **Tahsilat kuralları.** Tahsil edilen tutar ₺0,01 ile satır tutarı arasında (sınırlar dahil), en çok iki ondalık
    hanedir; girişte bin ayracı kabul edilir. Satır tutarını aşan, sıfır ya da negatif tutar reddedilir: tek ödemeyle
    birden çok satır kapatılamaz. Tahsilat tarihi 01.01.2000 ile kurumun saat diliminde bugün arasındadır (sınırlar
    dahil); gelecek tarih "Tahsilat tarihi bugünden sonra olamaz" ile reddedilir; işin başlangıcından ya da satırın
    döneminden önceki tarih kabul edilir.
-   [NEEDS CLARIFICATION: Notun en çok uzunluğu ne olsun?]
+   Not isteğe bağlıdır ve en çok 500 karakterdir; daha uzun not reddedilir.
 4. **Geri alma.** TAHSİL_EDİLDİ satırda Sahip ve Finans "Tahsilatı geri al" düğmesini görür; onay ("Tahsilat geri
    alınsın mı?") sonrası satır BEKLİYOR'a döner, tahsilat tarihi ve notu kalkar, tutarı ve dönemi değişmez. Kısmi
    tahsilattan doğmuş satır geri alınınca kalan BEKLİYOR satırla kendiliğinden birleşmez; birleştirmek plan
@@ -70,7 +77,9 @@ işlenir ve geri alınır (plan salt okunur kalır), İPTAL işte tahsilat ve ge
    zaman GECİKTİ değildir. Tutar gösterimi 0004 Requirement 7'deki gibidir. Ekran her açılışta güncel veriyi gösterir.
 9. **Olay kaydı.** Her tahsilat (satır, dönem, tutar, tarih, not, bölündüyse kalan satır) ve her geri alma kimin
    yaptığı ve ne zaman yapıldığıyla kalıcı olarak kaydedilir. Kayıtlar değiştirilmez ve silinmez (BR-8).
-   [NEEDS CLARIFICATION: Geçmiş döneme düşen satırda tahsilat ya da geri alma "geçmiş dönem düzeltmesi" (BR-12) sayılır mı?]
+   Geciken (geçmiş dönemli) satırı tahsil etmek normal akıştır, düzeltme sayılmaz. Dönemi geçmiş döneme (kurumun saat
+   diliminde içinde bulunulan aydan önceki ay) düşen satırda geri alma, kapanmış bir ayın gerçekleşmesini düşürdüğü için
+   "geçmiş dönem düzeltmesi" olarak ayrıca, etkilenen dönemle işaretlenir (BR-12).
    Kaydın ekranda gösterimi bu dilimde yoktur.
 10. **Eşzamanlılık.** Kullanıcı formdayken satır, plan ya da iş başka biri tarafından değiştirildiyse (aynı satırın
     tahsil edilmesi, planın düzenlenmesi, işin iptali) kayıt reddedilir ("Bu iş siz bakarken değişti"), hiçbir şey
@@ -83,8 +92,11 @@ işlenir ve geri alınır (plan salt okunur kalır), İPTAL işte tahsilat ve ge
 13. **Doğrulama.** Geçersiz girdiler (tutar, tarih, not) alan bazında, tek gönderimde, alanın altında mesajla
     reddedilir; hiçbir şey değişmez.
 14. **Demo verisi.**
-    [NEEDS CLARIFICATION: Demo seed hangi satırları tahsil edilmiş gösterir?]
-    Tekrar çalıştırmak tahsilatları ve satırları çoğaltmaz.
+    Demo seed her kurumda: tekliften açılmış AKTİF işin (3 eşit taksitli plan) en eski satırını tam tahsil eder;
+    TAMAMLANDI işin (tek seferlik plan) tek satırının yarısını tahsil eder, satır bölünür (kuruşlu yarıda fazla kuruş
+    kalan satırda kalır). Tahsilat tarihi satırın döneminin son günü ile seed günü arasında bir gündür ve gelecekte
+    değildir. Daha önce (0004 ile) seed edilmiş bir veritabanında da aynı tahsilatlar eklenir; satırı zaten tahsilatlı
+    işe dokunulmaz. Tekrar çalıştırmak tahsilatları ve satırları çoğaltmaz.
 
 ## User experience
 
@@ -98,20 +110,22 @@ işlenir ve geri alınır (plan salt okunur kalır), İPTAL işte tahsilat ve ge
   - Satış, ya da İPTAL iş: tahsilat durumları salt okunur.
 - **States:**
   - S-1 Tahsilatlı plan paneli: satırlarda BEKLİYOR / GECİKTİ / TAHSİL EDİLDİ ve tahsilat tarihi; "Tahsil edilen ·
-    Geciken · Kalan" toplamları; satır düğmeleri
-  - S-2 Tahsilat formu: tarih, tutar, not; kaydederken düğmeler pasif
-  - S-3 Kısmi tahsilat sonucu: bölünmüş iki satır
-  - S-4 Alan hataları: gelecek tarih, satır tutarını aşan / sıfır / sayı olmayan tutar, uzun not
-  - S-5 Geri alma onayı
-  - S-6 Editörde tahsil edilmiş satırlar kilitli; şablon kalan tutarı dağıtır; kalan tutar gösterilir
-  - S-7 Çakışma: "Bu iş siz bakarken değişti" + "Güncel hali göster"
-  - S-8 Salt okunur tahsilat (Satış; İPTAL iş)
-  - S-9 Yetki reddi: "Bu işlem için yetkiniz yok. Tahsilat işlenmedi."
-  - S-10 Form açıkken iş iptal edilmiş: "İş iptal edilmiş, tahsilat işlenemez"
+    Geciken · Kalan" toplamları; satır düğmeleri — artboard "9 · Tahsilat (0005)"
+  - S-2 Tahsilat formu: tarih, tutar, not; kaydederken düğmeler pasif — artboard "9"
+  - S-3 Kısmi tahsilat sonucu: bölünmüş iki satır — artboard "9"
+  - S-4 Alan hataları: gelecek tarih, satır tutarını aşan / sıfır / sayı olmayan tutar, uzun not — artboard "10"
+  - S-5 Geri alma onayı — artboard "10"
+  - S-6 Editörde tahsil edilmiş satırlar kilitli; şablon kalan tutarı dağıtır; kalan tutar gösterilir — artboard "10"
+  - S-7 Çakışma: "Bu iş siz bakarken değişti" + "Güncel hali göster" — artboard "10"
+  - S-8 Salt okunur tahsilat (Satış; İPTAL iş) — artboard "10"
+  - S-9 Yetki reddi: "Bu işlem için yetkiniz yok. Tahsilat işlenmedi." — artboard "10"
+  - S-10 Form açıkken iş iptal edilmiş: "İş iptal edilmiş, tahsilat işlenemez" — artboard "10"
   - Liste ve panelin yükleniyor, yüklenemedi, boş ve erişim yok durumları 0003'teki gibidir; plan durumları 0004'teki
     gibidir.
-- **Design reference:** [NEEDS CLARIFICATION: Tasarım referansı ne olsun — mevcut mockup'a yeni artboard'lar mı?]
-  Kaynak: brief Ekran 3 ve Akış B (`docs/brief/sirket-karnesi-domain-brief-v2.pdf`, s. 3–4).
+- **Design reference:** Claude artifact mockup — https://claude.ai/artifact/AfmjA9UW1yHJPABNdvkbG7 , sabit sürüm
+  `1798306896-fa4a` (2026-12-26, "spec 0005 mockup v1"), artboard 9–10. Mockup'ın sonraki sürümleri bu spec'i
+  değiştirmez; tasarım değişikliği spec değişikliğidir (R-08). Kaynak: brief Ekran 3 ve Akış B
+  (`docs/brief/sirket-karnesi-domain-brief-v2.pdf`, s. 3–4).
 - **Accessibility:** Form klavyeyle kullanılabilir (tarih → tutar → not → kaydet), alanların görünür etiketi var;
   satır düğmelerinin erişilebilir adı satırı söyler ("Ekim 2026 satırını tahsil et"); hatalar alanla ilişkilendirilir;
   durum etiketleri metin taşır; toplamlar güncellenince ekran okuyucuya duyurulur; odak görünürdür, form ve onay
@@ -124,6 +138,9 @@ işlenir ve geri alınır (plan salt okunur kalır), İPTAL işte tahsilat ve ge
 - Sensitive area: Para
 - Sensitive area: Tenant izolasyonu ve RBAC
 - Performans: bir planda en çok 120 satır; panel sayfalamasız açılır.
+- Split: proposed 0005 tahsil et ve geri al + 0006 kısmi tahsilat ve plan editörü etkileşimi (13 AC, SIZE eşiğinin
+  üstü); kept as one — MehmetDurdu25, 2026-12-26, tek yetenek (tahsilat), hassas alan zinciri bir kez koşsun (0003,
+  0004 emsali).
 - Domain etkisi: `docs/domain.md` Gerçekleşme terimi (satırın döneminde sayılır, S2) ve BR-10 bu kararlarla netleşir;
   `docs/security.md` Finans hücresi zaten "tahsilat işler" der.
 - **Out of scope:** karne ekranı, hedefler ve gerçekleşmenin hesaplanıp gösterilmesi; geciken tahsilatlar listesi ve
@@ -137,11 +154,12 @@ işlenir ve geri alınır (plan salt okunur kalır), İPTAL işte tahsilat ve ge
   olur, tarih ve not saklanır ve panelde görünür; varsayılan tarih kurumun saat diliminde bugündür.
 - [ ] AC-2 — Kısmi tahsilat satırı böler: ₺95.000 satırda ₺30.000,50 → ₺30.000,50 TAHSİL_EDİLDİ + ₺64.999,50 BEKLİYOR,
   ikisi de aynı dönemde; planın toplamı değişmez; kalan satır yeniden kısmi ve tam tahsil edilebilir; ₺0,01 ve
-  satır tutarı − ₺0,01 kısmi tutarı kabul edilir.
+  satır tutarı − ₺0,01 kısmi tutarı kabul edilir; tahsil edilen kısım üstte, kalan altında gösterilir; plan 120
+  satırdayken kısmi tahsilat reddedilir, tam tahsilat kabul edilir.
 - [ ] AC-3 — Tahsilat sınırları: satır tutarını aşan, sıfır, negatif, ikiden fazla ondalıklı ya da sayı olmayan tutar;
   bugünden sonraki tarih (kurumun saat diliminde yarın; 23:30 İstanbul'da bugün kabul) ve 01.01.2000'den önceki tarih
-  alan bazında tek gönderimde reddedilir, hiçbir şey değişmez; 01.01.2000 ve bugün kabul edilir; işin başlangıcından
-  önceki tarih kabul edilir.
+  ve 500 karakterden uzun not alan bazında tek gönderimde reddedilir, hiçbir şey değişmez; 500 karakterlik not,
+  01.01.2000 ve bugün kabul edilir; işin başlangıcından önceki tarih kabul edilir.
 - [ ] AC-4 — Geri alma: TAHSİL_EDİLDİ satır onayla BEKLİYOR'a döner, tarih ve not kalkar, tutar ve dönem aynı kalır;
   kısmi tahsilattan doğmuş satır geri alınınca kalan satırla birleşmez; BEKLİYOR satırı geri alma isteği reddedilir.
 - [ ] AC-5 — Plan editörü: tahsil edilmiş satırlar salt okunur; şablonlar yalnız kalan tutarı BEKLİYOR satırlara dağıtır
@@ -153,7 +171,8 @@ işlenir ve geri alınır (plan salt okunur kalır), İPTAL işte tahsilat ve ge
 - [ ] AC-7 — Sonlu iş: TAMAMLANDI işte tahsilat ve geri alma çalışır, plan editörü açılmaz; İPTAL işte düğmeler görünmez,
   doğrudan istekler ve form açıkken iptal edilen işe kayıt "İş iptal edilmiş, tahsilat işlenemez" ile reddedilir.
 - [ ] AC-8 — Olay kaydı: her tahsilat ve geri alma aktör, zaman, satır, dönem, tutar, tarih, not (ve bölmede kalan
-  satır) ile yazılır; kayıtlar değiştirilemez ve silinemez.
+  satır) ile yazılır; geçmiş dönemli satırda geri alma "geçmiş dönem düzeltmesi" olarak
+  işaretlenir, geciken satırın tahsilatı işaretlenmez; kayıtlar değiştirilemez ve silinemez.
 - [ ] AC-9 — Eşzamanlılık: başka biri satırı, planı ya da işi değiştirdikten sonra eski hale dayanan tahsilat ya da geri
   alma "Bu iş siz bakarken değişti" ile reddedilir; aynı satıra aynı anda iki tahsilattan yalnız biri işlenir ve
   toplam korunur.
