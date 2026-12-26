@@ -281,7 +281,7 @@ public sealed class Job : ITenantOwned
 
     public static Error NotWon() => Error.BusinessRule("job/quote-not-won", "Bu teklif kazanılmış değil.");
 
-    private static Error Closed() => Error.BusinessRule("job/closed", "İş sonuçlanmış, değiştirilemez.");
+    public static Error Closed() => Error.BusinessRule("job/closed", "İş sonuçlanmış, değiştirilemez.");
 
     private static Result<string> CheckTitle(string? title)
     {

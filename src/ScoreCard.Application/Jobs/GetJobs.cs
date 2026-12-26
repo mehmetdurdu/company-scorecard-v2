@@ -26,7 +26,8 @@ public sealed record JobListItemDto(
     string CustomerTitle,
     decimal ContractAmount,
     JobStatus Status,
-    DateOnly StartDate);
+    DateOnly StartDate,
+    bool HasRevenuePlan);
 
 /// <summary>The header line: all time, whatever the filter (G4).</summary>
 public sealed record JobSummaryDto(decimal ActiveTotal, int Active, int Completed, int Cancelled);
@@ -99,7 +100,8 @@ public sealed class GetJobsHandler(IAppDbContext db, ICurrentUser currentUser, I
                 r.CustomerTitle,
                 r.Job.ContractAmount.Amount,
                 r.Job.Status,
-                r.Job.StartDate))
+                r.Job.StartDate,
+                r.Job.HasRevenuePlan))
             .ToList();
 
         return new JobListDto(summary, items, JobAccess.CanWrite(currentUser), now.Today);

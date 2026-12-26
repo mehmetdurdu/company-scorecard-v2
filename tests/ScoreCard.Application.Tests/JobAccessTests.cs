@@ -32,6 +32,24 @@ public class JobAccessTests
         JobAccess.CanWrite(new User(role)).ShouldBe(expected);
     }
 
+    [Theory]
+    [InlineData(Role.Owner, true)]
+    [InlineData(Role.Finance, true)]
+    [InlineData(Role.Sales, false)]
+    [InlineData(Role.Viewer, false)]
+    public void PlanWriters_OwnerAndFinance(Role role, bool expected)
+    {
+        JobAccess.CanWritePlan(new User(role)).ShouldBe(expected);
+        JobAccess.PlanWriters.Contains(role).ShouldBe(expected);
+    }
+
+    [Fact]
+    public void PlanRequests_DeclarePlanWriters()
+    {
+        PreviewRevenuePlan.AllowedRoles.ShouldBe(JobAccess.PlanWriters);
+        SaveRevenuePlan.AllowedRoles.ShouldBe(JobAccess.PlanWriters);
+    }
+
     [Fact]
     public void Matrix_ReadersAndWriters()
     {

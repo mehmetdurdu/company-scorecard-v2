@@ -19,6 +19,15 @@ public static class JobAccess
     /// <summary>Only the Owner opens, completes and cancels jobs (K2).</summary>
     public static IReadOnlyCollection<Role> Writers { get; } = [Role.Owner];
 
+    /// <summary>The Owner and Finance set and edit revenue plans (spec 0004, S2); Sales reads them.</summary>
+    public static IReadOnlyCollection<Role> PlanWriters { get; } = [Role.Owner, Role.Finance];
+
+    public static bool CanWritePlan(ICurrentUser user)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        return PlanWriters.Contains(user.Role);
+    }
+
     public static bool CanWrite(ICurrentUser user)
     {
         ArgumentNullException.ThrowIfNull(user);
