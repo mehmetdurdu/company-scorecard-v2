@@ -69,3 +69,9 @@ fix-2 lands here with `Deferred by: auto`). Nothing lands here without that deci
 - **B-28** — Tahsilat komutları: `CollectionLines.FindAsync` işi yükler ama döndürmez, handler işi ikinci kez sorgular (fazladan bir veritabanı gidiş-dönüşü); `Job.RecordCollection` dönüşü (`Error?`) yok sayılır — bugün ulaşılamaz (İPTAL önce reddedilir) — Source: spec 0005, review round 1, I-1 (`src/ScoreCard.Application/Jobs/CollectRevenueLine.cs:62`, `UncollectRevenueLine.cs:54`) — Severity: Info
 
 - **B-29** — Panel kod yorumu geri alma düğmesini eski metniyle ("Geri al") anıyor; düğme artık "Tahsilatı geri al" — Source: spec 0005, review round 2, I-1 (`web/src/jobs/JobPanel.tsx:93`) — Severity: Info
+
+- **B-30** — `CollectionConcurrencyTests::ParallelCollections_OneWins_TotalKept` yarışı olasılıksal sınar: `CollectRevenueLine` içindeki `DbUpdateConcurrencyException` yakalaması kaldırılınca sınıf koşusunda yeşil kalabiliyor (tek başına 3/3 kırmızı); istekler bir bariyerle aynı anda okutulursa yarış deterministik olur — Source: spec 0005, VERIFY round 1, L-1 (`tests/ScoreCard.Integration.Tests/CollectionConcurrencyTests.cs:35-50`) — Severity: Low
+
+- **B-31** — Aynı `Position`'da iki satır olursa (kalan satır tahsil edilen satırla aynı konumu alırsa) sıra fiziksel sıraya kalır ve bunu yakalayan test yok; testler konumların benzersizliğini de assert edebilir — Source: spec 0005, VERIFY round 1, L-2 (`src/ScoreCard.Application/Jobs/CollectRevenueLine.cs:64,72`, `GetJob.cs:116`) — Severity: Low
+
+- **B-32** — Seed'de "kuruşlu yarıda fazla kuruş kalan satırda kalır" (Req. 14) kuralı demo tutarları çift kuruş olduğu için hiç tetiklenmiyor ve sınanmıyor — Source: spec 0005, VERIFY round 1, L-3 (`src/ScoreCard.Infrastructure/Seed/DemoSeeder.cs`) — Severity: Low
