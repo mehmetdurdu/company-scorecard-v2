@@ -1,6 +1,6 @@
 # Spec 0005 — Tahsilat: plan satırının tahsil edildi işaretlenmesi ve kısmi tahsilat
 
-- Status: Approved
+- Status: In progress
 - Mode: lite
 - Plan: `specs/plans/0005-plan.md`
 - Self-critique: done
