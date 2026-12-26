@@ -67,3 +67,5 @@ fix-2 lands here with `Deferred by: auto`). Nothing lands here without that deci
   — Recommendation: eşiği rem ver (ör. `max-width: 23.7rem`) ya da sütunları px'e çevir; panel/editör genişliğini tasarım kararı olarak ele al — Deferred by: MehmetDurdu25, 2026-12-26, varsayılan yazı boyutunda AC-14 sağlanıyor; 4. düzeltme turu R-06 ister
 
 - **B-28** — Tahsilat komutları: `CollectionLines.FindAsync` işi yükler ama döndürmez, handler işi ikinci kez sorgular (fazladan bir veritabanı gidiş-dönüşü); `Job.RecordCollection` dönüşü (`Error?`) yok sayılır — bugün ulaşılamaz (İPTAL önce reddedilir) — Source: spec 0005, review round 1, I-1 (`src/ScoreCard.Application/Jobs/CollectRevenueLine.cs:62`, `UncollectRevenueLine.cs:54`) — Severity: Info
+
+- **B-29** — Panel kod yorumu geri alma düğmesini eski metniyle ("Geri al") anıyor; düğme artık "Tahsilatı geri al" — Source: spec 0005, review round 2, I-1 (`web/src/jobs/JobPanel.tsx:93`) — Severity: Info
