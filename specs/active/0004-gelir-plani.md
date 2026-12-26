@@ -32,6 +32,9 @@ N kuruştan azsa red; G2 şablon satırları elle değiştirilen plan "elle" ola
 dönem düzeltmesi sayılmaz, kurulu planda geçmiş döneme dokunan değişiklik sayılır; G4 kuruşu olan tutar kuruşla
 gösterilir; G5 tek spec kalır.
 
+Değişiklik (R-08, 2026-12-26, MehmetDurdu25): plan check round 1 M-1 — Req. 15'te seed yeni iş eklemez; teklifsiz
+AKTİF iş plansız kalır, tek seferlik plan TAMAMLANDI işte gösterilir.
+
 ## Requirements
 
 1. **Plan kurma.** AKTİF ve planı olmayan işin panelinde Sahip ve Finans "Gelir planı kur" düğmesini görür. Plan
@@ -94,10 +97,10 @@ gösterilir; G5 tek spec kalır.
     döner; varlığı anlaşılmaz.
 14. **Doğrulama.** Geçersiz girdiler (taksit sayısı, dönem, satır tutarı, satır sayısı) alan ya da satır bazında,
     tek gönderimde, alanın altında mesajla reddedilir; toplam farkı Requirement 3'teki mesajla gösterilir.
-15. **Demo verisi.** Demo seed her kurumda: tekliften açılmış AKTİF işe 3 eşit taksitli plan, teklifsiz AKTİF işe
-    tek seferlik plan, TAMAMLANDI işe tek seferlik plan kurar; Boreas'ın İPTAL işi plansız kalır ve en az bir AKTİF
-    iş plansızdır (gerekirse plansız AKTİF iş eklenir). Planlardan en az biri geçmiş döneme düşen satır (GECİKTİ
-    etiketi) içerir. Tekrar çalıştırmak plan ve satırları çoğaltmaz.
+15. **Demo verisi.** Demo seed her kurumda: tekliften açılmış AKTİF işe 3 eşit taksitli plan ve TAMAMLANDI işe tek
+    seferlik plan kurar; teklifsiz AKTİF iş ve Boreas'ın İPTAL işi plansız kalır. Yeni iş eklenmez (0003'ün iş
+    numaraları ve listeleri değişmez). Planlardan en az biri geçmiş döneme düşen satır (GECİKTİ etiketi) içerir. Daha
+    önce seed edilmiş bir veritabanına da planlar eklenir. Tekrar çalıştırmak plan ve satırları çoğaltmaz.
 
 ## User experience
 
