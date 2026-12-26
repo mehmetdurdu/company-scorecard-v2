@@ -80,7 +80,7 @@ describe('CollectDialog', () => {
 
     await user.click(saveButton(form));
 
-    const undo = await screen.findByRole('button', { name: 'Aralık 2026 tahsilatını geri al' });
+    const undo = await screen.findByRole('button', { name: 'Aralık 2026: Tahsilatı geri al' });
     expect(sent.url).toBe('/api/jobs/j-4/revenue-lines/l-2/collect');
     expect(sent.body).toEqual({ version: 11, collectedOn: '2026-12-20', amount: '95000.00', note: null });
     const rows = within(screen.getByRole('region', { name: 'Gelir planı' })).getAllByRole('row');
@@ -181,9 +181,7 @@ describe('CollectDialog', () => {
     expect(saveButton(form)).toBeDisabled();
     await user.click(form.getByRole('button', { name: 'Güncel hali göster' }));
 
-    expect(
-      await screen.findByRole('button', { name: 'Aralık 2026 tahsilatını geri al' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Aralık 2026: Tahsilatı geri al' })).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 

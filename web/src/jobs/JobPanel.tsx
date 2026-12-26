@@ -410,10 +410,10 @@ function PlanSection({
                       type="button"
                       className="btn-outline"
                       data-line={line.id}
-                      aria-label={`${formatPeriod(line.period)} tahsilatını geri al`}
+                      aria-label={`${formatPeriod(line.period)}: Tahsilatı geri al`}
                       onClick={() => onUndo(line)}
                     >
-                      Geri al
+                      Tahsilatı geri al
                     </button>
                   ) : (
                     <button

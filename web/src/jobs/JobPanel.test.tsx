@@ -384,8 +384,8 @@ describe('JobPanel — tahsilat (spec 0005)', () => {
       'Tahsil edilen ₺145.000Geciken ₺45.000Kalan ₺140.000',
     );
     expect(
-      within(rows[1] as HTMLElement).getByRole('button', { name: 'Ekim 2026 tahsilatını geri al' }),
-    ).toBeInTheDocument();
+      within(rows[1] as HTMLElement).getByRole('button', { name: 'Ekim 2026: Tahsilatı geri al' }),
+    ).toHaveTextContent(/^Tahsilatı geri al$/); // review round 1, L-1: the spec's text, inside the accessible name
     expect(
       within(rows[3] as HTMLElement).getByRole('button', { name: 'Kasım 2026 satırını tahsil et' }),
     ).toBeInTheDocument();
@@ -422,7 +422,7 @@ describe('JobPanel — tahsilat (spec 0005)', () => {
     const user = userEvent.setup();
     const plan = await planRegion();
 
-    await user.click(within(plan).getByRole('button', { name: 'Ekim 2026 tahsilatını geri al' }));
+    await user.click(within(plan).getByRole('button', { name: 'Ekim 2026: Tahsilatı geri al' }));
     const dialog = screen.getByRole('alertdialog', { name: 'Tahsilat geri alınsın mı?' });
     await waitFor(() =>
       expect(dialog).toHaveAccessibleDescription(
@@ -453,7 +453,7 @@ describe('JobPanel — tahsilat (spec 0005)', () => {
     renderApp('/isler');
     const user = userEvent.setup();
     const plan = await planRegion();
-    const trigger = within(plan).getByRole('button', { name: 'Aralık 2026 tahsilatını geri al' });
+    const trigger = within(plan).getByRole('button', { name: 'Aralık 2026: Tahsilatı geri al' });
 
     await user.click(trigger);
     const dialog = screen.getByRole('alertdialog', { name: 'Tahsilat geri alınsın mı?' });
@@ -480,7 +480,7 @@ describe('JobPanel — tahsilat (spec 0005)', () => {
     const user = userEvent.setup();
     const plan = await planRegion();
 
-    await user.click(within(plan).getByRole('button', { name: 'Ekim 2026 tahsilatını geri al' }));
+    await user.click(within(plan).getByRole('button', { name: 'Ekim 2026: Tahsilatı geri al' }));
     const dialog = screen.getByRole('alertdialog', { name: 'Tahsilat geri alınsın mı?' });
     await user.click(within(dialog).getByRole('button', { name: 'Geri al' }));
 
