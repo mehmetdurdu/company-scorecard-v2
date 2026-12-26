@@ -191,4 +191,28 @@ public class AllocationTests
 
         result.Value.ShouldBe([new PlanLine(October, 100_000m), new PlanLine(October, 100_000m), new PlanLine(October.AddMonths(1), 85_000m)]);
     }
+
+    // Spec 0005, Requirement 6, plan R3: templates plan the amount left once lines are collected, under ₺1 too.
+    [Fact]
+    public void Template_OnRemaining_EqualInstallments_CutsToTheKurus()
+    {
+        var lines = Allocation.EqualInstallments(190_000m, 3, new Period(2026, 11), Start).Value;
+
+        lines.Select(l => l.Amount).ShouldBe([63_333.33m, 63_333.33m, 63_333.34m]);
+        lines.Sum(l => l.Amount).ShouldBe(190_000m);
+    }
+
+    [Fact]
+    public void Template_OnRemaining_UnderOneLira()
+    {
+        Allocation.OneTime(0.50m, October, Start).Value.Single().Amount.ShouldBe(0.50m);
+        Allocation.EqualInstallments(0.50m, 50, October, Start).Value.ShouldAllBe(l => l.Amount == 0.01m);
+        Allocation.EqualInstallments(0.50m, 51, October, Start).Error!.FieldErrors!["installments"][0]
+            .ShouldBe("Taksit sayısı bu tutar için çok büyük.");
+    }
+
+    [Fact]
+    public void Template_OnRemaining_MoneyOverloadsUnchanged() =>
+        Allocation.FromTemplate(AllocationTemplate.OneTime, M(285_000m), null, October, Start).Value
+            .ShouldBe(Allocation.FromTemplate(AllocationTemplate.OneTime, 285_000m, null, October, Start).Value);
 }

@@ -201,14 +201,18 @@ public sealed class Job : ITenantOwned
     }
 
     /// <summary>
-    /// Sets or replaces the revenue plan (spec 0004, Requirements 1–6, 8). A final job's plan never changes; the
-    /// lines must pass every line rule and sum to the contract amount; a plan whose lines differ from what its
-    /// template makes is kept as manual (G2). Returns the accepted lines in plan order and whether the save is a
-    /// past-period correction (G3). The caller replaces the stored lines with <see cref="RevenuePlanChange.Lines"/>.
+    /// Sets or replaces the revenue plan (spec 0004, Requirements 1–6, 8; spec 0005, Requirement 6). A final job's plan
+    /// never changes; the lines must pass every line rule and sum to the contract amount; a plan whose pending lines
+    /// differ from what its template makes for the amount left to plan is kept as manual (G2). Collected lines
+    /// (<paramref name="collectedLines"/>) are locked: each must come back exactly once, by its id, with the same period
+    /// and amount; no other line may carry an id (plan check round 1, M-4). Returns the accepted lines in plan order —
+    /// period, a collected line before a pending one, then entry order (L-3) — and whether the save is a past-period
+    /// correction (G3). The caller keeps the collected lines and replaces the pending ones.
     /// </summary>
     public Result<RevenuePlanChange> SetRevenuePlan(
         AllocationTemplate? template, int? installments, Period? firstPeriod, IReadOnlyList<PlanLineInput>? lines,
-        IReadOnlyList<PlanLine> currentLines, DateOnly today, DateTimeOffset now, Guid actorUserId)
+        IReadOnlyList<PlanLine> currentLines, DateOnly today, DateTimeOffset now, Guid actorUserId,
+        IReadOnlyList<CollectedLine>? collectedLines = null)
     {
         ArgumentNullException.ThrowIfNull(currentLines);
         if (Status.IsFinal())
@@ -221,18 +225,34 @@ public sealed class Job : ITenantOwned
             return Error.Validation("template", "Dağıtım şablonu seçin.");
         }
 
+        var collected = collectedLines ?? [];
+        if (CheckCollectedLines(lines, collected) is { } locked)
+        {
+            return locked;
+        }
+
         var checkedLines = Allocation.CheckLines(lines, ContractAmount, StartDate);
         if (!checkedLines.IsSuccess)
         {
             return checkedLines.Error!;
         }
 
-        var accepted = checkedLines.Value;
+        var ordered = lines!
+            .Select((l, i) => (Line: new PlanLine(l.Period!.Value, l.Amount!.Value), l.Id, Index: i))
+            .OrderBy(x => x.Line.Period)
+            .ThenBy(x => x.Id is null ? 1 : 0)
+            .ThenBy(x => x.Index)
+            .ToList();
+        var accepted = ordered.Select(x => x.Line).ToList();
+        var pending = ordered.Where(x => x.Id is null).Select(x => x.Line).ToList();
+        var left = ContractAmount.Amount - collected.Sum(c => c.Amount);
         var effective = chosen;
         if (chosen != AllocationTemplate.Manual)
         {
-            var made = Allocation.FromTemplate(chosen, ContractAmount, installments, firstPeriod, StartDate);
-            if (!made.IsSuccess || !made.Value.SequenceEqual(accepted))
+            var made = pending.Count == 0
+                ? null
+                : Allocation.FromTemplate(chosen, left, installments, firstPeriod, StartDate);
+            if (made is not { IsSuccess: true } || !made.Value.SequenceEqual(pending))
             {
                 effective = AllocationTemplate.Manual; // edited after the template made them (G2)
             }
@@ -243,12 +263,48 @@ public sealed class Job : ITenantOwned
 
         RevenuePlanTemplate = effective;
         RevenuePlanInstallments = effective == AllocationTemplate.EqualInstallments ? installments : null;
-        RevenuePlanFirstPeriod = effective == AllocationTemplate.Manual ? null : accepted[0].Period;
+        RevenuePlanFirstPeriod = effective == AllocationTemplate.Manual ? null : (pending.Count > 0 ? pending[0] : accepted[0]).Period;
         RevenuePlanRevision++;
         RevenuePlanUpdatedAt = now;
         RevenuePlanUpdatedBy = actorUserId;
         UpdatedAt = now;
-        return new RevenuePlanChange(effective, accepted, isFirst, pastPeriods);
+        return new RevenuePlanChange(effective, accepted, isFirst, pastPeriods, ordered.Select(x => x.Id).ToList());
+    }
+
+    /// <summary>
+    /// A collection or its undo was recorded on one of this job's lines (spec 0005, Requirements 1, 4, 7, 10). A cancelled
+    /// job takes none; a completed one does (S7). The job row changes on every collection, so its version moves and an
+    /// open form or plan editor based on the old one is refused (plan R2). The plan's "son değişiklik" stays (A-1).
+    /// </summary>
+    public Error? RecordCollection(DateTimeOffset now)
+    {
+        if (Status == JobStatus.Cancelled)
+        {
+            return Cancelled();
+        }
+
+        RevenuePlanRevision++;
+        UpdatedAt = now;
+        return null;
+    }
+
+    private static Error? CheckCollectedLines(IReadOnlyList<PlanLineInput>? lines, IReadOnlyList<CollectedLine> collected)
+    {
+        var sent = lines?.Where(l => l.Id is not null).ToList() ?? [];
+        var byId = collected.ToDictionary(c => c.Id);
+        var seen = new HashSet<Guid>();
+        foreach (var line in sent)
+        {
+            if (!byId.TryGetValue(line.Id!.Value, out var stored)
+                || !seen.Add(stored.Id)
+                || line.Period != stored.Period
+                || line.Amount != stored.Amount)
+            {
+                return CollectedLineLocked();
+            }
+        }
+
+        return seen.Count == collected.Count ? null : CollectedLineLocked();
     }
 
     /// <summary>
@@ -282,6 +338,11 @@ public sealed class Job : ITenantOwned
     public static Error NotWon() => Error.BusinessRule("job/quote-not-won", "Bu teklif kazanılmış değil.");
 
     public static Error Closed() => Error.BusinessRule("job/closed", "İş sonuçlanmış, değiştirilemez.");
+
+    public static Error Cancelled() => Error.BusinessRule("job/cancelled", "İş iptal edilmiş, tahsilat işlenemez.");
+
+    public static Error CollectedLineLocked() =>
+        Error.BusinessRule("job/collected-line-locked", "Tahsil edilmiş satır değiştirilemez.");
 
     private static Result<string> CheckTitle(string? title)
     {
