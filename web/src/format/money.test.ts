@@ -1,4 +1,4 @@
-import { formatDate, formatTry, parseTryInput, possessive } from './money';
+import { formatDate, formatTry, formatTryInput, parseTryInput, possessive } from './money';
 
 describe('money', () => {
   it.each([
@@ -50,5 +50,16 @@ describe('money', () => {
     [1000, "1000'i"],
   ])('possessive %i → %s', (n, expected) => {
     expect(possessive(n)).toBe(expected);
+  });
+
+  it.each([
+    ['95000.00', '95.000,00'],
+    ['129166.7', '129.166,70'],
+    ['999999999999.99', '999.999.999.999,99'],
+    ['0.01', '0,01'],
+    ['abc', 'abc'],
+  ])('formatTryInput(%s) → %s, read back without loss', (amount, text) => {
+    expect(formatTryInput(amount)).toBe(text);
+    if (amount !== 'abc') expect(Number(parseTryInput(text))).toBe(Number(amount));
   });
 });

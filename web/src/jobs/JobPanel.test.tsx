@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import type { Role } from '../scorecard/useScorecard';
-import { emptyScorecard, jobDetail, jobList, problem, server, token } from '../test/handlers';
+import { emptyScorecard, jobDetail, jobList, problem, samplePlan, server, token } from '../test/handlers';
 import { renderApp } from '../test/render';
 import type { JobDetail } from './api';
 
@@ -226,5 +226,88 @@ describe('JobPanel', () => {
 
     expect(await within(region).findByText('Bu işlem için yetkiniz yok.')).toBeInTheDocument();
     expect(region).toHaveTextContent('AKTİF');
+  });
+});
+
+describe('JobPanel — gelir planı (spec 0004)', () => {
+  const planned = (over: Partial<JobDetail> = {}) =>
+    jobDetail({ contractAmount: '285000.00', hasRevenuePlan: true, revenuePlan: samplePlan(), ...over });
+
+  it('S-1: the plan with BEKLİYOR / GECİKTİ, its total equal to the contract and "Planı düzenle"', async () => {
+    showJob(planned(), 'Finance');
+    renderApp('/isler');
+    const region = await panel();
+    const plan = within(region).getByRole('region', { name: 'Gelir planı' });
+
+    expect(plan).toHaveTextContent('Gelir planı · 3 eşit taksit');
+    expect(plan).toHaveTextContent('son değişiklik 20.12.2026 · Murat Kaya');
+    const rows = within(plan).getAllByRole('row');
+    expect(rows[1]).toHaveTextContent('Kasım 2026₺95.000GECİKTİ');
+    expect(rows[2]).toHaveTextContent('Aralık 2026₺95.000BEKLİYOR');
+    expect(rows[3]).toHaveTextContent('Ocak 2027₺95.000BEKLİYOR');
+    expect(rows[4]).toHaveTextContent('Toplam₺285.000= sözleşme tutarı');
+    expect(within(region).getByRole('button', { name: 'Planı düzenle' })).toBeInTheDocument();
+    expect(region).not.toHaveTextContent('Gelir planı kurulmadı.');
+  });
+
+  it('S-1: kuruş shows only where it is there, and the total loses none', async () => {
+    showJob(
+      planned({
+        contractAmount: '775000.00',
+        revenuePlan: samplePlan({
+          installments: 2,
+          lines: [
+            { period: '2026-12', amount: '387499.99', status: 'Pending', overdue: false },
+            { period: '2027-01', amount: '387500.01', status: 'Pending', overdue: false },
+          ],
+          total: '775000.00',
+        }),
+      }),
+    );
+    renderApp('/isler');
+    const plan = within(await panel()).getByRole('region', { name: 'Gelir planı' });
+
+    expect(plan).toHaveTextContent('₺387.499,99');
+    expect(plan).toHaveTextContent('₺387.500,01');
+    expect(plan).toHaveTextContent('Toplam₺775.000= sözleşme tutarı');
+  });
+
+  it('S-2: an AKTİF job without a plan — Owner and Finance see "Gelir planı kur"; Finance never sees Tamamlandı / İptal et', async () => {
+    showJob(jobDetail({ canEdit: false }), 'Finance');
+    renderApp('/isler');
+    const region = await panel();
+
+    expect(region).toHaveTextContent('Gelir planı kurulmadı. Sözleşme tutarını aylara dağıtın.');
+    expect(within(region).getByRole('button', { name: 'Gelir planı kur' })).toBeInTheDocument();
+    expect(within(region).queryByRole('button', { name: 'Tamamlandı' })).not.toBeInTheDocument();
+    expect(within(region).queryByRole('button', { name: 'İptal et' })).not.toBeInTheDocument();
+  });
+
+  it('S-8: Sales reads the plan; no plan button', async () => {
+    showJob(planned({ canEdit: false, canEditPlan: false }), 'Sales');
+    renderApp('/isler');
+    const region = await panel();
+
+    expect(within(region).getByRole('region', { name: 'Gelir planı' })).toBeInTheDocument();
+    expect(region).toHaveTextContent('Gelir planını Sahip ve Finans düzenler.');
+    expect(within(region).queryByRole('button', { name: 'Planı düzenle' })).not.toBeInTheDocument();
+    expect(within(region).queryByRole('button', { name: 'Gelir planı kur' })).not.toBeInTheDocument();
+  });
+
+  it("S-8: a final job's plan is read-only; a final job without a plan offers no plan", async () => {
+    showJob(
+      planned({ status: 'Completed', closedOn: '2026-12-20', canEdit: false, canEditPlan: false }),
+      'Owner',
+    );
+    const { unmount } = renderApp('/isler');
+    const region = await panel();
+
+    expect(region).toHaveTextContent('İş sonuçlanmış; gelir planı değiştirilemez.');
+    expect(within(region).queryByRole('button', { name: 'Planı düzenle' })).not.toBeInTheDocument();
+    unmount();
+
+    showJob(jobDetail({ status: 'Cancelled', closedOn: '2026-12-20', canEdit: false, canEditPlan: false }));
+    renderApp('/isler');
+    expect(within(await panel()).queryByRole('button', { name: 'Gelir planı kur' })).not.toBeInTheDocument();
   });
 });

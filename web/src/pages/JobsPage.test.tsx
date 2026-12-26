@@ -195,3 +195,18 @@ describe('JobsPage', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));
   });
 });
+
+describe('JobsPage — gelir planı (spec 0004)', () => {
+  it('S-1: jobs without a plan carry "plan yok"; a planned job does not', async () => {
+    signedIn();
+    server.use(http.get('*/api/jobs', () => HttpResponse.json(jobListFor('All'))));
+    renderApp('/isler');
+    await screen.findByRole('region', { name: /ayrıntısı$/ }, { timeout: 3000 });
+
+    const byNumber = (number: string) => rows().find((r) => r.textContent?.includes(number));
+    expect(byNumber('İŞ-004')).toHaveTextContent('İŞ-004 · teklifsiz · plan yok');
+    expect(byNumber('İŞ-003')).toHaveTextContent('plan yok');
+    expect(byNumber('İŞ-001')).not.toHaveTextContent('plan yok');
+    expect(byNumber('İŞ-002')).not.toHaveTextContent('plan yok');
+  });
+});

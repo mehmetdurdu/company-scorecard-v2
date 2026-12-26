@@ -844,6 +844,160 @@ h1.empty-title {
   border: 2px solid var(--accent);
 }
 
+/* Revenue plan (spec 0004): the panel's table, the editor's lines and its live total. */
+.no-plan {
+  color: #92400e;
+  font-weight: 600;
+}
+.badge-pending {
+  background: #dbeafe;
+  color: #1e40af;
+}
+.badge-overdue {
+  background: #fee2e2;
+  color: #991b1b;
+}
+.plan {
+  border-top: 1px solid var(--bg);
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.plan-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.plan-head h3 {
+  margin: 0;
+}
+.plan-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.plan-table th,
+.plan-table td {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--bg);
+  text-align: left;
+}
+.plan-table thead th {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: #475569;
+  border-bottom: 1px solid var(--line);
+}
+.plan-table .num {
+  text-align: right;
+}
+.plan-table tfoot th,
+.plan-table tfoot td {
+  border-bottom: 0;
+  font-weight: 600;
+}
+.plan-equal {
+  color: #166534;
+}
+.plan-template-row,
+.plan-params {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: flex-end;
+}
+.plan-params .field {
+  min-width: 140px;
+}
+.btn-accent {
+  border-color: var(--accent);
+  color: #1d4ed8;
+  font-weight: 600;
+}
+.plan-lines {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.plan-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 110px;
+  gap: 12px;
+  padding: 8px 16px;
+  align-items: start;
+  border-top: 1px solid var(--bg);
+}
+.plan-line-head {
+  background: #f8fafc;
+  border-top: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: #475569;
+}
+.plan-line select,
+.plan-line input {
+  width: 100%;
+  min-height: 44px;
+}
+.plan-line .num,
+.plan-line-head .num {
+  text-align: right;
+}
+.btn-remove {
+  min-height: 44px;
+  color: #991b1b;
+}
+.plan-line-add {
+  padding: 8px 16px;
+  border-top: 1px solid var(--bg);
+}
+.btn-dashed {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px dashed #94a3b8;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+  color: #1e293b;
+  cursor: pointer;
+}
+.plan-total {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  background: #f8fafc;
+}
+.plan-total-ok {
+  background: #f0fdf4;
+  border-top-color: #bbf7d0;
+}
+.plan-total-ok .plan-total-note {
+  color: #166534;
+  font-weight: 600;
+}
+.plan-total-off {
+  background: #fef2f2;
+  border-top-color: #fecaca;
+  color: #7f1d1d;
+}
+.confirm {
+  background: #fff;
+  border: 1px solid var(--line-2);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 /* Phone: from 360 px with no horizontal scroll (spec 0001, Req. 9). */
 @media (max-width: 640px) {
   .login-hero {
@@ -885,6 +1039,14 @@ h1.empty-title {
   }
   .empty-chart {
     height: 220px;
+  }
+  /* The plan editor at 360 px: a line's period, amount and "Satırı sil" stack (spec 0004). */
+  .plan-line {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .plan-line-head {
+    display: none;
   }
   /* Teklif Hattı at 360 px: each row becomes a card, the panel drops below the list. */
   .quotes thead {
