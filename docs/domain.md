@@ -13,7 +13,8 @@ gelir planı → tahsilat → hedef zincirini tek yönetim görünümünde birle
 - **Konum:** CRM değildir (iletişim geçmişi, aktivite, pazarlama yok); muhasebe programı değildir
   (fatura, KDV, resmi defter yok). Tutarlar KDV hariç yönetim rakamlarıdır.
 - **Personalar:** Sahip/GM (karneyi okur, hedef koyar) · Satış (teklif hattı) · Finans/Operasyon
-  (gelir planı, tahsilat, gider) · Görüntüleyici (salt okunur).
+  (gelir planını kurar ve düzenler — Sahip de; tahsilat, gider) · Görüntüleyici (salt okunur).
+  İşi açan ve kapatan yalnız Sahip'tir; Finans "Tamamlandı" / "İptal et" görmez (spec 0003, 0004).
 - **v1 kapsamı:** 6 ekran (Karne, Teklif Hattı, İş ve Gelir Planı, Giderler, Hedefler, Public Teklif
   Onayı), zincirin tamamı, token'lı public onay, Excel içe aktarım (müşteri, açık teklif, gider —
   zorunlu), 4 rol + RBAC, Redis önbellekli karne, OTel/Grafana, k6 ay sonu paketi, haftalık e-posta
@@ -39,7 +40,7 @@ Kod tanımlayıcıları İngilizcedir (`docs/conventions.md`); aşağıdaki TR �
 | Kayıp nedeni (`LossReason`) | fiyat · rakip · zamanlama · diğer | Kazanma oranı raporunu besler |
 | İş (`Job`) | `İŞ-NNN` kimlikli sözleşme; kazanılan tekliften ya da doğrudan açılır | Kodda/URL'de `IS-NNN` (ASCII), ekranda `İŞ-NNN` |
 | Sözleşme tutarı (`ContractAmount`) | İşin toplam tutarı; tekliften geliyorsa son revizyon tutarı | |
-| Dağıtım şablonu (`AllocationTemplate`) | tek seferlik · N eşit taksit · aylık tekrarlı (bitişli/süresiz) · elle | |
+| Dağıtım şablonu (`AllocationTemplate`) | v1: tek seferlik · N eşit taksit (2–120) · elle (spec 0004); aylık tekrarlı (bitişli/süresiz) sonraki dilim (B-21) | Şablon çıktısından farklı kaydedilen satırlar "elle" sayılır |
 | Gelir Planı Satırı (`RevenueLine`) | İşin bir döneme düşen planlanan tutarı | Fatura değildir |
 | Tahsilat (`Collection`) | Satırın TAHSİL_EDİLDİ işaretlenmesi (tarih + isteğe bağlı not) | Gerçekleşmenin tek kaynağı (nakit esası) |
 | Geciken tahsilat (`Overdue`) | BEKLİYOR + dönemi geçmiş satır — **hesaplanır, durum değildir** | |
@@ -70,14 +71,17 @@ Kod tanımlayıcıları İngilizcedir (`docs/conventions.md`); aşağıdaki TR �
 - **BR-7:** Çeyrek ve yıl hedefi ay hedeflerinin toplamıdır (roll-up). Elle çeyrek hedefi girilebilir;
   ay toplamından farklıysa fark uyarıyla gösterilir.
 - **BR-8:** Her hedef değişikliği tarihçelenir (kim, ne zaman, eski değer). EventLog salt eklenir.
-- **BR-9:** Dağıtım: satırların toplamı her zaman sözleşme tutarına eşittir. N eşit taksitte kuruş farkı
-  son taksite eklenir (`docs/conventions.md`, Data rules).
+- **BR-9:** Dağıtım: satırların toplamı her zaman sözleşme tutarına eşittir. N eşit taksitte her taksit
+  kuruşa aşağı kesilir (`floor(tutar × 100 / N) / 100`), kalan kuruş farkı son taksite eklenir; sözleşme
+  tutarı N kuruştan azsa N reddedilir (`docs/conventions.md`, Data rules; spec 0004, G1).
 - **BR-10:** Kısmi tahsilat satırı böler: tahsil edilen kısım TAHSİL_EDİLDİ, kalan aynı dönemde yeni bir
   BEKLİYOR satırı olur. Bölme toplamı korur. Ayrıca "kısmi" durumu yoktur.
 - **BR-11:** Süresiz aylık işlerde satırlar ileriye 12 ay üretilir ve süre ilerledikçe uzatılır; bitişli
   işlerde ufuk sözleşme sonudur.
 - **BR-12:** Ay kapanışı kilitlenmez (v1). Geçmiş döneme dokunan her değişiklik EventLog'a "geçmiş
-  dönem düzeltmesi" olarak yazılır.
+  dönem düzeltmesi" olarak yazılır. Gelir planında: kurulu planın, içinde bulunulan aydan önceki
+  dönemlerdeki (dönem, tutar) satırları değişirse düzeltmedir; ilk kurulum, geçmiş dönemli olsa da, değildir
+  (spec 0004, G3).
 - **BR-13:** Tutarlar KDV hariçtir, tek para birimi (kurum ayarı) ile tutulur.
 - **BR-14:** Tekrarlı gider gelecek aylara projeksiyon üretir; ay içinde öneri olarak gelir, tek tıkla
   onaylanınca gider kaydı olur.

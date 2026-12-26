@@ -36,6 +36,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
 
     public DbSet<Job> Jobs => Set<Job>();
 
+    public DbSet<RevenueLine> RevenueLines => Set<RevenueLine>();
+
     public DbSet<EventLogEntry> EventLog => Set<EventLogEntry>();
 
     /// <summary>Users of the current tenant only — AppUser is not ITenantOwned, so the tenant is named here.</summary>

@@ -74,7 +74,7 @@ public sealed class OpenJobFromQuoteHandler(
             throw;
         }
 
-        return (await JobDetails.LoadAsync(db, currentUser, job.Id, cancellationToken).ConfigureAwait(false))!;
+        return (await JobDetails.LoadAsync(db, currentUser, job.Id, now!.Today, cancellationToken).ConfigureAwait(false))!;
     }
 
     private Task<string?> ExistingJobOfAsync(Guid quoteId, CancellationToken cancellationToken) =>

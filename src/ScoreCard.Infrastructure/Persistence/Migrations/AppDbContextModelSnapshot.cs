@@ -315,6 +315,31 @@ namespace ScoreCard.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("number");
 
+                    b.Property<DateOnly?>("RevenuePlanFirstPeriod")
+                        .HasColumnType("date")
+                        .HasColumnName("revenue_plan_first_period");
+
+                    b.Property<int?>("RevenuePlanInstallments")
+                        .HasColumnType("integer")
+                        .HasColumnName("revenue_plan_installments");
+
+                    b.Property<int>("RevenuePlanRevision")
+                        .HasColumnType("integer")
+                        .HasColumnName("revenue_plan_revision");
+
+                    b.Property<string>("RevenuePlanTemplate")
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("revenue_plan_template");
+
+                    b.Property<DateTimeOffset?>("RevenuePlanUpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revenue_plan_updated_at");
+
+                    b.Property<Guid?>("RevenuePlanUpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("revenue_plan_updated_by");
+
                     b.Property<int>("Sequence")
                         .HasColumnType("integer")
                         .HasColumnName("sequence");
@@ -365,6 +390,9 @@ namespace ScoreCard.Infrastructure.Persistence.Migrations
                     b.HasIndex("CustomerId")
                         .HasDatabaseName("ix_jobs_customer_id");
 
+                    b.HasIndex("RevenuePlanUpdatedBy")
+                        .HasDatabaseName("ix_jobs_revenue_plan_updated_by");
+
                     b.HasIndex("SourceQuoteId")
                         .HasDatabaseName("ix_jobs_source_quote_id");
 
@@ -385,6 +413,51 @@ namespace ScoreCard.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_jobs_tenant_id_status");
 
                     b.ToTable("jobs", (string)null);
+                });
+
+            modelBuilder.Entity("ScoreCard.Domain.Jobs.RevenueLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<Guid>("JobId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("job_id");
+
+                    b.Property<DateOnly>("Period")
+                        .HasColumnType("date")
+                        .HasColumnName("period");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_revenue_lines");
+
+                    b.HasIndex("JobId")
+                        .HasDatabaseName("ix_revenue_lines_job_id");
+
+                    b.HasIndex("TenantId", "JobId")
+                        .HasDatabaseName("ix_revenue_lines_tenant_id_job_id");
+
+                    b.ToTable("revenue_lines", (string)null);
                 });
 
             modelBuilder.Entity("ScoreCard.Domain.Organizations.Organization", b =>
@@ -854,6 +927,12 @@ namespace ScoreCard.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_jobs_customers_customer_id");
 
+                    b.HasOne("ScoreCard.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("RevenuePlanUpdatedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_jobs_users_revenue_plan_updated_by");
+
                     b.HasOne("ScoreCard.Domain.Quotes.Quote", null)
                         .WithMany()
                         .HasForeignKey("SourceQuoteId")
@@ -866,6 +945,23 @@ namespace ScoreCard.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_jobs_organizations_tenant_id");
+                });
+
+            modelBuilder.Entity("ScoreCard.Domain.Jobs.RevenueLine", b =>
+                {
+                    b.HasOne("ScoreCard.Domain.Jobs.Job", null)
+                        .WithMany()
+                        .HasForeignKey("JobId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_revenue_lines_jobs_job_id");
+
+                    b.HasOne("ScoreCard.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_revenue_lines_organizations_tenant_id");
                 });
 
             modelBuilder.Entity("ScoreCard.Domain.Quotes.Quote", b =>

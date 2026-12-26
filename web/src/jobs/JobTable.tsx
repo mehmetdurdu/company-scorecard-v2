@@ -9,7 +9,7 @@ export function JobStatusBadge({ status }: { status: JobStatus }) {
 
 type Props = { items: JobListItem[]; selectedId: string | null; onSelect: (id: string) => void };
 
-/** The job list (S-1): title with number and source quote ("teklifsiz" for a direct job). */
+/** The job list (S-1): title with number and source quote ("teklifsiz" for a direct job), "plan yok" (spec 0004). */
 export function JobTable({ items, selectedId, onSelect }: Props) {
   const onKey = (event: KeyboardEvent, id: string) => {
     if (event.key === 'Enter' || event.key === ' ') {
@@ -48,6 +48,12 @@ export function JobTable({ items, selectedId, onSelect }: Props) {
                 <div className="strong">{item.title}</div>
                 <div className="muted tiny">
                   {item.number} · {item.sourceQuoteNumber ?? 'teklifsiz'}
+                  {!item.hasRevenuePlan && (
+                    <>
+                      {' · '}
+                      <span className="no-plan">plan yok</span>
+                    </>
+                  )}
                 </div>
               </th>
               <td data-label="Müşteri">{item.customerTitle}</td>

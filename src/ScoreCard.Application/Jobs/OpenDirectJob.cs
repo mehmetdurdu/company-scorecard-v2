@@ -90,6 +90,6 @@ public sealed class OpenDirectJobHandler(
             return duplicate;
         }
 
-        return (await JobDetails.LoadAsync(db, currentUser, job.Id, cancellationToken).ConfigureAwait(false))!;
+        return (await JobDetails.LoadAsync(db, currentUser, job.Id, now!.Today, cancellationToken).ConfigureAwait(false))!;
     }
 }
