@@ -3,7 +3,7 @@
 - Status: Draft
 - Mode: lite
 - Plan: `specs/plans/0004-plan.md`
-- Self-critique: pending
+- Self-critique: done
 
 ## Intent
 
@@ -27,6 +27,11 @@ N 2–120, dönem 2000-01 ile başlangıç ayı + 120 ay arası, aynı döneme b
 S7 plan yalnız AKTİF işte kurulur ve düzenlenir, sonlu işin planı salt okunurdur; tasarım 0003 mockup'ına eklenen
 artboard 6–8'dir.
 
+Öz eleştiri kararları (2026-12-26, MehmetDurdu25): G1 taksit kuruşa aşağı kesilir, fark son taksite eklenir, tutar
+N kuruştan azsa red; G2 şablon satırları elle değiştirilen plan "elle" olarak kaydedilir; G3 ilk kurulum geçmiş
+dönem düzeltmesi sayılmaz, kurulu planda geçmiş döneme dokunan değişiklik sayılır; G4 kuruşu olan tutar kuruşla
+gösterilir; G5 tek spec kalır.
+
 ## Requirements
 
 1. **Plan kurma.** AKTİF ve planı olmayan işin panelinde Sahip ve Finans "Gelir planı kur" düğmesini görür. Plan
@@ -37,16 +42,14 @@ artboard 6–8'dir.
 2. **Şablonlar.**
    - **Tek seferlik:** dönem seçilir (varsayılan: başlangıç tarihinin ayı); tek satır = sözleşme tutarının tamamı.
    - **N eşit taksit:** taksit sayısı N (2–120) ve ilk dönem (varsayılan: başlangıç tarihinin ayı) seçilir;
-     ilk dönemden başlayarak ardışık N aya birer satır oluşur. [NEEDS CLARIFICATION: Taksit tutarı nasıl
-     hesaplanır — sözleşme tutarı / N kuruşa aşağı kesilip kalan kuruş farkı son taksite mi eklenir (son taksit
-     her zaman diğerlerine eşit ya da büyük, fark N kuruştan az), yoksa `docs/conventions.md`'deki gibi
-     AwayFromZero yuvarlanıp son taksit farkla mı düzeltilir (son taksit küçük de olabilir)? Sözleşme tutarı N
-     kuruştan azsa (ör. ₺1 ve N = 120) istek "Taksit sayısı bu tutar için çok büyük" ile mi reddedilir?]
+     ilk dönemden başlayarak ardışık N aya birer satır oluşur. Taksit tutarı sözleşme tutarı / N'nin kuruşa
+     aşağı kesilmiş halidir; kalan kuruş farkı son taksite eklenir: son taksit her zaman diğerlerine eşit ya da
+     büyüktür ve fark N kuruştan azdır (₺775.000 / 6 → 5 × ₺129.166,66 + ₺129.166,70). Sözleşme tutarı N kuruştan
+     azsa istek "Taksit sayısı bu tutar için çok büyük" ile reddedilir.
    - **Elle:** editör tek satırla başlar (başlangıç tarihinin ayı · sözleşme tutarının tamamı); kullanıcı satır
      ekler, siler, tutar ve dönem değiştirir.
-   Şablonun oluşturduğu satırlar editörde elle düzenlenebilir. [NEEDS CLARIFICATION: Şablonla oluşturulup
-   satırları elle değiştirilen plan hangi şablon adıyla gösterilir ve kaydedilir — seçilen şablonun adıyla mı,
-   yoksa kaydedilen satırlar şablonun ürettiğinden farklıysa "elle" olarak mı?]
+   Şablonun oluşturduğu satırlar editörde elle düzenlenebilir. Kaydedilen satırlar seçilen şablonun ürettiği satırlardan farklıysa
+   plan "elle" şablonuyla kaydedilir ve gösterilir.
 3. **Toplam kuralı.** Bir plan yalnız satırlarının toplamı sözleşme tutarına kuruşu kuruşuna eşitse kaydedilir
    (BR-9). Editör toplamı ve sözleşme tutarıyla farkını canlı gösterir ("Satırların toplamı sözleşme tutarından
    ₺5.000 fazla" / "₺1.250,50 eksik"); fark varken "Planı kaydet" pasiftir. Farklı toplamla gelen kayıt isteği
@@ -62,16 +65,15 @@ artboard 6–8'dir.
    satırları değiştirir, plan kaydedilene kadar değişmez. Kayıt, planın tüm satırlarını tek seferde yeni halle
    değiştirir: ya hepsi kaydedilir ya hiçbiri. Kurulmuş bir plan kaldırılamaz (plan en az bir satır taşır).
 6. **Geçmiş dönem düzeltmesi.** "Geçmiş dönem", kurumun saat dilimine göre içinde bulunulan aydan önceki dönemdir.
-   [NEEDS CLARIFICATION: Hangi değişiklik "geçmiş dönem düzeltmesi" sayılır — öneri: ilk kurulum sayılmaz (geçmiş
-   başlangıçlı işin ilk planı düzeltme değildir); kurulu planda eski ya da yeni hali geçmiş döneme düşen bir satırı
-   ekleyen, silen ya da tutarını veya dönemini değiştiren kayıt sayılır ve olay kaydına ayrıca "geçmiş dönem
-   düzeltmesi" olarak, etkilenen dönemlerle yazılır.]
+   İlk kurulum düzeltme sayılmaz (geçmiş başlangıçlı işin ilk planı
+   düzeltme değildir). Kurulu planda eski ya da yeni hali geçmiş döneme düşen bir satırı ekleyen, silen ya da
+   tutarını veya dönemini değiştiren kayıt "geçmiş dönem düzeltmesi"dir ve olay kaydına ayrıca, etkilenen dönemlerle
+   yazılır (BR-12).
 7. **Gösterim.** İşin panelinde planın şablonu, satırları (dönem "Ekim 2026" biçiminde, planlanan tutar, durum) ve
    toplam satırı ("= sözleşme tutarı") görünür. Durum BEKLİYOR'dur; BEKLİYOR satırın döneminin son günü kurumun saat
    diliminde bugünden önceyse satır "GECİKTİ" etiketiyle gösterilir (hesaplanır, ayrı durum değildir; BR-5). İş
-   listesinde planı olmayan işin satırında "plan yok" etiketi görünür. [NEEDS CLARIFICATION: Kuruş gösterimi —
-   öneri: kuruşu olan tutar kuruşla (₺129.166,66), kuruşsuz tutar kuruşsuz (₺95.000) gösterilir; editörde kuruş
-   her zaman girilebilir.] Ekran her açılışta güncel veriyi gösterir.
+   listesinde planı olmayan işin satırında "plan yok" etiketi görünür. Kuruşu olan tutar kuruşla (₺129.166,66), kuruşsuz tutar kuruşsuz (₺95.000)
+   gösterilir; editörde kuruş her zaman girilebilir. Ekran her açılışta güncel veriyi gösterir.
 8. **Sonlu iş.** TAMAMLANDI ya da İPTAL işin planı salt okunur gösterilir, düzenleme düğmesi görünmez; planı olmayan
    sonlu işte "Gelir planı kurulmadı" notu durur ve plan kurulamaz. Sonlu işin planına gelen yazma isteği "İş
    sonuçlanmış, değiştirilemez" ile reddedilir; editör açıkken iş sonuçlanırsa kayıt aynı mesajla reddedilir.
@@ -135,11 +137,14 @@ artboard 6–8'dir.
 - Sensitive area: Para
 - Sensitive area: Tenant izolasyonu ve RBAC
 - Performans: bir planda en çok 120 satır; ekran sayfalamasız açılır.
+- Yuvarlama: eşit taksitte kesme + farkın son taksite eklenmesi (G1) `docs/conventions.md` Data rules'daki
+  "Yuvarlama" satırına işlenir; AwayFromZero diğer hesaplar için geçerli kalır.
 - Domain etkisi: `docs/domain.md` RBAC/persona satırı (Finans planı kurar ve düzenler) ve dağıtım şablonu terimi
   (v1: tek seferlik, N eşit taksit, elle; süresiz aylık B-21) bu kararlarla güncellenir.
 - Split: proposed 0004 şablonla plan kurma + 0005 planı düzenleme ve yeniden kurma (15 AC, SIZE eşiğinin üstü);
-  [NEEDS CLARIFICATION: Bölünsün mü, tek spec kalsın mı? Öneri: tek kalsın — tek yetenek (gelir planı), toplam
-  kuralı ve editör iki parçada aynı; hassas alan zinciri bir kez koşsun (0003 emsali).]
+  kept as one —
+  MehmetDurdu25, 2026-12-26, tek yetenek (gelir planı); editör ve toplam kuralı iki parçada aynı, hassas alan
+  zinciri bir kez koşsun (0003 emsali).
 - **Out of scope:** tahsilat ve kısmi tahsilat (satır bölme, BR-10), karneye ve hedeflere etki, aylık tekrarlı ·
   süresiz şablon ve satırların kendiliğinden uzatılması (BR-11, B-21), iş açılışında şablon sorma, sözleşme tutarının
   değişmesi, planın kaldırılması, sonlu işte plan kurma ya da düzenleme, olay kaydının ekranda gösterimi, Excel içe
@@ -151,7 +156,8 @@ artboard 6–8'dir.
   tamamı, BEKLİYOR; "Gelir planı kurulmadı" notu ve listedeki "plan yok" etiketi kalkar.
 - [ ] AC-2 — N eşit taksit: ardışık N ay, ilk dönemden başlar; toplam sözleşme tutarına kuruşu kuruşuna eşittir ve kuruş
   farkı son taksitte toplanır (₺775.000 / 6 → 5 × ₺129.166,66 + ₺129.166,70; ₺285.000 / 3 → 3 × ₺95.000); N = 2 ve
-  N = 120 kabul, 1 ve 121 red; yıl geçişi doğru (Kasım → Aralık → Ocak).
+  N = 120 kabul, 1 ve 121 red; sözleşme tutarı N kuruştan azsa "Taksit sayısı bu tutar için çok büyük" ile red
+  (₺1 ve N = 100 kabul, N = 101 red); yıl geçişi doğru (Kasım → Aralık → Ocak).
 - [ ] AC-3 — Elle: satır ekleme, silme, tutar ve dönem değiştirme ile kurulan plan, toplam eşitse kaydedilir; aynı
   döneme iki satır kabul edilir.
 - [ ] AC-4 — Toplam kuralı: toplamı sözleşme tutarından bir kuruş bile farklı olan kayıt (eksik ya da fazla) istemcide
@@ -162,8 +168,8 @@ artboard 6–8'dir.
 - [ ] AC-6 — Planı düzenleme: elle değişiklik ve şablonu yeniden uygulama (onaylı) sonrası kayıt planın tüm satırlarını
   yeni halle değiştirir; yarıda kalan kayıt eski planı bozmaz; kurulu plan sıfır satıra indirilemez.
 - [ ] AC-7 — Olay kaydı: plan kurulması ve her değişiklik aktör, zaman, eski ve yeni satırlarla yazılır; geçmiş dönem
-  düzeltmesi Requirement 6'daki tanıma göre işaretlenir (geçmiş döneme dokunan değişiklik işaretli, yalnız gelecek
-  dönemlere dokunan işaretsiz); kayıtlar değiştirilemez ve silinemez.
+  düzeltmesi Requirement 6'daki tanıma göre işaretlenir (kurulu planda geçmiş döneme dokunan değişiklik işaretli;
+  yalnız gelecek dönemlere dokunan değişiklik ve geçmiş dönemli ilk kurulum işaretsiz); kayıtlar değiştirilemez ve silinemez.
 - [ ] AC-8 — GECİKTİ: BEKLİYOR satır, döneminin son günü kurumun saat diliminde bugünden önceyse GECİKTİ etiketiyle
   gösterilir; içinde bulunulan ayın satırı ve ayın son günü 23:30 İstanbul'da o ayın satırı GECİKTİ değildir; satırın
   durumu değişmez.
