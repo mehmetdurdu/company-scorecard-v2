@@ -47,6 +47,32 @@ public class ScorecardPipelineCardTests(ApiFixture fixture) : QuoteTest(fixture)
     }
 
     [Fact]
+    public async Task RevenuePlanDoesNotChangeScorecard()
+    {
+        // Spec 0004, Requirement 11 / AC-13: setting and editing a plan moves no scorecard figure.
+        var owner = await AsAsync("sahip");
+        var before = (await JsonAsync(await SendAsync(owner, HttpMethod.Get, "/api/scorecard"))).GetRawText();
+        var direct = await JsonAsync(await SendAsync(owner, HttpMethod.Post, "/api/jobs", new { newCustomerTitle = "Plan A.Ş.", title = "x", amount = "300000", startDate = "2026-12-01" }));
+
+        var set = await JsonAsync(await SendAsync(owner, HttpMethod.Put, $"/api/jobs/{Id(direct)}/revenue-plan", new
+        {
+            version = Version(direct),
+            template = "Manual",
+            lines = new[] { new { period = "2026-11", amount = "100000" }, new { period = "2026-12", amount = "200000" } },
+        }));
+        await SendAsync(owner, HttpMethod.Put, $"/api/jobs/{Id(set)}/revenue-plan", new
+        {
+            version = Version(set),
+            template = "OneTime",
+            firstPeriod = "2026-12",
+            lines = new[] { new { period = "2026-12", amount = "300000" } },
+        });
+
+        set.GetProperty("hasRevenuePlan").GetBoolean().ShouldBeTrue();
+        (await JsonAsync(await SendAsync(owner, HttpMethod.Get, "/api/scorecard"))).GetRawText().ShouldBe(before);
+    }
+
+    [Fact]
     public async Task Card_FollowsLatestRevision()
     {
         var owner = await AsAsync("sahip");

@@ -2,11 +2,13 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
+using ScoreCard.Application.Abstractions;
 using ScoreCard.Domain.Common;
 using ScoreCard.Domain.Customers;
 using ScoreCard.Domain.Events;
 using ScoreCard.Domain.Jobs;
 using ScoreCard.Domain.Organizations;
+using ScoreCard.Domain.Periods;
 using ScoreCard.Domain.Quotes;
 using ScoreCard.Domain.Users;
 using ScoreCard.Infrastructure.Identity;
@@ -16,11 +18,13 @@ namespace ScoreCard.Infrastructure.Seed;
 
 /// <summary>
 /// Development demo data: two organizations, one user per role in each (spec 0001, Requirement 10),
-/// customers and quotes in every state (spec 0002, Requirement 15), jobs (spec 0003, Requirement 16). Idempotent; refused in Production;
+/// customers and quotes in every state (spec 0002, Requirement 15), jobs (spec 0003, Requirement 16), revenue plans
+/// (spec 0004, Requirement 15). Idempotent; refused in Production;
 /// the password comes from configuration (Seed:DemoPassword). Quote dates are relative to today.
 /// </summary>
 public sealed class DemoSeeder(
     AppDbContext db,
+    DbContextOptions<AppDbContext> dbOptions,
     UserManager<AppUser> users,
     IHostEnvironment environment,
     IConfiguration configuration,
@@ -73,19 +77,30 @@ public sealed class DemoSeeder(
     /// </summary>
     private sealed record SeedJob(
         int Position, int? FromQuote, string Title, string Customer, decimal Amount, int OpenedDaysAgo, int StartDaysAgo,
-        JobStatus Status = JobStatus.Active, int? ClosedDaysAgo = null, string? Note = null);
+        JobStatus Status = JobStatus.Active, int? ClosedDaysAgo = null, string? Note = null, SeedPlan Plan = SeedPlan.None);
+
+    /// <summary>
+    /// Spec 0004, Requirement 15: the AKTİF job from a quote gets 3 equal installments from its start month (a year
+    /// ago, so GECİKTİ shows), the TAMAMLANDI job a one-time plan; the direct AKTİF job and İPTAL stay without one.
+    /// </summary>
+    private enum SeedPlan
+    {
+        None,
+        ThreeInstallments,
+        OneTime,
+    }
 
     private static readonly SeedJob[][] Jobs =
     [
         [
-            new(1, 7, "Fabrika enerji izleme sistemi", "Atlas Tekstil A.Ş.", 0m, 375, 365),
-            new(2, null, "Kazan dairesi revizyonu", "Kuzey Gıda San. Tic. A.Ş.", 74_500.50m, 130, 120, JobStatus.Completed, 40),
+            new(1, 7, "Fabrika enerji izleme sistemi", "Atlas Tekstil A.Ş.", 0m, 375, 365, Plan: SeedPlan.ThreeInstallments),
+            new(2, null, "Kazan dairesi revizyonu", "Kuzey Gıda San. Tic. A.Ş.", 74_500.50m, 130, 120, JobStatus.Completed, 40, Plan: SeedPlan.OneTime),
             new(3, null, "Depo raf sistemi montajı", "Marmara Liman İşletmeleri", 58_000m, 70, 60, JobStatus.Cancelled, 50, "Müşteri projeyi erteledi."),
             new(4, null, "Bakım ve işletme sözleşmesi 2027", "Vega Lojistik A.Ş.", 240_000m, 35, 30),
         ],
         [
-            new(1, 5, "Liman ofisi yangın algılama", "Körfez Enerji A.Ş.", 0m, 365, 360),
-            new(2, null, "Gümrük sahası aydınlatma", "Ege Gümrük Müşavirliği", 41_250m, 100, 90, JobStatus.Completed, 15),
+            new(1, 5, "Liman ofisi yangın algılama", "Körfez Enerji A.Ş.", 0m, 365, 360, Plan: SeedPlan.ThreeInstallments),
+            new(2, null, "Gümrük sahası aydınlatma", "Ege Gümrük Müşavirliği", 41_250m, 100, 90, JobStatus.Completed, 15, Plan: SeedPlan.OneTime),
             new(3, null, "Rıhtım vinç bakımı 2027", "Körfez Enerji A.Ş.", 132_000m, 25, 20),
         ],
     ];
@@ -152,7 +167,68 @@ public sealed class DemoSeeder(
         for (var index = 0; index < Organizations.Length; index++)
         {
             await SeedQuotesAsync(index, ct).ConfigureAwait(false);
+            await SeedPlansAsync(index, ct).ConfigureAwait(false);
         }
+    }
+
+    /// <summary>
+    /// Plans for a database seeded before spec 0004 (round 2 M-1): its own check, outside the quotes' one. Only an
+    /// AKTİF job without a plan gets one — no seed path writes a plan to a final job (spec Requirement 15, R-08).
+    /// The jobs are tenant-filtered, so this reads them through a context bound to the organization.
+    /// </summary>
+    private async Task SeedPlansAsync(int index, CancellationToken ct)
+    {
+        var (tenantId, _, domain) = Organizations[index];
+        var owner = (await users.FindByEmailAsync($"sahip@{domain}").ConfigureAwait(false))!.Id;
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(Organization.DefaultTimeZoneId);
+        var now = clock.GetUtcNow();
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
+        await using var scoped = new AppDbContext(dbOptions, new SeedCaller(tenantId, owner));
+        foreach (var seed in Jobs[index].Where(j => j.Plan != SeedPlan.None))
+        {
+            var job = await scoped.Jobs.SingleOrDefaultAsync(j => j.Id == JobId(index, seed.Position), ct).ConfigureAwait(false);
+            if (job is null || job.HasRevenuePlan || job.Status.IsFinal())
+            {
+                continue;
+            }
+
+            SetPlan(scoped, job, seed.Plan, owner, today, now);
+        }
+
+        await scoped.SaveChangesAsync(ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Sets a seeded job's plan through the domain (the same rules as the editor) and logs it.</summary>
+    private static void SetPlan(AppDbContext context, Job job, SeedPlan plan, Guid owner, DateOnly today, DateTimeOffset now)
+    {
+        var template = plan == SeedPlan.ThreeInstallments ? AllocationTemplate.EqualInstallments : AllocationTemplate.OneTime;
+        int? installments = plan == SeedPlan.ThreeInstallments ? 3 : null;
+        var first = Period.From(job.StartDate);
+        var lines = Allocation.FromTemplate(template, job.ContractAmount, installments, first, job.StartDate);
+        var change = lines.IsSuccess
+            ? job.SetRevenuePlan(template, installments, first, [.. lines.Value.Select(l => new PlanLineInput(l.Period, l.Amount))], [], today, now, owner)
+            : Result<RevenuePlanChange>.Fail(lines.Error!);
+        if (!change.IsSuccess)
+        {
+            throw new InvalidOperationException($"Seed plan of '{job.Title}' breaks a domain rule.");
+        }
+
+        context.RevenueLines.AddRange(RevenueLine.For(job, change.Value.Lines));
+        context.EventLog.Add(EventLogEntry.Create(job.TenantId, "job", job.Id, "job.revenue-plan-set", owner, now, "{\"seed\":true}"));
+    }
+
+    /// <summary>The seeder acting inside one organization (tenant filter), as its Owner.</summary>
+    private sealed class SeedCaller(Guid tenantId, Guid ownerId) : ICurrentUser
+    {
+        public bool IsAuthenticated => true;
+
+        public Guid UserId => ownerId;
+
+        public Guid TenantId => tenantId;
+
+        public Role Role => Role.Owner;
+
+        public string DisplayName => "seed";
     }
 
     private async Task SeedQuotesAsync(int index, CancellationToken ct)
@@ -228,6 +304,12 @@ public sealed class DemoSeeder(
             if (!job.IsSuccess)
             {
                 throw new InvalidOperationException($"Seed job '{seed.Title}' breaks a domain rule.");
+            }
+
+            if (seed.Plan != SeedPlan.None)
+            {
+                // Before closing: a final job's plan never changes, in the seed too (L-3).
+                SetPlan(db, job.Value, seed.Plan, owner, today, now);
             }
 
             if (seed.ClosedDaysAgo is { } closed)

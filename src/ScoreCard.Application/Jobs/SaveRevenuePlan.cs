@@ -78,8 +78,8 @@ public sealed class SaveRevenuePlanHandler(IAppDbContext db, ICurrentUser curren
             template = plan.Template.ToString(),
             installments = job.RevenuePlanInstallments,
             lineCount = plan.Lines.Count,
-            before = before.Select(RevenuePlanInput.ToDto),
-            after = plan.Lines.Select(RevenuePlanInput.ToDto),
+            before = before.Select(l => new { period = l.Period.ToString(), amount = l.Amount }),
+            after = plan.Lines.Select(l => new { period = l.Period.ToString(), amount = l.Amount }),
             pastPeriodCorrection = plan.IsPastPeriodCorrection,
         }));
         if (plan.IsPastPeriodCorrection)
