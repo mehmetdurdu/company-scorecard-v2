@@ -208,6 +208,59 @@ public class RevenuePlanEndpointsTests(ApiFixture fixture) : JobTest(fixture)
     }
 
     [Fact]
+    public async Task FailedSave_ThroughTheApi_OldPlanIntact()
+    {
+        // VERIFY 0004, M-1: the save itself is all or nothing. A trigger makes the new line's insert fail inside the
+        // handler's write; the old line, the job's version and the event log are as they were (Requirement 5, AC-6).
+        var owner = await AsAsync("sahip");
+        var job = await OpenDirectForAsync(owner, amount: "285000.00");
+        var set = await JsonAsync(await SavePlanAsync(owner, job, "OneTime", [Line("2027-01", "285000")], firstPeriod: "2027-01"));
+        int eventsBefore;
+        await using (var db = ContextFor(Boreas))
+        {
+            eventsBefore = await db.EventLog.CountAsync(e => e.EntityId == Id(job));
+        }
+
+        await using var connection = new NpgsqlConnection(Fixture.ConnectionString);
+        await connection.OpenAsync();
+        await Exec(connection, $"""
+            CREATE FUNCTION fail_plan_line() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN RAISE EXCEPTION 'plan line insert refused (test)'; END $$;
+            CREATE TRIGGER fail_plan_line BEFORE INSERT ON revenue_lines FOR EACH ROW
+            WHEN (NEW.job_id = '{Id(job)}') EXECUTE FUNCTION fail_plan_line();
+            """);
+        HttpResponseMessage? failed = null;
+        try
+        {
+            failed = await SavePlanAsync(owner, set, "Manual", [Line("2027-02", "185000"), Line("2027-03", "100000")]);
+        }
+        catch (HttpRequestException)
+        {
+            // The test host may surface the server's failure as an exception: the write failed either way.
+        }
+        finally
+        {
+            await Exec(connection, "DROP TRIGGER fail_plan_line ON revenue_lines; DROP FUNCTION fail_plan_line();");
+        }
+
+        failed?.IsSuccessStatusCode.ShouldBeFalse();
+        var after = await GetJobAsync(owner, Id(job));
+        PlanLines(after).ShouldBe([("2027-01", "285000.00")]);
+        Version(after).ShouldBe(Version(set));
+        (await LineCountAsync(Boreas, Id(job))).ShouldBe(1);
+        await using (var db = ContextFor(Boreas))
+        {
+            (await db.EventLog.CountAsync(e => e.EntityId == Id(job))).ShouldBe(eventsBefore);
+        }
+    }
+
+    private static async Task Exec(NpgsqlConnection connection, string sql)
+    {
+        await using var command = new NpgsqlCommand(sql, connection);
+        await command.ExecuteNonQueryAsync();
+    }
+
+    [Fact]
     public async Task FailedSave_OldPlanIntact()
     {
         // The save's shape — old lines removed, new ones added, the job row changed — fails as a whole when the
