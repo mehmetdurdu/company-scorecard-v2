@@ -22,6 +22,10 @@ internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
             .HasPrecision(18, 2);
         builder.Property(j => j.Status).HasConversion<string>().HasMaxLength(16);
         builder.Property(j => j.CancelNote).HasMaxLength(Job.CancelNoteMaxLength);
+        builder.Property(j => j.RevenuePlanTemplate).HasConversion<string>().HasMaxLength(24);
+        builder.Property(j => j.RevenuePlanFirstPeriod).HasConversion(PeriodConversion.Converter).HasColumnType("date");
+        builder.Ignore(j => j.HasRevenuePlan);
+        builder.HasOne<AppUser>().WithMany().HasForeignKey(j => j.RevenuePlanUpdatedBy).OnDelete(DeleteBehavior.Restrict);
         builder.Property(j => j.Version).IsRowVersion(); // PostgreSQL xmin (as quotes, plan 0002 R4)
         builder.Ignore(j => j.JobNumber);
         builder.HasIndex(j => new { j.TenantId, j.Sequence }).IsUnique();

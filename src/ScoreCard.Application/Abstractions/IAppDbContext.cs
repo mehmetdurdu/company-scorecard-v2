@@ -23,6 +23,9 @@ public interface IAppDbContext
 
     DbSet<Job> Jobs { get; }
 
+    /// <summary>A job's revenue plan lines; replaced as a whole when the plan is saved (spec 0004).</summary>
+    DbSet<RevenueLine> RevenueLines { get; }
+
     /// <summary>Append-only: add lines, never change or remove them (BR-8).</summary>
     DbSet<EventLogEntry> EventLog { get; }
 
