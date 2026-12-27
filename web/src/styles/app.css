@@ -1249,3 +1249,206 @@ h1.empty-title {
     padding: 20px 16px;
   }
 }
+
+/* Hedefler (spec 0006, artboard 11): year choice, the month / quarter / year table, history. */
+.year-choice {
+  display: flex;
+  gap: 4px;
+}
+.year-choice button {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid var(--line-2);
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+}
+.year-choice button[aria-pressed='true'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+.targets-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.targets-layout > :only-child {
+  grid-column: 1 / -1;
+  max-width: 880px;
+}
+.target-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.target-table th,
+.target-table td {
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--bg);
+  text-align: left;
+  vertical-align: middle;
+}
+.target-table thead th {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+  padding: 8px;
+}
+.target-table tbody th {
+  font-weight: 500;
+}
+.target-table .num {
+  text-align: right;
+}
+.target-input {
+  min-height: 44px;
+  width: 150px;
+  max-width: 100%;
+  padding: 0 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  text-align: right;
+  background: #fff;
+  color: var(--ink);
+}
+.target-input[aria-invalid='true'] {
+  border: 2px solid #dc2626;
+}
+.target-input:disabled {
+  background: var(--bg);
+  color: var(--muted);
+}
+.target-row-changed {
+  background: #eff6ff;
+}
+.target-quarter th,
+.target-quarter td {
+  background: #f8fafc;
+  font-weight: 600;
+  padding: 8px;
+}
+.target-year th,
+.target-year td {
+  font-weight: 700;
+  border-bottom: 0;
+  padding: 10px 8px;
+}
+.target-changed {
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  margin-left: 6px;
+}
+.target-warn {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 12px;
+  font-weight: 500;
+  align-self: flex-start;
+}
+.target-history {
+  gap: 12px;
+}
+.history-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 13px;
+}
+.history-list li {
+  border-left: 3px solid var(--line-2);
+  padding-left: 10px;
+}
+.history-list li.history-correction {
+  border-left-color: #f59e0b;
+}
+.badge-correction {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+/* Karne cards of spec 0006 (artboard 12): progress bar, "Hedef gir", overdue total. */
+.bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--line);
+  overflow: hidden;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: 4px;
+}
+.bar i.bar-full {
+  background: #16a34a;
+}
+.achieved {
+  color: #166534;
+}
+.card-action {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-hover);
+}
+.card-value.filled.overdue {
+  color: var(--danger-ink);
+}
+
+@media (max-width: 1100px) {
+  .targets-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Hedefler at 360 px: each row stacks — the label above its field, actual and notes below (no horizontal scroll). */
+@media (max-width: 640px) {
+  .target-table thead {
+    display: none;
+  }
+  .target-table,
+  .target-table tbody,
+  .target-table tr,
+  .target-table th,
+  .target-table td {
+    display: block;
+    width: 100%;
+  }
+  .target-table tr {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .target-table th,
+  .target-table td,
+  .target-table .num {
+    border: 0;
+    padding: 2px 0;
+    text-align: left;
+  }
+  .target-input {
+    width: 100%;
+    text-align: left;
+  }
+  .target-changed {
+    margin-left: 0;
+  }
+}
