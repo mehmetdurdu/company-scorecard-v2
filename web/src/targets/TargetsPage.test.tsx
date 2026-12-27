@@ -71,6 +71,8 @@ describe('TargetsPage', () => {
     await user.type(field('Aralık 2026 hedefi'), '1.250.000,50');
     await user.clear(field('Şubat 2026 hedefi'));
     await user.type(field('Şubat 2026 hedefi'), '0');
+    await user.clear(field('Mayıs 2026 hedefi'));
+    await user.type(field('Mayıs 2026 hedefi'), '-0,01');
     await user.click(screen.getByRole('button', { name: 'Hedefleri kaydet' }));
 
     await waitFor(() => expect(bodies).toHaveLength(1));
@@ -80,6 +82,7 @@ describe('TargetsPage', () => {
     expect(bodies[0]?.months[1]).toBe('0'); // ₺0 is a target
     expect(bodies[0]?.months[11]).toBe('1250000.50');
     expect(bodies[0]?.months[2]).toBe('80000.00');
+    expect(bodies[0]?.months[4]).toBe('-0.01'); // review 0006 L-1: a negative tr-TR amount is read, the server says why
     expect(bodies[0]?.quarters).toEqual([null, null, null, '240000.00']);
     expect(await screen.findByDisplayValue('1.250.000,50')).toBeInTheDocument();
   });
@@ -104,7 +107,7 @@ describe('TargetsPage', () => {
 
     expect(await screen.findByText('Hedef bir sayı olmalı.')).toBeInTheDocument();
     expect(bodies[0]?.months[2]).toBe('doksan bin');
-    expect(bodies[0]?.months[3]).toBe('-5.000');
+    expect(bodies[0]?.months[3]).toBe('-5000'); // R-02 (b), MehmetDurdu25, 2026-12-27: a negative tr-TR amount is read (L-1)
     expect(bodies[0]?.quarters[0]).toBe('10.555');
     expect(field('Mart 2026 hedefi')).toHaveAttribute('aria-invalid', 'true');
     expect(field('Mart 2026 hedefi')).toHaveAccessibleDescription('Hedef bir sayı olmalı.');

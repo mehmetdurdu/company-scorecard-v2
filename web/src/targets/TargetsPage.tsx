@@ -17,8 +17,18 @@ const draftOf = (targets: Targets): Draft => ({
   quarters: targets.quarters.map((q) => (q.manual === null ? '' : formatTryInput(q.manual))),
 });
 
-/** Plan A-2: empty → null (no target); else the number it reads as, or the text as typed (the server names the error). */
-const toWire = (text: string) => (text.trim() === '' ? null : (parseTryInput(text) ?? text.trim()));
+/**
+ * Plan A-2: empty → null (no target); else the number it reads as, or the text as typed (the server names the error).
+ * A leading minus is read too ("-0,01" → "-0.01"), so a negative amount gets the server's "küçük olamaz" error
+ * (review 0006 round 1, L-1).
+ */
+const toWire = (text: string) => {
+  const trimmed = text.trim();
+  if (trimmed === '') return null;
+  const negative = trimmed.startsWith('-');
+  const read = parseTryInput(negative ? trimmed.slice(1) : trimmed);
+  return read === null ? trimmed : `${negative ? '-' : ''}${read}`;
+};
 
 const money = (value: string | null) => (value === null ? '—' : formatTry(value));
 
