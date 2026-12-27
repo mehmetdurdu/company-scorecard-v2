@@ -1307,6 +1307,14 @@ h1.empty-title {
 .target-table .num {
   text-align: right;
 }
+.target-effective {
+  margin-top: 2px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.target-table .cell-label {
+  display: none;
+}
 .target-input {
   min-height: 44px;
   width: 150px;
@@ -1424,6 +1432,9 @@ h1.empty-title {
 @media (max-width: 640px) {
   .target-table thead {
     display: none;
+  }
+  .target-table .cell-label {
+    display: inline;
   }
   .target-table,
   .target-table tbody,

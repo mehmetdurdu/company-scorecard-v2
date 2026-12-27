@@ -32,6 +32,15 @@ const toWire = (text: string) => {
 
 const money = (value: string | null) => (value === null ? '—' : formatTry(value));
 
+/** Sum of the API's decimal amounts ("71666.66"), in kuruş so nothing is lost (VERIFY 0006 M-1). */
+const sumAmounts = (amounts: string[]) => {
+  const kurus = amounts.reduce((total, amount) => {
+    const [whole = '0', fraction = ''] = amount.split('.');
+    return total + BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0').slice(0, 2));
+  }, 0n);
+  return `${kurus / 100n}.${String(kurus % 100n).padStart(2, '0')}`;
+};
+
 export function TargetsLoading() {
   return (
     <main className="page" aria-busy="true">
@@ -152,6 +161,10 @@ export function TargetsPage() {
     );
   };
 
+  const quarterMonths = (q: number) => data.months.slice((q - 1) * 3, q * 3);
+  // VERIFY 0006 M-1: the column header is hidden on narrow screens, so each amount names its column there.
+  const lastYearLabel = <span className="cell-label">{data.year - 1} gerçekleşen </span>;
+
   const changedMark = (period: string, label: string) => (
     <button
       type="button"
@@ -168,7 +181,9 @@ export function TargetsPage() {
       <div className="page-head">
         <div className="stack-4">
           <h1>Hedefler</h1>
-          <p className="muted small">Metrik: tahsil edilen gelir · KDV hariç · çeyrek = ayların toplamı</p>
+          <p className="muted small">
+            Metrik: tahsil edilen gelir · KDV hariç · çeyrek = elle hedef ya da ayların toplamı
+          </p>
         </div>
         <div className="year-choice" role="group" aria-label="Yıl">
           {data.years.map((y) => (
@@ -229,13 +244,16 @@ export function TargetsPage() {
                 const quarterLabel = `Q${q} ${data.year} elle çeyrek hedefi`;
                 return (
                   <Fragment key={quarter.period}>
-                    {data.months.slice((q - 1) * 3, q * 3).map((month) => {
+                    {quarterMonths(q).map((month) => {
                       const label = `${monthNames[month.month - 1]} ${data.year} hedefi`;
                       return (
                         <tr key={month.period} className={month.changed ? 'target-row-changed' : undefined}>
                           <th scope="row">{monthNames[month.month - 1]}</th>
                           <td className="num">{field('months', month.month - 1, label)}</td>
-                          <td className="num muted">{formatTry(month.lastYearActual)}</td>
+                          <td className="num muted">
+                            {lastYearLabel}
+                            {formatTry(month.lastYearActual)}
+                          </td>
                           <td>{month.changed && changedMark(month.period, label)}</td>
                         </tr>
                       );
@@ -244,8 +262,14 @@ export function TargetsPage() {
                       <th scope="row">
                         Q{q} hedefi{quarter.manual !== null && <span className="muted"> · elle</span>}
                       </th>
-                      <td className="num">{field('quarters', q - 1, quarterLabel)}</td>
-                      <td className="num strong">{money(quarter.target)}</td>
+                      <td className="num">
+                        {field('quarters', q - 1, quarterLabel)}
+                        <div className="target-effective">hedef {money(quarter.target)}</div>
+                      </td>
+                      <td className="num muted">
+                        {lastYearLabel}
+                        {formatTry(sumAmounts(quarterMonths(q).map((m) => m.lastYearActual)))}
+                      </td>
                       <td>
                         {quarter.difference !== null ? (
                           <span className="target-warn">
@@ -265,7 +289,10 @@ export function TargetsPage() {
               <tr className="target-year">
                 <th scope="row">{data.year} hedefi</th>
                 <td className="num strong">{money(data.yearTarget)}</td>
-                <td />
+                <td className="num muted">
+                  {lastYearLabel}
+                  {formatTry(sumAmounts(data.months.map((m) => m.lastYearActual)))}
+                </td>
                 <td className="muted small">çeyreklerin toplamı</td>
               </tr>
             </tbody>

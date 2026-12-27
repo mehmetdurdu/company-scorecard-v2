@@ -54,11 +54,49 @@ describe('TargetsPage', () => {
     expect(screen.getByRole('row', { name: /Aralık/ })).toHaveTextContent('₺71.666,66');
     expect(screen.getByText('Aylar toplamı ₺230.000 · fark ₺10.000')).toBeInTheDocument();
     expect(screen.getByRole('row', { name: /2026 hedefi/ })).toHaveTextContent('₺960.000');
+    // VERIFY 0006 M-1: each amount sits in its column — the quarter's target under HEDEF, last year's actual under
+    // "2025 GERÇEKLEŞEN" (the quarter's and the year's totals of the months).
+    const [q4Target, q4LastYear] = within(screen.getByRole('row', { name: /^Q4 hedefi/ })).getAllByRole(
+      'cell',
+    );
+    expect(q4Target).toHaveTextContent('hedef ₺240.000');
+    expect(q4LastYear).toHaveTextContent('₺71.666,66');
+    expect(q4LastYear).not.toHaveTextContent('240.000');
+    const [, q1LastYear] = within(screen.getByRole('row', { name: /^Q1 hedefi/ })).getAllByRole('cell');
+    expect(q1LastYear).toHaveTextContent('₺0');
+    const [yearTarget, yearLastYear] = within(screen.getByRole('row', { name: /2026 hedefi/ })).getAllByRole(
+      'cell',
+    );
+    expect(yearTarget).toHaveTextContent('₺960.000');
+    expect(yearLastYear).toHaveTextContent('₺71.666,66');
+    const [, decemberLastYear] = within(screen.getByRole('row', { name: /^Aralık/ })).getAllByRole('cell');
+    expect(decemberLastYear).toHaveTextContent('₺71.666,66');
     // G1: only the period changed after its first entry carries the mark.
     expect(screen.getAllByRole('button', { name: /değişti, tarihçeyi göster/ })).toHaveLength(1);
     expect(
       screen.getByRole('button', { name: 'Kasım 2026 hedefi değişti, tarihçeyi göster' }),
     ).toBeInTheDocument();
+  });
+
+  it("VERIFY 0006 M-1: last year's quarter and year totals add up to the kuruş", async () => {
+    const base = sampleTargets();
+    server.use(
+      http.get('*/api/targets', () =>
+        HttpResponse.json({
+          ...base,
+          months: base.months.map((m, i) => ({
+            ...m,
+            lastYearActual: i < 3 ? ['0.10', '0.20', '1000000.05'][i] : '0.00',
+          })),
+        }),
+      ),
+    );
+    renderApp('/hedefler');
+
+    const row = await screen.findByRole('row', { name: /^Q1 hedefi/ });
+    expect(within(row).getAllByRole('cell')[1]).toHaveTextContent('₺1.000.000,35');
+    const year = screen.getByRole('row', { name: /2026 hedefi/ });
+    expect(within(year).getAllByRole('cell')[1]).toHaveTextContent('₺1.000.000,35');
   });
 
   it('A-2: saves every field at once — thousands separators read, an empty field sent as null, bad text as typed', async () => {
