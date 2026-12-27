@@ -39,6 +39,8 @@ describe('TargetsPage', () => {
     renderApp('/hedefler');
 
     expect(await screen.findByRole('heading', { name: 'Hedefler' })).toBeInTheDocument();
+    // VERIFY 0006 L-1: the subtitle says what BR-7 says.
+    expect(screen.getByText(/çeyrek = elle hedef ya da ayların toplamı/)).toBeInTheDocument();
     const years = screen.getByRole('group', { name: 'Yıl' });
     expect(within(years).getByRole('button', { name: '2026' })).toHaveAttribute('aria-pressed', 'true');
     expect(
