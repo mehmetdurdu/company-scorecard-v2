@@ -45,9 +45,9 @@ Kod tanımlayıcıları İngilizcedir (`docs/conventions.md`); aşağıdaki TR �
 | Tahsilat (`Collection`) | Satırın TAHSİL_EDİLDİ işaretlenmesi (tarih + isteğe bağlı not, ≤ 500 karakter); geri alınabilir, yerinde değiştirilmez (spec 0005) | Gerçekleşmenin tek kaynağı (nakit esası); kurallar `CollectionRules` |
 | Geciken tahsilat (`Overdue`) | BEKLİYOR + dönemi geçmiş satır — **hesaplanır, durum değildir** | |
 | Gider (`Expense`) | Tarih, kurum tanımlı kategori, tutar, açıklama, isteğe bağlı aylık tekrar kuralı | Tekrarlı gider gelecek aylara projeksiyon üretir |
-| Hedef (`Target`) | Dönem (ay) × metrik tutarı; v1 metriği: tahsil edilen gelir | Çeyrek/yıl = ayların toplamı |
-| Gerçekleşme (`Actual`) | Döneme düşen tahsilat toplamı: tahsil edilen satır, tahsilat tarihinde değil **satırın döneminde** sayılır (spec 0005, S2) | Elle girilmez |
-| Dönem (`Period`) | Takvim ayı, `YYYY-MM` | Mali yıl başlangıcı kurum ayarıdır |
+| Hedef (`Target`) | Dönem (ay) × metrik tutarı; v1 metriği: tahsil edilen gelir. Kurum × takvim yılı başına bir kayıt (`TargetYear`): 12 ay + 4 elle çeyrek hedefi; ₺0 … ₺999.999.999.999,99, en çok iki ondalık; **boş = hedef yok, ₺0'dan farklıdır**; önceki, içinde bulunulan ve sonraki takvim yılı için girilir (spec 0006) | Çeyrek/yıl = ayların toplamı (BR-7); kurallar `TargetRules`, `TargetRollup` |
+| Gerçekleşme (`Actual`) | Döneme düşen tahsilat toplamı: tahsil edilen satır, tahsilat tarihinde değil **satırın döneminde** sayılır (spec 0005, S2); İPTAL işin tahsil edilmiş satırı da sayılır (spec 0006, G2) | Elle girilmez |
+| Dönem (`Period`) | Takvim ayı, `YYYY-MM` | v1'de mali yıl takvim yılıdır (spec 0006, S2); mali yıl başlangıcı kurum ayarı backlog'da (B-35) |
 | Karne (`Scorecard`) | Hesaplanan görünüm: hedef vs gerçekleşme, açık hat, gelir−gider, geciken tahsilat, ileri projeksiyon | **Varlık değildir**, tablo tutulmaz |
 | Teklif Hattı (`Pipeline`) | Açık teklifler (TASLAK, GÖNDERİLDİ, REVİZYONDA), durum ve yaş | Önbelleksizdir (tazelik > hız) |
 | Kazanma oranı (`WinRate`) | Kazanılan / sonuçlanan (KAZANILDI + KAYBEDİLDİ) teklif oranı | VAZGEÇİLDİ paydaya girmez |
@@ -69,8 +69,15 @@ Kod tanımlayıcıları İngilizcedir (`docs/conventions.md`); aşağıdaki TR �
 - **BR-6:** Gerçekleşme yalnızca tahsilattan doğar (v1 nakit esası). Karne toplamları sorgu/görünümdür;
   ayrı toplam tablosu tutulmaz.
 - **BR-7:** Çeyrek ve yıl hedefi ay hedeflerinin toplamıdır (roll-up). Elle çeyrek hedefi girilebilir;
-  ay toplamından farklıysa fark uyarıyla gösterilir.
+  ay toplamından farklıysa fark uyarıyla gösterilir. Spec 0006: ay toplamı yalnız hedefi olan ayları toplar,
+  hiçbir ayında hedef yoksa yoktur; elle çeyrek hedefi girilmişse çeyreğin hedefi odur, boşaltılınca ay
+  toplamına döner; ay toplamı yoksa fark da yoktur; yıl hedefi çeyrek hedeflerinin toplamıdır, elle girilmez.
+  v1'de mali yıl takvim yılıdır, çeyrekler takvim çeyrekleridir (S2; mali yıl ayarı B-35).
 - **BR-8:** Her hedef değişikliği tarihçelenir (kim, ne zaman, eski değer). EventLog salt eklenir.
+  Spec 0006: değişen her dönem için bir `target.changed` olayı {dönem, eski, yeni, geçmiş dönem düzeltmesi};
+  tarihçe bu olaylardan okunur, ayrı tablo yoktur. Biten ayın (içinde bulunulan aydan önceki) ya da biten
+  çeyreğin hedefini değiştirmek ya da kaldırmak geçmiş dönem düzeltmesidir; biten döneme ilk giriş değildir
+  (BR-12 emsali). İlk girişten sonra en az bir kez değişen dönem "değişti" işareti taşır.
 - **BR-9:** Dağıtım: satırların toplamı her zaman sözleşme tutarına eşittir. N eşit taksitte her taksit
   kuruşa aşağı kesilir (`floor(tutar × 100 / N) / 100`), kalan kuruş farkı son taksite eklenir; sözleşme
   tutarı N kuruştan azsa N reddedilir (`docs/conventions.md`, Data rules; spec 0004, G1).

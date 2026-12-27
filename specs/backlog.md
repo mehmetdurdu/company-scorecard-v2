@@ -77,3 +77,7 @@ fix-2 lands here with `Deferred by: auto`). Nothing lands here without that deci
 - **B-32** — Seed'de "kuruşlu yarıda fazla kuruş kalan satırda kalır" (Req. 14) kuralı demo tutarları çift kuruş olduğu için hiç tetiklenmiyor ve sınanmıyor — Source: spec 0005, VERIFY round 1, L-3 (`src/ScoreCard.Infrastructure/Seed/DemoSeeder.cs`) — Severity: Low
 
 - **B-33** — 1280 px'te İşler listesi sıkışıyor: A-5'in `.split-jobs` panele yer açınca liste 620 → 508 px, ilk sütun 166 → 100 px; uzun iş adları 4 satıra bölünüyor, satırlar 108–141 px. Taşma yok, okunuyor. Liste sütunlarına en küçük genişlik ya da panel/liste oranı ayarı — Source: spec 0005, VERIFY round 2, L-1 (`web/src/styles/app.css` `.split-jobs`) — Severity: Low
+
+- **B-34** — Karne önbelleği: karne her açılışta hesaplanır (hedef kartı ve geciken kartı birer toplu sorgu); `SaveTargets`, tahsilat ve geri alma komutları dönemin karne anahtarlarını düşürmeli (`docs/architecture.md`) — Source: spec 0006, plan R5 — Severity: —
+
+- **B-35** — Mali yıl başlangıcı kurum ayarı: v1'de mali yıl takvim yılı, çeyrekler takvim çeyrekleri; ayarla hedef yılı ve karne çeyreği mali yıla göre kayar — Source: spec 0006, S2 — Severity: —
