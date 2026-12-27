@@ -75,3 +75,5 @@ fix-2 lands here with `Deferred by: auto`). Nothing lands here without that deci
 - **B-31** — Aynı `Position`'da iki satır olursa (kalan satır tahsil edilen satırla aynı konumu alırsa) sıra fiziksel sıraya kalır ve bunu yakalayan test yok; testler konumların benzersizliğini de assert edebilir — Source: spec 0005, VERIFY round 1, L-2 (`src/ScoreCard.Application/Jobs/CollectRevenueLine.cs:64,72`, `GetJob.cs:116`) — Severity: Low
 
 - **B-32** — Seed'de "kuruşlu yarıda fazla kuruş kalan satırda kalır" (Req. 14) kuralı demo tutarları çift kuruş olduğu için hiç tetiklenmiyor ve sınanmıyor — Source: spec 0005, VERIFY round 1, L-3 (`src/ScoreCard.Infrastructure/Seed/DemoSeeder.cs`) — Severity: Low
+
+- **B-33** — 1280 px'te İşler listesi sıkışıyor: A-5'in `.split-jobs` panele yer açınca liste 620 → 508 px, ilk sütun 166 → 100 px; uzun iş adları 4 satıra bölünüyor, satırlar 108–141 px. Taşma yok, okunuyor. Liste sütunlarına en küçük genişlik ya da panel/liste oranı ayarı — Source: spec 0005, VERIFY round 2, L-1 (`web/src/styles/app.css` `.split-jobs`) — Severity: Low
