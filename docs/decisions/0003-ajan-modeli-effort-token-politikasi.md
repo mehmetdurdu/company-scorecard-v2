@@ -31,7 +31,8 @@ düşürmek.
 ## Decision
 
 Üç katmanlı bir politika uygularız: (1) her özellik SHIP'ten sonra yeni oturumda başlar; (2) israfı kaynağında önleriz
-— arayüz BUILD'de ölçülür, küçük düzeltme diff'leri yeni ve dar bir reviewer'a gider, alt ajan raporları kısadır; (3) işler aşağıdaki model × effort tablosuyla dağıtılır.
+— arayüz BUILD'de ölçülür, küçük düzeltme diff'leri yeni ve dar bir reviewer'a gider, plan check'ten önce plan kendi
+listesine göre gözden geçirilir, alt ajan raporları kısadır; (3) işler aşağıdaki model × effort tablosuyla dağıtılır.
 Ayrıca bir kapının doğal mekanik devamı ayrıca onay istemez; kapılar ve mockup'lar aynen kalır.
 
 **1. Oturum disiplini.** Bir özellik SHIP'e ulaşınca oturum kapanır (`/clear`); sonraki iş yeni oturumda "nerde
@@ -44,8 +45,8 @@ oynatılmaz.
 - Bir düzeltme turunun diff'i küçük ve iş mantığına dokunmuyorsa (stil, test düzeni, metin) yeniden inceleme, önceki
   reviewer'ı devam ettirerek değil, yalnız diff, bulgu ve ilgili spec maddesiyle başlatılan yeni bir reviewer'la yapılır.
   Para, tenant, yetki ya da eşzamanlılık koduna dokunan düzeltme diff'leri "küçük" sayılmaz.
-- Plan, yazan tarafından ayrıca gözden geçirilmeden doğrudan bağımsız plan check'e gider (insan kararı, 2026-12-27:
-  öz gözden geçirme ek tur ve token getirir; bağımsız check zaten aynı listeyi uygular).
+- Plan, bağımsız plan check'e gitmeden önce `prompts/review.md` §Plan check listesine göre yazan tarafından gözden
+  geçirilir; bağımsız check yine yapılır.
 - Alt ajanlardan rapor olarak kriter ↔ kanıt tablosu, bulgular (kelimesi kelimesine) ve başlatılan/durdurulan süreçler
   istenir; kanıt anlatısı kısa tutulur.
 
