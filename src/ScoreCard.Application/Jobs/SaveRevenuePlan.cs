@@ -11,7 +11,8 @@ namespace ScoreCard.Application.Jobs;
 /// "Planı kaydet" (spec 0004, Requirements 1, 3, 5, 6, 8–10): sets or replaces the job's whole plan, based on the job's
 /// version. Order: the job (another organization's → not found, L-1), a final job (→ "İş sonuçlanmış", even when the
 /// version is old — Requirement 8), the version (→ "siz bakarken değişti"), then the plan rules. The old lines are
-/// removed, the new ones added, the job row and the event lines written in one save: all or nothing.
+/// removed, the new ones added, the job row and the event lines written in one save: all or nothing. Spec 0005,
+/// Requirement 6: collected lines are kept — they must come back unchanged, by id — and only move to their new place.
 /// </summary>
 public sealed record SaveRevenuePlan(
     Guid JobId,
@@ -62,17 +63,29 @@ public sealed class SaveRevenuePlanHandler(IAppDbContext db, ICurrentUser curren
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
         var before = stored.Select(l => l.ToPlanLine()).ToList();
+        var collected = stored.Where(l => l.IsCollected).ToDictionary(l => l.Id);
         var change = job.SetRevenuePlan(
             template.Value, command.Installments, first.Value, RevenuePlanInput.Lines(command.Lines), before, now!.Today,
-            now.Now, currentUser.UserId);
+            now.Now, currentUser.UserId, collected.Values.Select(l => l.ToCollectedLine()).ToList());
         if (!change.IsSuccess)
         {
             return change.Error!;
         }
 
         var plan = change.Value;
-        db.RevenueLines.RemoveRange(stored);
-        db.RevenueLines.AddRange(RevenueLine.For(job, plan.Lines));
+        db.RevenueLines.RemoveRange(stored.Where(l => !l.IsCollected));
+        for (var i = 0; i < plan.Lines.Count; i++)
+        {
+            if (plan.IdAt(i) is { } id)
+            {
+                collected[id].MoveTo(i);
+            }
+            else
+            {
+                db.RevenueLines.Add(RevenueLine.Pending(job, plan.Lines[i], i));
+            }
+        }
+
         db.EventLog.Add(JobEvents.Of(job, plan.IsFirst ? "job.revenue-plan-set" : "job.revenue-plan-changed", currentUser, now.Now, new
         {
             template = plan.Template.ToString(),

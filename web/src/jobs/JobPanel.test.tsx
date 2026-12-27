@@ -2,7 +2,16 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import type { Role } from '../scorecard/useScorecard';
-import { emptyScorecard, jobDetail, jobList, problem, samplePlan, server, token } from '../test/handlers';
+import {
+  emptyScorecard,
+  jobDetail,
+  jobList,
+  planLine,
+  problem,
+  samplePlan,
+  server,
+  token,
+} from '../test/handlers';
 import { renderApp } from '../test/render';
 import type { JobDetail } from './api';
 
@@ -257,8 +266,24 @@ describe('JobPanel — gelir planı (spec 0004)', () => {
         revenuePlan: samplePlan({
           installments: 2,
           lines: [
-            { period: '2026-12', amount: '387499.99', status: 'Pending', overdue: false },
-            { period: '2027-01', amount: '387500.01', status: 'Pending', overdue: false },
+            {
+              id: 'l-1',
+              period: '2026-12',
+              amount: '387499.99',
+              status: 'Pending',
+              overdue: false,
+              collectedOn: null,
+              note: null,
+            },
+            {
+              id: 'l-2',
+              period: '2027-01',
+              amount: '387500.01',
+              status: 'Pending',
+              overdue: false,
+              collectedOn: null,
+              note: null,
+            },
           ],
           total: '775000.00',
         }),
@@ -309,5 +334,225 @@ describe('JobPanel — gelir planı (spec 0004)', () => {
     showJob(jobDetail({ status: 'Cancelled', closedOn: '2026-12-20', canEdit: false, canEditPlan: false }));
     renderApp('/isler');
     expect(within(await panel()).queryByRole('button', { name: 'Gelir planı kur' })).not.toBeInTheDocument();
+  });
+});
+
+describe('JobPanel — tahsilat (spec 0005)', () => {
+  /** Ekim collected with a note, Kasım split (₺50.000 collected, the rest GECİKTİ), Aralık pending. */
+  const collectedPlan = (over: Partial<JobDetail> = {}) =>
+    jobDetail({
+      contractAmount: '285000.00',
+      hasRevenuePlan: true,
+      canCollect: true,
+      revenuePlan: samplePlan({
+        template: 'Manual',
+        lines: [
+          planLine({ id: 'l-1', period: '2026-10', collectedOn: '2026-11-02' }),
+          planLine({
+            id: 'l-2',
+            period: '2026-11',
+            amount: '50000.00',
+            collectedOn: '2026-12-20',
+            note: 'havale, kısmi',
+          }),
+          planLine({ id: 'l-3', period: '2026-11', amount: '45000.00', overdue: true }),
+          planLine({ id: 'l-4', period: '2026-12' }),
+        ],
+        collected: '145000.00',
+        overdue: '45000.00',
+        remaining: '140000.00',
+      }),
+      ...over,
+    });
+
+  const planRegion = async () => within(await panel()).getByRole('region', { name: 'Gelir planı' });
+
+  it('S-1: TAHSİL EDİLDİ with its date and note, the split shown as two lines, the three sums and a button per line', async () => {
+    showJob(collectedPlan());
+    renderApp('/isler');
+    const plan = await planRegion();
+
+    const rows = within(plan).getAllByRole('row');
+    expect(rows[0]).toHaveTextContent('DÖNEMPLANLANANDURUMTAHSİLAT TARİHİ');
+    expect(rows[1]).toHaveTextContent('Ekim 2026₺95.000TAHSİL EDİLDİ02.11.2026');
+    expect(rows[2]).toHaveTextContent('Kasım 2026₺50.000TAHSİL EDİLDİ20.12.2026 · Not: "havale, kısmi"');
+    expect(rows[3]).toHaveTextContent('Kasım 2026₺45.000GECİKTİ');
+    expect(rows[3]).toHaveTextContent('Tahsil edilmedi');
+    expect(rows[4]).toHaveTextContent('Aralık 2026₺95.000BEKLİYOR');
+    expect(rows[5]).toHaveTextContent('Toplam₺285.000= sözleşme tutarı');
+    expect(within(plan).getByRole('status')).toHaveTextContent(
+      'Tahsil edilen ₺145.000Geciken ₺45.000Kalan ₺140.000',
+    );
+    expect(
+      within(rows[1] as HTMLElement).getByRole('button', { name: 'Ekim 2026: Tahsilatı geri al' }),
+    ).toHaveTextContent(/^Tahsilatı geri al$/); // review round 1, L-1: the spec's text, inside the accessible name
+    expect(
+      within(rows[3] as HTMLElement).getByRole('button', { name: 'Kasım 2026 satırını tahsil et' }),
+    ).toBeInTheDocument();
+    expect(
+      within(rows[4] as HTMLElement).getByRole('button', { name: 'Aralık 2026 satırını tahsil et' }),
+    ).toBeInTheDocument();
+  });
+
+  it('S-5: "Tahsilat geri alınsın mı?" names the line and the past-period correction; "Geri al" sends the version; the focus comes back', async () => {
+    let sent: { url: string; body: unknown } | null = null;
+    const undone = collectedPlan({
+      version: 12,
+      revenuePlan: samplePlan({
+        template: 'Manual',
+        lines: [
+          planLine({ id: 'l-1', period: '2026-10', overdue: true }),
+          planLine({ id: 'l-4', period: '2026-12' }),
+        ],
+        collected: '0.00',
+        overdue: '95000.00',
+        remaining: '190000.00',
+        total: '190000.00',
+      }),
+    });
+    showJob(collectedPlan());
+    server.use(
+      http.post('*/api/jobs/:id/revenue-lines/:lineId/undo-collection', async ({ request }) => {
+        sent = { url: new URL(request.url).pathname, body: await request.json() };
+        server.use(http.get('*/api/jobs/:id', () => HttpResponse.json(undone)));
+        return HttpResponse.json(undone);
+      }),
+    );
+    renderApp('/isler');
+    const user = userEvent.setup();
+    const plan = await planRegion();
+
+    await user.click(within(plan).getByRole('button', { name: 'Ekim 2026: Tahsilatı geri al' }));
+    const dialog = screen.getByRole('alertdialog', { name: 'Tahsilat geri alınsın mı?' });
+    await waitFor(() =>
+      expect(dialog).toHaveAccessibleDescription(
+        'Ekim 2026 · ₺95.000 · 02.11.2026 tahsilatı kaldırılır, satır BEKLİYOR\'a döner. Geçmiş döneme düştüğü için "geçmiş dönem düzeltmesi" olarak kaydedilir.',
+      ),
+    );
+    expect(within(dialog).getByRole('button', { name: 'Vazgeç' })).toHaveFocus();
+    await user.click(within(dialog).getByRole('button', { name: 'Geri al' }));
+
+    const again = await screen.findByRole('button', { name: 'Ekim 2026 satırını tahsil et' });
+    expect(sent).toEqual({ url: '/api/jobs/j-4/revenue-lines/l-1/undo-collection', body: { version: 11 } });
+    await waitFor(() => expect(again).toHaveFocus());
+    expect(await screen.findByText(/^Tahsilat geri alındı\./)).toBeInTheDocument();
+  });
+
+  it('S-5: a line of this month says nothing of a correction; "Vazgeç" and Escape close the confirmation, the focus returns', async () => {
+    showJob(
+      collectedPlan({
+        revenuePlan: samplePlan({
+          lines: [planLine({ id: 'l-9', period: '2026-12', collectedOn: '2026-12-20' })],
+          collected: '95000.00',
+          overdue: '0.00',
+          remaining: '0.00',
+          total: '95000.00',
+        }),
+      }),
+    );
+    renderApp('/isler');
+    const user = userEvent.setup();
+    const plan = await planRegion();
+    const trigger = within(plan).getByRole('button', { name: 'Aralık 2026: Tahsilatı geri al' });
+
+    await user.click(trigger);
+    const dialog = screen.getByRole('alertdialog', { name: 'Tahsilat geri alınsın mı?' });
+    await waitFor(() => expect(dialog).toHaveTextContent("tahsilatı kaldırılır, satır BEKLİYOR'a döner."));
+    expect(dialog).not.toHaveTextContent('geçmiş dönem düzeltmesi');
+    await user.click(within(dialog).getByRole('button', { name: 'Vazgeç' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+
+    await user.click(trigger);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+  });
+
+  it('S-7 on undo: someone changed the job — "Tahsilat işlenmedi" and "Güncel hali göster"', async () => {
+    showJob(collectedPlan());
+    server.use(
+      http.post('*/api/jobs/:id/revenue-lines/:lineId/undo-collection', () =>
+        problem(409, 'job/conflict', 'Bu iş siz bakarken değişti. Güncel hali görüp yeniden deneyin.'),
+      ),
+    );
+    renderApp('/isler');
+    const user = userEvent.setup();
+    const plan = await planRegion();
+
+    await user.click(within(plan).getByRole('button', { name: 'Ekim 2026: Tahsilatı geri al' }));
+    const dialog = screen.getByRole('alertdialog', { name: 'Tahsilat geri alınsın mı?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Geri al' }));
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'Bu iş siz bakarken değişti. Tahsilat işlenmedi.',
+    );
+    expect(within(dialog).getByRole('button', { name: 'Güncel hali göster' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Geri al' })).toBeDisabled();
+  });
+
+  it('S-8: Sales reads the statuses, dates, notes and sums — no button', async () => {
+    showJob(collectedPlan({ canCollect: false, canEdit: false, canEditPlan: false }), 'Sales');
+    renderApp('/isler');
+    const plan = await planRegion();
+
+    expect(plan).toHaveTextContent('Ekim 2026₺95.000TAHSİL EDİLDİ02.11.2026');
+    expect(plan).toHaveTextContent('"havale, kısmi"');
+    expect(within(plan).getByRole('status')).toHaveTextContent('Tahsil edilen ₺145.000');
+    expect(within(plan).queryByRole('button')).not.toBeInTheDocument();
+    expect(within(plan).getAllByRole('columnheader')).toHaveLength(4);
+    expect(plan).toHaveTextContent('Tahsilatı Sahip ve Finans işler.');
+  });
+
+  it('S-8: an İPTAL job keeps its collections read-only and says why', async () => {
+    showJob(
+      collectedPlan({
+        status: 'Cancelled',
+        closedOn: '2026-12-10',
+        canEdit: false,
+        canEditPlan: false,
+        canCollect: false,
+      }),
+    );
+    renderApp('/isler');
+    const plan = await planRegion();
+
+    expect(plan).toHaveTextContent('Ekim 2026₺95.000TAHSİL EDİLDİ02.11.2026');
+    expect(within(plan).queryByRole('button')).not.toBeInTheDocument();
+    expect(plan).toHaveTextContent('İş iptal edilmiş; tahsilat işlenemez.');
+  });
+
+  it('TAMAMLANDI: collections go on, the plan editor stays closed', async () => {
+    showJob(
+      collectedPlan({ status: 'Completed', closedOn: '2026-12-10', canEdit: false, canEditPlan: false }),
+    );
+    renderApp('/isler');
+    const region = await panel();
+
+    expect(
+      within(region).getByRole('button', { name: 'Aralık 2026 satırını tahsil et' }),
+    ).toBeInTheDocument();
+    expect(within(region).queryByRole('button', { name: 'Planı düzenle' })).not.toBeInTheDocument();
+    expect(region).toHaveTextContent('İş sonuçlanmış; gelir planı değiştirilemez.');
+  });
+
+  it('the whole plan collected: "Planın tamamı tahsil edildi." and no "Planı düzenle"', async () => {
+    showJob(
+      collectedPlan({
+        canEditPlan: false,
+        revenuePlan: samplePlan({
+          lines: [planLine({ id: 'l-9', period: '2026-12', amount: '285000.00', collectedOn: '2026-12-20' })],
+          collected: '285000.00',
+          overdue: '0.00',
+          remaining: '0.00',
+        }),
+      }),
+    );
+    renderApp('/isler');
+    const region = await panel();
+
+    expect(region).toHaveTextContent('Planın tamamı tahsil edildi.');
+    expect(within(region).queryByRole('button', { name: 'Planı düzenle' })).not.toBeInTheDocument();
+    expect(within(region).getByRole('status')).toHaveTextContent('Tahsil edilen ₺285.000Geciken ₺0Kalan ₺0');
   });
 });

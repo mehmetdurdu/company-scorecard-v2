@@ -8,11 +8,16 @@ import {
   type AllocationTemplate,
   type JobDetail,
   type PlanLineInput,
+  type RevenueLine,
   type RevenuePlanPreview,
 } from './api';
 import { useLinesPreview, useSavePlan } from './useRevenuePlan';
 
-type Row = { id: number; period: string; amount: string };
+/**
+ * An editor line. A collected one (spec 0005, S-6) is `locked`: it keeps its line id and the stored amount, and it
+ * goes back to the server unchanged — it cannot be removed, its period and amount are not fields.
+ */
+type Row = { id: number; period: string; amount: string; lineId?: string; locked?: boolean };
 
 type Props = {
   job: JobDetail;
@@ -27,13 +32,21 @@ let nextRowId = 1;
 const row = (period: string, amount: string): Row => ({ id: nextRowId++, period, amount });
 
 /** What a row sends: the amount as a decimal string, or the text as typed so the server names the error. */
-const lineOf = (r: Row): PlanLineInput => ({
-  period: r.period,
-  amount: parseTryInput(r.amount) ?? r.amount.trim(),
-});
+const lineOf = (r: Row): PlanLineInput =>
+  r.locked
+    ? { period: r.period, amount: r.amount, id: r.lineId }
+    : { period: r.period, amount: parseTryInput(r.amount) ?? r.amount.trim() };
 
 const rowsOf = (lines: { period: string; amount: string }[]) =>
   lines.map((l) => row(l.period, formatTryInput(l.amount)));
+
+/** The stored plan's rows: collected lines locked, as stored; pending lines editable. */
+const storedRows = (lines: RevenueLine[]) =>
+  lines.map((l) =>
+    l.status === 'Collected'
+      ? { ...row(l.period, l.amount), lineId: l.id, locked: true }
+      : row(l.period, formatTryInput(l.amount)),
+  );
 
 /** Why the plan cannot be written at all (S-7, S-9, S-10): the editor then offers only the way out. */
 function blockOf(error: unknown): 'conflict' | 'closed' | 'forbidden' | null {
@@ -56,7 +69,7 @@ export function RevenuePlanEditor({ job, onSaved, onCancel, onShowLatest }: Prop
   const [template, setTemplate] = useState<AllocationTemplate>(plan?.template ?? 'OneTime');
   const [installments, setInstallments] = useState(plan?.installments?.toString() ?? '');
   const [firstPeriod, setFirstPeriod] = useState(plan?.firstPeriod ?? start);
-  const [rows, setRows] = useState<Row[]>(() => rowsOf(plan?.lines ?? []));
+  const [rows, setRows] = useState<Row[]>(() => storedRows(plan?.lines ?? []));
   const [confirming, setConfirming] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [templateFailure, setTemplateFailure] = useState<ApiError | null>(null);
@@ -64,6 +77,8 @@ export function RevenuePlanEditor({ job, onSaved, onCancel, onShowLatest }: Prop
   const lines = useMemo(() => rows.map(lineOf), [rows]);
   const { preview, error: previewFailure, checking, prime } = useLinesPreview(job.id, lines);
   const save = useSavePlan(job);
+  const locked = rows.filter((r) => r.locked);
+  const pendingCount = rows.length - locked.length;
   const saveFailure = save.error instanceof ApiError ? save.error : null;
   const block = blockOf(saveFailure) ?? blockOf(previewFailure) ?? blockOf(templateFailure);
   const periods = useMemo(() => planPeriods(job.startDate), [job.startDate]);
@@ -112,7 +127,8 @@ export function RevenuePlanEditor({ job, onSaved, onCancel, onShowLatest }: Prop
         installments: equal ? Number(installments.trim()) : null,
         firstPeriod,
       });
-      const next = rowsOf(made.lines);
+      // A template plans what is left (spec 0005, Requirement 6): the collected lines stay, the made ones follow.
+      const next = [...locked, ...rowsOf(made.lines)];
       prime(next.map(lineOf), made);
       changeRows(next);
     } catch (error) {
@@ -122,7 +138,7 @@ export function RevenuePlanEditor({ job, onSaved, onCancel, onShowLatest }: Prop
     }
   };
 
-  const askGenerate = () => (rows.length > 0 ? setConfirming(true) : void generate());
+  const askGenerate = () => (pendingCount > 0 ? setConfirming(true) : void generate());
 
   const updateRow = (rowId: number, change: Partial<Row>) =>
     changeRows(rows.map((r) => (r.id === rowId ? { ...r, ...change } : r)));
@@ -163,6 +179,12 @@ export function RevenuePlanEditor({ job, onSaved, onCancel, onShowLatest }: Prop
           Sözleşme tutarı <b>{formatTry(job.contractAmount)}</b> · Başlangıç {formatDate(job.startDate)} · KDV
           hariç
         </p>
+        {plan && locked.length > 0 && (
+          <p className="small plan-remaining">
+            Tahsil edilen {formatTry(plan.collected)} ·{' '}
+            <b>dağıtılacak kalan {formatTry(preview?.remaining ?? plan.remaining)}</b>
+          </p>
+        )}
       </div>
 
       <fieldset className="choices plan-templates" disabled={busy}>
@@ -215,12 +237,18 @@ export function RevenuePlanEditor({ job, onSaved, onCancel, onShowLatest }: Prop
           <button type="button" className="btn-outline btn-accent" onClick={askGenerate} disabled={busy}>
             {generating ? 'Oluşturuluyor…' : 'Satırları oluştur'}
           </button>
+          {locked.length > 0 && (
+            <p className="muted tiny plan-params-note">
+              Şablon kalan tutara uygulanır; tahsil edilmiş satırlar değişmez.
+            </p>
+          )}
         </div>
       )}
 
       {confirming && (
         <RegenerateConfirm
-          count={rows.length}
+          count={pendingCount}
+          keepsCollected={locked.length > 0}
           onConfirm={() => void generate()}
           onCancel={() => setConfirming(false)}
         />
@@ -232,20 +260,24 @@ export function RevenuePlanEditor({ job, onSaved, onCancel, onShowLatest }: Prop
           <span className="num">TUTAR (₺)</span>
           <span />
         </div>
-        {rows.map((r, index) => (
-          <LineRow
-            key={r.id}
-            row={r}
-            index={index}
-            idPrefix={id}
-            options={periodOptions}
-            periodError={fieldError(`lines[${index}].period`)}
-            amountError={fieldError(`lines[${index}].amount`)}
-            disabled={busy}
-            onChange={updateRow}
-            onRemove={(rowId) => changeRows(rows.filter((x) => x.id !== rowId))}
-          />
-        ))}
+        {rows.map((r, index) =>
+          r.locked ? (
+            <LockedRow key={r.id} row={r} index={index} />
+          ) : (
+            <LineRow
+              key={r.id}
+              row={r}
+              index={index}
+              idPrefix={id}
+              options={periodOptions}
+              periodError={fieldError(`lines[${index}].period`)}
+              amountError={fieldError(`lines[${index}].amount`)}
+              disabled={busy}
+              onChange={updateRow}
+              onRemove={(rowId) => changeRows(rows.filter((x) => x.id !== rowId))}
+            />
+          ),
+        )}
         <div className="plan-line-add">
           <button type="button" className="btn-dashed" onClick={addRow} disabled={busy || rows.length >= 120}>
             + Satır ekle
@@ -391,6 +423,23 @@ const LineRow = memo(function LineRow({
   );
 });
 
+/** S-6: a collected line — read-only, labelled by its position like the others; it cannot be removed. */
+function LockedRow({ row: r, index }: { row: Row; index: number }) {
+  return (
+    <div
+      className="plan-line plan-line-locked"
+      role="group"
+      aria-label={`${index + 1}. satır, tahsil edildi`}
+    >
+      <span className="plan-locked-period">{formatPeriod(r.period)}</span>
+      <span className="num strong">{formatTry(r.amount)}</span>
+      <span className="plan-locked-status">
+        <span className="badge badge-collected">TAHSİL EDİLDİ</span>
+      </span>
+    </div>
+  );
+}
+
 /** The live total (S-3, S-4): the server's figures, announced to screen readers as they change. */
 function Total({
   rows,
@@ -434,10 +483,12 @@ function Total({
 /** S-5: re-applying the template replaces the editor's lines; nothing is saved until "Planı kaydet". */
 function RegenerateConfirm({
   count,
+  keepsCollected,
   onConfirm,
   onCancel,
 }: {
   count: number;
+  keepsCollected: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
@@ -458,7 +509,8 @@ function RegenerateConfirm({
         Satırlar yeniden oluşturulsun mu?
       </div>
       <p id={`${id}-d`} className="muted small">
-        Editördeki {count} satır silinip seçilen şablonla yeniden oluşturulur. Kaydetmeden plan değişmez.
+        Editördeki {count} satır silinip seçilen şablonla yeniden oluşturulur.
+        {keepsCollected && ' Tahsil edilmiş satırlar olduğu gibi kalır.'} Kaydetmeden plan değişmez.
       </p>
       <div className="actions-end">
         <button type="button" className="btn-outline" onClick={onCancel}>

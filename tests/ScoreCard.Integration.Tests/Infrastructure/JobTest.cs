@@ -58,6 +58,50 @@ public abstract class JobTest(ApiFixture fixture) : QuoteTest(fixture)
             .Select(l => (l.GetProperty("period").GetString()!, l.GetProperty("amount").GetString()!))
             .ToList();
 
+    /// <summary>A collected line sent back with its id (spec 0005, Requirement 6).</summary>
+    protected static object Line(string period, string amount, Guid id) => new { period, amount, id };
+
+    /// <summary>"Tahsilatı kaydet" on the job's current version (spec 0005).</summary>
+    protected static Task<HttpResponseMessage> CollectAsync(
+        Session session, JsonElement job, Guid lineId, string amount, string? collectedOn = Today, string? note = null,
+        uint? version = null) =>
+        SendAsync(session, HttpMethod.Post, $"/api/jobs/{Id(job)}/revenue-lines/{lineId}/collect",
+            new { version = version ?? Version(job), collectedOn, amount, note });
+
+    /// <summary>"Tahsilatı geri al" on the job's current version (spec 0005).</summary>
+    protected static Task<HttpResponseMessage> UndoAsync(Session session, JsonElement job, Guid lineId, uint? version = null) =>
+        SendAsync(session, HttpMethod.Post, $"/api/jobs/{Id(job)}/revenue-lines/{lineId}/undo-collection",
+            new { version = version ?? Version(job) });
+
+    /// <summary>Opens a direct job and gives it a plan of equal lines (default: 3 × ₺95.000 from October 2026, today December).</summary>
+    protected static async Task<JsonElement> PlannedJobAsync(
+        Session session, string amount = "285000.00", params (string Period, string Amount)[] lines)
+    {
+        var job = await OpenDirectForAsync(session, amount: amount);
+        lines = lines.Length > 0 ? lines : [("2026-10", "95000"), ("2026-11", "95000"), ("2026-12", "95000")];
+        var response = await SavePlanAsync(session, job, "Manual", [.. lines.Select(l => Line(l.Period, l.Amount))]);
+        response.EnsureSuccessStatusCode();
+        return await JsonAsync(response);
+    }
+
+    protected static JsonElement PlanLine(JsonElement job, int index) => job.GetProperty("revenuePlan").GetProperty("lines")[index];
+
+    protected static Guid LineId(JsonElement job, int index) => PlanLine(job, index).GetProperty("id").GetGuid();
+
+    /// <summary>The plan's lines as "period amount status" in plan order (spec 0005).</summary>
+    protected static IReadOnlyList<string> PlanRows(JsonElement job) =>
+        job.GetProperty("revenuePlan").GetProperty("lines").EnumerateArray()
+            .Select(l => $"{l.GetProperty("period").GetString()} {l.GetProperty("amount").GetString()} {l.GetProperty("status").GetString()}")
+            .ToList();
+
+    /// <summary>Tahsil edilen, Geciken, Kalan, Toplam as the API gives them (AD-6: never computed by the client).</summary>
+    protected static (string Collected, string Overdue, string Remaining, string Total) PlanTotals(JsonElement job)
+    {
+        var plan = job.GetProperty("revenuePlan");
+        return (plan.GetProperty("collected").GetString()!, plan.GetProperty("overdue").GetString()!,
+            plan.GetProperty("remaining").GetString()!, plan.GetProperty("total").GetString()!);
+    }
+
     protected async Task<int> LineCountAsync(Guid tenant, Guid jobId)
     {
         await using var db = ContextFor(tenant);

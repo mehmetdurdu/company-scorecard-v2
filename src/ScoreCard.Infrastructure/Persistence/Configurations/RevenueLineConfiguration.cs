@@ -17,6 +17,7 @@ internal sealed class RevenueLineConfiguration : IEntityTypeConfiguration<Revenu
         builder.Property(l => l.Period).HasConversion(PeriodConversion.Converter).HasColumnType("date"); // the month's 1st (plan R4)
         builder.Property(l => l.Amount).HasPrecision(18, 2);
         builder.Property(l => l.Status).HasConversion<string>().HasMaxLength(16);
+        builder.Property(l => l.CollectionNote).HasMaxLength(500); // spec 0005, G2
         builder.HasIndex(l => new { l.TenantId, l.JobId });
         builder.HasOne<Organization>().WithMany().HasForeignKey(l => l.TenantId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Job>().WithMany().HasForeignKey(l => l.JobId).OnDelete(DeleteBehavior.Restrict);

@@ -65,3 +65,15 @@ fix-2 lands here with `Deferred by: auto`). Nothing lands here without that deci
   — Recommendation: boş tutarlı satırı önizlemeye göndermeden "eksik" say ya da hatayı alana dokunulunca göster — Deferred by: MehmetDurdu25, 2026-12-26, kurallar ve kayıt doğru; UX inceliği
 - **B-27** — Gelir planı editörü: satır sütunları `rem`, alt alta dizilme eşiği `px` (`@container plan-lines (max-width: 379px)`); tarayıcı varsayılan yazı boyutu büyütülünce (ör. 20 px) 380–455 px kutularda satır taşar, `overflow: hidden` ile "Satırı sil" kırpılabilir; ayrıca masaüstünde 1440 px'te kutu eşiğin yalnız 1 px üstünde (380 px), 1280–1430 px'te satırlar alt alta dizilir ve sütun başlığı gizlenir — Source: spec 0004, review round 4, I-1; VERIFY round 2, I-1 (`web/src/styles/app.css` .plan-line, @container) — Severity: Info
   — Recommendation: eşiği rem ver (ör. `max-width: 23.7rem`) ya da sütunları px'e çevir; panel/editör genişliğini tasarım kararı olarak ele al — Deferred by: MehmetDurdu25, 2026-12-26, varsayılan yazı boyutunda AC-14 sağlanıyor; 4. düzeltme turu R-06 ister
+
+- **B-28** — Tahsilat komutları: `CollectionLines.FindAsync` işi yükler ama döndürmez, handler işi ikinci kez sorgular (fazladan bir veritabanı gidiş-dönüşü); `Job.RecordCollection` dönüşü (`Error?`) yok sayılır — bugün ulaşılamaz (İPTAL önce reddedilir) — Source: spec 0005, review round 1, I-1 (`src/ScoreCard.Application/Jobs/CollectRevenueLine.cs:62`, `UncollectRevenueLine.cs:54`) — Severity: Info
+
+- **B-29** — Panel kod yorumu geri alma düğmesini eski metniyle ("Geri al") anıyor; düğme artık "Tahsilatı geri al" — Source: spec 0005, review round 2, I-1 (`web/src/jobs/JobPanel.tsx:93`) — Severity: Info
+
+- **B-30** — `CollectionConcurrencyTests::ParallelCollections_OneWins_TotalKept` yarışı olasılıksal sınar: `CollectRevenueLine` içindeki `DbUpdateConcurrencyException` yakalaması kaldırılınca sınıf koşusunda yeşil kalabiliyor (tek başına 3/3 kırmızı); istekler bir bariyerle aynı anda okutulursa yarış deterministik olur — Source: spec 0005, VERIFY round 1, L-1 (`tests/ScoreCard.Integration.Tests/CollectionConcurrencyTests.cs:35-50`) — Severity: Low
+
+- **B-31** — Aynı `Position`'da iki satır olursa (kalan satır tahsil edilen satırla aynı konumu alırsa) sıra fiziksel sıraya kalır ve bunu yakalayan test yok; testler konumların benzersizliğini de assert edebilir — Source: spec 0005, VERIFY round 1, L-2 (`src/ScoreCard.Application/Jobs/CollectRevenueLine.cs:64,72`, `GetJob.cs:116`) — Severity: Low
+
+- **B-32** — Seed'de "kuruşlu yarıda fazla kuruş kalan satırda kalır" (Req. 14) kuralı demo tutarları çift kuruş olduğu için hiç tetiklenmiyor ve sınanmıyor — Source: spec 0005, VERIFY round 1, L-3 (`src/ScoreCard.Infrastructure/Seed/DemoSeeder.cs`) — Severity: Low
+
+- **B-33** — 1280 px'te İşler listesi sıkışıyor: A-5'in `.split-jobs` panele yer açınca liste 620 → 508 px, ilk sütun 166 → 100 px; uzun iş adları 4 satıra bölünüyor, satırlar 108–141 px. Taşma yok, okunuyor. Liste sütunlarına en küçük genişlik ya da panel/liste oranı ayarı — Source: spec 0005, VERIFY round 2, L-1 (`web/src/styles/app.css` `.split-jobs`) — Severity: Low

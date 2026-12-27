@@ -7,18 +7,31 @@ namespace ScoreCard.Domain.Jobs;
 /// <summary>One planned line before it is stored: a period and an amount (kuruş, two decimals at most).</summary>
 public readonly record struct PlanLine(Period Period, decimal Amount);
 
+/// <summary>A collected line as the plan editor must send it back unchanged (spec 0005, Requirement 6).</summary>
+public readonly record struct CollectedLine(Guid Id, Period Period, decimal Amount);
+
 /// <summary>
 /// What a plan save did (<see cref="Job.SetRevenuePlan"/>): the template kept, the lines in plan order, whether it was
 /// the first plan, and the past periods it touched — non-empty means a past-period correction (BR-12, G3).
+/// <see cref="LineIds"/> runs beside <see cref="Lines"/>: a collected line's id, null for a new pending line (spec 0005).
 /// </summary>
 public sealed record RevenuePlanChange(
-    AllocationTemplate Template, IReadOnlyList<PlanLine> Lines, bool IsFirst, IReadOnlyList<Period> PastPeriodsTouched)
+    AllocationTemplate Template,
+    IReadOnlyList<PlanLine> Lines,
+    bool IsFirst,
+    IReadOnlyList<Period> PastPeriodsTouched,
+    IReadOnlyList<Guid?>? LineIds = null)
 {
     public bool IsPastPeriodCorrection => PastPeriodsTouched.Count > 0;
+
+    public Guid? IdAt(int index) => LineIds is { } ids ? ids[index] : null;
 }
 
-/// <summary>A line as the user sent it: either part may be missing or unreadable (null).</summary>
-public readonly record struct PlanLineInput(Period? Period, decimal? Amount);
+/// <summary>
+/// A line as the user sent it: either part may be missing or unreadable (null). <see cref="Id"/> names a collected
+/// line sent back unchanged; a new or pending line has none (spec 0005, plan check round 1, M-2, M-4).
+/// </summary>
+public readonly record struct PlanLineInput(Period? Period, decimal? Amount, Guid? Id = null);
 
 /// <summary>
 /// The revenue plan's money rules, in one place (spec 0004, Requirements 2–4; BR-9). Pure: no clock, no storage.
@@ -41,34 +54,49 @@ public static class Allocation
     /// <summary>The lines a template makes. Manual starts with one line: the start month, the whole amount.</summary>
     public static Result<IReadOnlyList<PlanLine>> FromTemplate(
         AllocationTemplate template, Money contractAmount, int? installments, Period? firstPeriod, DateOnly startDate) =>
+        FromTemplate(template, contractAmount.Amount, installments, firstPeriod, startDate);
+
+    /// <summary>
+    /// The lines a template makes for <paramref name="amount"/>: the contract amount, or — once lines are collected —
+    /// what is left to plan (spec 0005, Requirement 6). The amount may be under ₺1 (plan R3).
+    /// </summary>
+    public static Result<IReadOnlyList<PlanLine>> FromTemplate(
+        AllocationTemplate template, decimal amount, int? installments, Period? firstPeriod, DateOnly startDate) =>
         template switch
         {
-            AllocationTemplate.OneTime => OneTime(contractAmount, firstPeriod ?? Period.From(startDate), startDate),
+            AllocationTemplate.OneTime => OneTime(amount, firstPeriod ?? Period.From(startDate), startDate),
             AllocationTemplate.EqualInstallments => EqualInstallments(
-                contractAmount, installments, firstPeriod ?? Period.From(startDate), startDate),
-            AllocationTemplate.Manual => Lines(new PlanLine(Period.From(startDate), contractAmount.Amount)),
+                amount, installments, firstPeriod ?? Period.From(startDate), startDate),
+            AllocationTemplate.Manual => Lines(new PlanLine(Period.From(startDate), amount)),
             _ => Error.Validation("template", "Dağıtım şablonu seçin."),
         };
 
-    public static Result<IReadOnlyList<PlanLine>> OneTime(Money contractAmount, Period period, DateOnly startDate)
+    public static Result<IReadOnlyList<PlanLine>> OneTime(Money contractAmount, Period period, DateOnly startDate) =>
+        OneTime(contractAmount.Amount, period, startDate);
+
+    public static Result<IReadOnlyList<PlanLine>> OneTime(decimal amount, Period period, DateOnly startDate)
     {
         if (CheckPeriod(period, startDate) is { } message)
         {
             return Error.Validation("firstPeriod", message);
         }
 
-        return Lines(new PlanLine(period, contractAmount.Amount));
+        return Lines(new PlanLine(period, amount));
     }
 
     public static Result<IReadOnlyList<PlanLine>> EqualInstallments(
-        Money contractAmount, int? installments, Period firstPeriod, DateOnly startDate)
+        Money contractAmount, int? installments, Period firstPeriod, DateOnly startDate) =>
+        EqualInstallments(contractAmount.Amount, installments, firstPeriod, startDate);
+
+    public static Result<IReadOnlyList<PlanLine>> EqualInstallments(
+        decimal amount, int? installments, Period firstPeriod, DateOnly startDate)
     {
         var errors = new List<Error>();
         if (installments is not { } n || n < MinInstallments || n > MaxInstallments)
         {
             errors.Add(Error.Validation("installments", "Taksit sayısı 2 ile 120 arasında olmalı."));
         }
-        else if (contractAmount.Amount * 100m < n)
+        else if (amount * 100m < n)
         {
             errors.Add(Error.Validation("installments", "Taksit sayısı bu tutar için çok büyük."));
         }
@@ -88,7 +116,7 @@ public static class Allocation
         }
 
         var count = installments!.Value;
-        var total = contractAmount.Amount;
+        var total = amount;
         var installment = decimal.Floor(total * 100m / count) / 100m; // cut down to the kuruş (G1)
         var last = total - (installment * (count - 1));
         var lines = Enumerable.Range(0, count)

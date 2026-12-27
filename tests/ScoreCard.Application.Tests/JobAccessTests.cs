@@ -50,6 +50,20 @@ public class JobAccessTests
         SaveRevenuePlan.AllowedRoles.ShouldBe(JobAccess.PlanWriters);
     }
 
+    [Theory]
+    [InlineData(Role.Owner, true)]
+    [InlineData(Role.Finance, true)]
+    [InlineData(Role.Sales, false)]
+    [InlineData(Role.Viewer, false)]
+    public void CollectionWriters(Role role, bool expected)
+    {
+        // Spec 0005, Requirement 11: the Owner and Finance collect and undo; Sales reads; Viewer has no job screen.
+        JobAccess.CanCollect(new User(role)).ShouldBe(expected);
+        JobAccess.CollectionWriters.Contains(role).ShouldBe(expected);
+        CollectRevenueLine.AllowedRoles.ShouldBe(JobAccess.CollectionWriters);
+        UncollectRevenueLine.AllowedRoles.ShouldBe(JobAccess.CollectionWriters);
+    }
+
     [Fact]
     public void Matrix_ReadersAndWriters()
     {

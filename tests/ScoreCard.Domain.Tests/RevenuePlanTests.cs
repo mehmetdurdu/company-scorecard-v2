@@ -187,4 +187,100 @@ public class RevenuePlanTests
         line.IsOverdue(DateOnly.Parse(today, System.Globalization.CultureInfo.InvariantCulture)).ShouldBe(overdue);
         line.Status.ShouldBe(RevenueLineStatus.Pending); // computed, never stored (BR-5)
     }
+
+    // Spec 0005, Requirement 6: collected lines are locked; templates plan what is left (plan check round 1, M-4, L-3).
+    private static readonly Period November = new(2026, 11);
+    private static readonly Period January = new(2027, 1);
+
+    private static (Job Job, CollectedLine Collected) PlanWithOctoberCollected()
+    {
+        var job = NewJob(285_000m);
+        Set(job, AllocationTemplate.EqualInstallments,
+            Inputs(Allocation.EqualInstallments(job.ContractAmount, 3, October, job.StartDate).Value), n: 3, first: October)
+            .IsSuccess.ShouldBeTrue();
+        return (job, new CollectedLine(Guid.NewGuid(), October, 95_000m));
+    }
+
+    private static Result<RevenuePlanChange> SetWith(
+        Job job, CollectedLine collected, AllocationTemplate template, IReadOnlyList<PlanLineInput> lines, int? n = null,
+        Period? first = null) =>
+        job.SetRevenuePlan(template, n, first, lines, [], Today, Now, Actor, [collected]);
+
+    [Fact]
+    public void CollectedLines_Locked_TemplateOnTheRestKeepsTemplate()
+    {
+        var (job, collected) = PlanWithOctoberCollected();
+        var rest = Allocation.FromTemplate(AllocationTemplate.EqualInstallments, 190_000m, 3, November, job.StartDate).Value;
+        rest.Select(l => l.Amount).ShouldBe([63_333.33m, 63_333.33m, 63_333.34m]);
+        var lines = rest.Select(l => new PlanLineInput(l.Period, l.Amount)).Prepend(
+            new PlanLineInput(collected.Period, collected.Amount, collected.Id)).ToArray();
+
+        var change = SetWith(job, collected, AllocationTemplate.EqualInstallments, lines, 3, November).Value;
+
+        change.Template.ShouldBe(AllocationTemplate.EqualInstallments); // G2 compares the pending lines only (L-3)
+        job.RevenuePlanFirstPeriod.ShouldBe(November); // the first pending line's period
+        change.IdAt(0).ShouldBe(collected.Id);
+        change.LineIds!.Skip(1).ShouldAllBe(id => id == null);
+    }
+
+    [Fact]
+    public void CollectedLines_Locked_SamePeriod_CollectedFirst()
+    {
+        var (job, collected) = PlanWithOctoberCollected();
+        PlanLineInput[] lines =
+        [
+            new(October, 100_000m), new(collected.Period, collected.Amount, collected.Id), new(January, 90_000m),
+        ];
+
+        var change = SetWith(job, collected, AllocationTemplate.Manual, lines).Value;
+
+        change.IdAt(0).ShouldBe(collected.Id);
+        change.Lines.Select(l => l.Amount).ShouldBe([95_000m, 100_000m, 90_000m]);
+    }
+
+    [Theory]
+    [InlineData("missing")]
+    [InlineData("amount")]
+    [InlineData("period")]
+    public void CollectedLines_Locked_RemovedOrChanged_Rejected(string change)
+    {
+        var (job, collected) = PlanWithOctoberCollected();
+        var revision = job.RevenuePlanRevision;
+        PlanLineInput[] lines = change switch
+        {
+            "missing" => [new(November, 285_000m)],
+            "amount" => [new(October, 95_000.01m, collected.Id), new(November, 189_999.99m)],
+            _ => [new(November, 95_000m, collected.Id), new(December, 190_000m)],
+        };
+
+        var result = SetWith(job, collected, AllocationTemplate.Manual, lines);
+
+        result.Error!.Message.ShouldBe("Tahsil edilmiş satır değiştirilemez.");
+        job.RevenuePlanRevision.ShouldBe(revision);
+    }
+
+    [Theory]
+    [InlineData("duplicate")]
+    [InlineData("foreign")]
+    public void CollectedLines_Locked_DuplicateOrForeignId_Rejected(string change)
+    {
+        var (job, collected) = PlanWithOctoberCollected();
+        var mine = new PlanLineInput(collected.Period, collected.Amount, collected.Id);
+        PlanLineInput[] lines = change == "duplicate"
+            ? [mine, mine, new(November, 95_000m)] // sums to the contract, but the stored total would not (M-4)
+            : [mine, new(November, 190_000m, Guid.NewGuid())];
+
+        SetWith(job, collected, AllocationTemplate.Manual, lines).Error!.Code.ShouldBe("job/collected-line-locked");
+    }
+
+    [Fact]
+    public void CollectedLines_Locked_TotalStillTheContract()
+    {
+        var (job, collected) = PlanWithOctoberCollected();
+
+        var result = SetWith(job, collected, AllocationTemplate.Manual,
+            [new(collected.Period, collected.Amount, collected.Id), new(November, 189_999.99m)]);
+
+        result.Error!.Code.ShouldBe("revenue-plan/total-mismatch");
+    }
 }
