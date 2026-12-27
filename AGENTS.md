@@ -11,6 +11,7 @@ recommendation; ship, a Critical finding and a sensitive area stay human; `human
 **Start work** with `/new-feature` in lite (it chains the segments and asks at each human gate) or with
 `/analyze` in strict (one segment per role). Segment commands always stop (`workflows/segments.md`).
 **Language: chat=tr · docs=tr** — protocol fields stay English (`docs/conventions.md`).
+**Cost: ADR 0003** — oturum disiplini, BUILD'de arayüz ölçümü, ajanlara model × effort tablosu, kapı sonrası mekanik adımlar (`docs/decisions/0003-ajan-modeli-effort-token-politikasi.md`).
 
 ## Invariant rules (these survive bootstrap — never delete or weaken them)
 
