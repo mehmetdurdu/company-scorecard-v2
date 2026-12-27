@@ -3,7 +3,7 @@
 - Status: Draft
 - Mode: lite
 - Plan: `specs/plans/0006-plan.md`
-- Self-critique: pending
+- Self-critique: done
 
 ## Intent
 
@@ -30,6 +30,13 @@ görünür; S7 kartlar: hedef, gerçekleşen, yüzde ve ilerleme çubuğu; hedef
 bağlantısı; geciken kartı toplam tutar ile satır ve iş sayısı; tasarım mevcut mockup'a eklenen artboard 11–12; karne
 önbelleği bu dilime girmez.
 
+Öz eleştiri kararları (2026-12-27, MehmetDurdu25): G1 "değişti" işareti yalnız ilk girişten sonra en az bir kez
+değişmiş dönemde görünür, tarihçe ilk girişi de gösterir; G2 İPTAL işin tahsil edilmiş satırları gerçekleşmeye sayılır
+(nakit geldi, nakit esası); G3 yüzde tam sayıya aşağı yuvarlanır (%68,9 → %68), çubuk %100'de dolu kalır; G4 İPTAL işin
+BEKLİYOR satırları geciken tahsilata sayılmaz; G5 bu dilimde olmayan karne bölümleri "… sonraki sürümde" der; G6 seed
+her kurumda içinde bulunulan yılın 12 ayına hedef kurar (Boreas ₺80.000, Ege ₺60.000), Boreas'ta içinde bulunulan
+çeyreğe ay toplamı + ₺10.000 elle hedef girer, her kurumda biten bir ayın hedefini bir kez değiştirir; G7 tek spec kalır.
+
 ## Requirements
 
 1. **Hedefler ekranı.** Sahip menüde "Hedefler"i görür. Ekran bir takvim yılının 12 ayını gösterir; yıl seçimi önceki,
@@ -54,27 +61,25 @@ bağlantısı; geciken kartı toplam tutar ile satır ve iş sayısı; tasarım 
    değiştirmek "geçmiş dönem düzeltmesi" olarak, etkilenen dönemle ayrıca işaretlenir. İlk girişten sonra en az bir kez
    değişmiş ay ya da çeyrek Hedefler ekranında "değişti" işareti taşır; işaret tarihçeyi açar: en yeni üstte, her
    kayıtta eski → yeni değer ("—" hedef yok demektir), kim, ne zaman ve varsa "geçmiş dönem düzeltmesi" etiketi. İlk
-   giriş tarihçede görünür.
-   [NEEDS CLARIFICATION: "değişti" işareti ve tarihçe — yalnız ilk girişten sonra değişmiş dönemde mi görünür, yoksa her hedefli dönemde tarihçe açılabilir mi?]
+   giriş tarihçede görünür. Hiç değişmemiş (yalnız ilk girişi olan) dönemde işaret yoktur (G1).
 6. **Gerçekleşme (BR-6).** Bir ayın gerçekleşmesi, dönemi o ay olan TAHSİL_EDİLDİ gelir planı satırlarının toplamıdır
    (satırın döneminde sayılır, tahsilat tarihinde değil — spec 0005, S2); çeyreğin gerçekleşmesi aylarının toplamıdır.
-   Gerçekleşme hiçbir ekrandan elle girilmez.
-   [NEEDS CLARIFICATION: İPTAL edilmiş işin daha önce tahsil edilmiş satırları gerçekleşmeye sayılır mı?]
+   İPTAL edilmiş işin daha önce tahsil edilmiş satırları da sayılır: para gelmiştir (G2). Gerçekleşme hiçbir ekrandan
+   elle girilmez.
 7. **Karne: Hedef → Gerçekleşen kartı.** Kart içinde bulunulan takvim çeyreğini gösterir (başlık "Q4 HEDEFİ →
    GERÇEKLEŞEN"): gerçekleşen tutar, çeyreğin hedefi, gerçekleşme yüzdesi ve ilerleme çubuğu. Yüzde %100'ü geçebilir;
    çubuk %100'de dolu kalır. Çeyreğin hedefi elle girilmişse ve ay toplamından farklıysa kartta "elle hedef · aylar
    toplamı ₺X" notu görünür. Çeyreğin hedefi yoksa kartta gerçekleşen tutar ve "Hedef girilmemiş" görünür; Sahip ayrıca
    Hedefler ekranına giden "Hedef gir" bağlantısını görür, diğer roller görmez. Hedef ₺0 ise yüzde ve çubuk
-   gösterilmez, "hedef ₺0" yazar.
-   [NEEDS CLARIFICATION: Gerçekleşme yüzdesi nasıl yuvarlanır?]
+   gösterilmez, "hedef ₺0" yazar. Yüzde tam sayıya aşağı yuvarlanır (₺172.250 / ₺250.000 = %68,9 → "%68"); hedef
+   tutturulmadan "%100" görünmez (G3).
 8. **Karne: Geciken tahsilat kartı.** Kart GECİKTİ etiketli (BEKLİYOR ve dönemi geçmiş — BR-5) satırların toplamını,
    satır sayısını ve iş sayısını gösterir ("3 satır · 2 iş"). Geciken satır yoksa "₺0" ve "Geciken tahsilat yok"
-   görünür.
-   [NEEDS CLARIFICATION: İPTAL edilmiş işin BEKLİYOR satırları geciken tahsilata sayılır mı?]
+   görünür. İPTAL edilmiş işin BEKLİYOR satırları sayılmaz (G4).
 9. **Karnenin diğer bölümleri.** "Açık teklif hattı" kartı 0002'deki gibidir. Bu dilimde olmayan bölümler ("Bu ay gelir
    − gider" kartı, aylık hedef vs gerçekleşme grafiği, geciken tahsilatlar listesi, gider dağılımı) yanıltıcı olmayan bir
-   boş durum gösterir.
-   [NEEDS CLARIFICATION: Bu dilimde olmayan karne bölümlerinde hangi metin görünür ("Henüz veri yok" veri varken yanıltıcı)?]
+   boş durum gösterir (G5): gelir − gider kartı ve gider dağılımı "Giderler sonraki sürümde", grafik "Grafik sonraki
+   sürümde", geciken tahsilatlar listesi "Liste sonraki sürümde · toplam yukarıdaki kartta".
 10. **Güncellik.** Karne ve Hedefler ekranı her açılışta güncel veriyi gösterir: bir tahsilat, geri alma ya da hedef
     değişikliği karnenin bir sonraki açılışında görünür. Tutar gösterimi 0004 Requirement 7'deki gibidir.
 11. **Eşzamanlılık.** Sahip Hedefler ekranındayken aynı yılın hedefleri başka biri tarafından kaydedildiyse kayıt
@@ -87,8 +92,13 @@ bağlantısı; geciken kartı toplam tutar ile satır ve iş sayısı; tasarım 
     başka kurumun hedefleri istendiğinde "bulunamadı" döner, varlığı anlaşılmaz.
 14. **Doğrulama.** Geçersiz hedefler alan bazında, tek gönderimde, alanın altında mesajla reddedilir; hiçbir hedef
     değişmez.
-15. **Demo verisi.**
-    [NEEDS CLARIFICATION: Demo seed hangi hedefleri kurar (aylar, tutarlar, elle çeyrek hedefi, tarihçe)?]
+15. **Demo verisi (G6).** Demo seed her kurumda, seed gününün takvim yılının 12 ayına hedef kurar: Boreas ayda
+    ₺80.000, Ege ayda ₺60.000. Boreas'ta seed gününün çeyreğine, o çeyreğin ay toplamından ₺10.000 fazla elle çeyrek
+    hedefi girer (fark uyarısı görünür). Her kurumda seed gününden önce biten bir ayın hedefini bir kez değiştirir
+    (Boreas ₺80.000 → ₺70.000, Ege ₺60.000 → ₺55.000), bu değişiklik "geçmiş dönem düzeltmesi" olarak kaydedilir;
+    seed günü yılın ilk ayındaysa değişiklik bir önceki yılın Aralık ayına yapılır. Daha önce (0005 ile) seed edilmiş
+    bir veritabanına da eklenir; hedefi zaten olan kuruma dokunulmaz. Tekrar çalıştırmak hedefleri ve tarihçeyi
+    çoğaltmaz.
 
 ## User experience
 
@@ -131,7 +141,9 @@ bağlantısı; geciken kartı toplam tutar ile satır ve iş sayısı; tasarım 
 - Sensitive area: Para
 - Sensitive area: Tenant izolasyonu ve RBAC
 - Performans: karne soğuk açılışta < 2 sn (brief §8, kurum başına ≤10 kullanıcı, ≤2.000 teklif/yıl); önbellek yok.
-- [NEEDS CLARIFICATION: Boyut — iki kullanıcı yeteneği (hedef girme, karne kartları) ve ~15 kabul kriteri; bölünsün mü?]
+- Split: proposed 0006 Hedefler ekranı + 0007 karne kartları (13 AC, iki yetenek, SIZE eşiğinin üstü); kept as one —
+  MehmetDurdu25, 2026-12-27, hedef olmadan kart anlamsız, kart olmadan hedefin görünür faydası yok; hassas alan zinciri
+  bir kez koşsun (0003–0005 emsali) (G7).
 - Domain etkisi: `docs/domain.md` Hedef ve Gerçekleşme terimleri, BR-7 ve BR-8 bu kararlarla netleşir (takvim yılı,
   boş ≠ ₺0, elle çeyrek önceliği, geçmiş dönem düzeltmesi); `docs/security.md` RBAC matrisi değişmez; 0001'in "mali
   yıl başlangıcına göre çeyrek hedefler dilimiyle gelir" notu S2 ile kapanır (mali yıl ayarı backlog'a).
