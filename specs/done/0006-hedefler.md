@@ -1,6 +1,6 @@
 # Spec 0006 — Hedefler ve karne: hedef → gerçekleşen, geciken tahsilat
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0006-plan.md`
 - Self-critique: done
@@ -154,48 +154,48 @@ her kurumda içinde bulunulan yılın 12 ayına hedef kurar (Boreas ₺80.000, E
 
 ## Acceptance criteria
 
-- [ ] AC-1 — Sahip Hedefler ekranında içinde bulunulan yılın 12 ayına hedef girer ve kaydeder; yeniden açıldığında
+- [x] AC-1 — Sahip Hedefler ekranında içinde bulunulan yılın 12 ayına hedef girer ve kaydeder; yeniden açıldığında
   değerler, çeyrek satırları (ay toplamı) ve yıl satırı doğru görünür; önceki ve sonraki yıl seçilebilir, başka yıl
   reddedilir; "Vazgeç" hiçbir şeyi değiştirmez; değişmeyen dönem için olay yazılmaz.
-- [ ] AC-2 — Hedef sınırları: ₺0 ve ₺999.999.999.999,99 kabul edilir; negatif, üst sınırı aşan, ikiden fazla ondalıklı ve
+- [x] AC-2 — Hedef sınırları: ₺0 ve ₺999.999.999.999,99 kabul edilir; negatif, üst sınırı aşan, ikiden fazla ondalıklı ve
   sayı olmayan tutar alan bazında tek gönderimde reddedilir, hiçbir hedef değişmez; boş alan "hedef yok" olarak saklanır
   ve ₺0'dan ayrılır; bin ayracı kabul edilir.
-- [ ] AC-3 — Çeyrek ve yıl (BR-7): ay toplamı yalnız hedefli ayları toplar, hedefsiz çeyrekte "—"; elle çeyrek hedefi
+- [x] AC-3 — Çeyrek ve yıl (BR-7): ay toplamı yalnız hedefli ayları toplar, hedefsiz çeyrekte "—"; elle çeyrek hedefi
   girilince çeyreğin hedefi o olur ve ay toplamından farkı uyarıyla görünür; boşaltılınca ay toplamına döner; yıl hedefi
   çeyrek hedeflerinin toplamıdır.
-- [ ] AC-4 — Tarihçe (BR-8): her ekleme, değiştirme ve kaldırma kim, ne zaman, eski ve yeni değerle kaydedilir; kayıtlar
+- [x] AC-4 — Tarihçe (BR-8): her ekleme, değiştirme ve kaldırma kim, ne zaman, eski ve yeni değerle kaydedilir; kayıtlar
   değiştirilemez ve silinemez; biten ayın ya da çeyreğin değişikliği etkilenen dönemle "geçmiş dönem düzeltmesi" olarak
   işaretlenir, içinde bulunulan ay ya da gelecek dönemin değişikliği işaretlenmez; Hedefler ekranında tarihçe en yeni
   üstte görünür.
-- [ ] AC-5 — Geçen yıl gerçekleşen: her ay satırında geçen yılın aynı ayının gerçekleşmesi (dönemi o ay olan tahsil
+- [x] AC-5 — Geçen yıl gerçekleşen: her ay satırında geçen yılın aynı ayının gerçekleşmesi (dönemi o ay olan tahsil
   edilmiş satırların toplamı) görünür; tahsilat ya da geri alma sonrası yeniden açılışta güncellenir.
-- [ ] AC-6 — Hedef → Gerçekleşen kartı: içinde bulunulan çeyreğin hedefini (elle ya da ay toplamı), gerçekleşmesini
+- [x] AC-6 — Hedef → Gerçekleşen kartı: içinde bulunulan çeyreğin hedefini (elle ya da ay toplamı), gerçekleşmesini
   (satırın döneminde sayılır; çeyrek dışındaki dönemin tahsilatı sayılmaz), yüzdeyi ve çubuğu doğru gösterir; %100 üstü,
   elle hedef notu, hedef ₺0 ve hedef yok durumları Requirement 7'deki gibidir.
-- [ ] AC-7 — Geciken tahsilat kartı: GECİKTİ etiketli satırların toplamını, satır ve iş sayısını kuruş kaybı olmadan
+- [x] AC-7 — Geciken tahsilat kartı: GECİKTİ etiketli satırların toplamını, satır ve iş sayısını kuruş kaybı olmadan
   gösterir; TAHSİL_EDİLDİ ve dönemi geçmemiş satırlar sayılmaz; geciken yoksa "Geciken tahsilat yok".
-- [ ] AC-8 — Bu dilimde olmayan karne bölümleri Requirement 9'daki boş durumu gösterir; açık teklif hattı kartı 0002'deki
+- [x] AC-8 — Bu dilimde olmayan karne bölümleri Requirement 9'daki boş durumu gösterir; açık teklif hattı kartı 0002'deki
   gibi kalır.
-- [ ] AC-9 — Eşzamanlılık: başka biri aynı yılın hedeflerini kaydettikten sonra eski hale dayanan kayıt "Hedefler siz
+- [x] AC-9 — Eşzamanlılık: başka biri aynı yılın hedeflerini kaydettikten sonra eski hale dayanan kayıt "Hedefler siz
   bakarken değişti" ile reddedilir, hiçbir hedef değişmez, kullanıcı güncel hali görür; aynı anda gelen iki kayıttan
   yalnız biri işlenir.
-- [ ] AC-10 — RBAC: Sahip Hedefler ekranını görür ve yazar; Satış, Finans ve Görüntüleyici menüde "Hedefler"i görmez,
+- [x] AC-10 — RBAC: Sahip Hedefler ekranını görür ve yazar; Satış, Finans ve Görüntüleyici menüde "Hedefler"i görmez,
   adreste "Bu sayfaya erişiminiz yok" görür, okuma ve yazma istekleri reddedilir ve hiçbir şey değişmez; dört rol de
   karnede iki kartı okur; "Hedef gir" bağlantısını yalnız Sahip görür.
-- [ ] AC-11 — İzolasyon: başka kurumun hedeflerine okuma ve yazma "bulunamadı" döner; kartlar ve gerçekleşme başka kurumun
+- [x] AC-11 — İzolasyon: başka kurumun hedeflerine okuma ve yazma "bulunamadı" döner; kartlar ve gerçekleşme başka kurumun
   hedefini, tahsilatını ya da geciken satırını içermez.
-- [ ] AC-12 — Ekran durumları S-1…S-10 kullanıcı deneyimindeki gibi görünür (S-2 kaydederken pasif); Hedefler ekranı ve
+- [x] AC-12 — Ekran durumları S-1…S-10 kullanıcı deneyimindeki gibi görünür (S-2 kaydederken pasif); Hedefler ekranı ve
   karne 360 px'te yatay kaydırma olmadan kullanılır; dokunma hedefleri en az 44 px; klavye yolu ve odak dönüşü
   Accessibility'deki gibidir.
-- [ ] AC-13 — Demo seed Requirement 15'teki hedefleri kurar; ikinci çalıştırma hedef ve tarihçe sayılarını değiştirmez;
+- [x] AC-13 — Demo seed Requirement 15'teki hedefleri kurar; ikinci çalıştırma hedef ve tarihçe sayılarını değiştirmez;
   daha önce seed edilmiş veritabanına da eklenir.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
