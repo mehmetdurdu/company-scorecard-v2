@@ -21,10 +21,14 @@ public class AuthEndpointsTests(ApiFixture fixture) : IntegrationTest(fixture)
         body.GetProperty("role").GetString().ShouldBe("Owner");
         body.GetProperty("quarter").GetString().ShouldBe("2026 Q4");
         body.GetProperty("month").GetInt32().ShouldBe(12);
-        // Spec 0002 fills the open-pipeline card from the demo quotes; the chains of later specs are still empty.
-        body.GetProperty("heroCards").EnumerateArray()
-            .Where(c => c.GetProperty("key").GetString() != "open-pipeline")
-            .ShouldAllBe(c => c.GetProperty("value").ValueKind == JsonValueKind.Null);
+        // Spec 0002 fills the open-pipeline card, spec 0006 the target and overdue cards (plan 0006 R1 a, R-02,
+        // MehmetDurdu25, 2026-12-27); the income − expense chain is still empty.
+        var cards = body.GetProperty("heroCards").EnumerateArray()
+            .ToDictionary(c => c.GetProperty("key").GetString()!, c => c.GetProperty("value").ValueKind);
+        cards["month-income-minus-expense"].ShouldBe(JsonValueKind.Null);
+        cards["target-vs-actual"].ShouldBe(JsonValueKind.String);
+        cards["overdue-collections"].ShouldBe(JsonValueKind.String);
+        cards["open-pipeline"].ShouldBe(JsonValueKind.String);
     }
 
     [Fact]
