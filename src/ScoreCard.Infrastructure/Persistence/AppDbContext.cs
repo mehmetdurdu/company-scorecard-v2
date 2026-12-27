@@ -9,6 +9,7 @@ using ScoreCard.Domain.Events;
 using ScoreCard.Domain.Jobs;
 using ScoreCard.Domain.Organizations;
 using ScoreCard.Domain.Quotes;
+using ScoreCard.Domain.Targets;
 using ScoreCard.Infrastructure.Identity;
 
 namespace ScoreCard.Infrastructure.Persistence;
@@ -39,6 +40,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
     public DbSet<RevenueLine> RevenueLines => Set<RevenueLine>();
 
     public DbSet<EventLogEntry> EventLog => Set<EventLogEntry>();
+
+    public DbSet<TargetYear> TargetYears => Set<TargetYear>();
 
     /// <summary>Users of the current tenant only — AppUser is not ITenantOwned, so the tenant is named here.</summary>
     public IQueryable<UserSummary> TenantUsers => Users

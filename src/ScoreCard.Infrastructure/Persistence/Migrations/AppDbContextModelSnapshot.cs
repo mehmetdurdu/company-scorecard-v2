@@ -653,6 +653,131 @@ namespace ScoreCard.Infrastructure.Persistence.Migrations
                     b.ToTable("quote_revisions", (string)null);
                 });
 
+            modelBuilder.Entity("ScoreCard.Domain.Targets.TargetYear", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<decimal?>("Month01")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("month01");
+
+                    b.Property<decimal?>("Month02")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("month02");
+
+                    b.Property<decimal?>("Month03")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("month03");
+
+                    b.Property<decimal?>("Month04")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("month04");
+
+                    b.Property<decimal?>("Month05")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("month05");
+
+                    b.Property<decimal?>("Month06")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("month06");
+
+                    b.Property<decimal?>("Month07")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("month07");
+
+                    b.Property<decimal?>("Month08")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("month08");
+
+                    b.Property<decimal?>("Month09")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("month09");
+
+                    b.Property<decimal?>("Month10")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("month10");
+
+                    b.Property<decimal?>("Month11")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("month11");
+
+                    b.Property<decimal?>("Month12")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("month12");
+
+                    b.Property<decimal?>("Quarter1")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("quarter1");
+
+                    b.Property<decimal?>("Quarter2")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("quarter2");
+
+                    b.Property<decimal?>("Quarter3")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("quarter3");
+
+                    b.Property<decimal?>("Quarter4")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("quarter4");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("integer")
+                        .HasColumnName("year");
+
+                    b.HasKey("Id")
+                        .HasName("pk_target_years");
+
+                    b.HasIndex("UpdatedBy")
+                        .HasDatabaseName("ix_target_years_updated_by");
+
+                    b.HasIndex("TenantId", "Year")
+                        .IsUnique()
+                        .HasDatabaseName("ux_target_years_tenant_id_year");
+
+                    b.ToTable("target_years", (string)null);
+                });
+
             modelBuilder.Entity("ScoreCard.Infrastructure.Identity.AppUser", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1005,6 +1130,22 @@ namespace ScoreCard.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_quote_revisions_quotes_quote_id");
+                });
+
+            modelBuilder.Entity("ScoreCard.Domain.Targets.TargetYear", b =>
+                {
+                    b.HasOne("ScoreCard.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_target_years_organizations_tenant_id");
+
+                    b.HasOne("ScoreCard.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UpdatedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_target_years_users_updated_by");
                 });
 
             modelBuilder.Entity("ScoreCard.Infrastructure.Identity.AppUser", b =>
