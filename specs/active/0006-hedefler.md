@@ -1,6 +1,6 @@
 # Spec 0006 — Hedefler ve karne: hedef → gerçekleşen, geciken tahsilat
 
-- Status: Draft
+- Status: Approved
 - Mode: lite
 - Plan: `specs/plans/0006-plan.md`
 - Self-critique: done
