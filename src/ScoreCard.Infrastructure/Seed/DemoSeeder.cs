@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using ScoreCard.Application.Abstractions;
+using ScoreCard.Application.Targets;
 using ScoreCard.Domain.Common;
 using ScoreCard.Domain.Customers;
 using ScoreCard.Domain.Events;
@@ -11,6 +12,7 @@ using ScoreCard.Domain.Jobs;
 using ScoreCard.Domain.Organizations;
 using ScoreCard.Domain.Periods;
 using ScoreCard.Domain.Quotes;
+using ScoreCard.Domain.Targets;
 using ScoreCard.Domain.Users;
 using ScoreCard.Infrastructure.Identity;
 using ScoreCard.Infrastructure.Persistence;
@@ -20,7 +22,8 @@ namespace ScoreCard.Infrastructure.Seed;
 /// <summary>
 /// Development demo data: two organizations, one user per role in each (spec 0001, Requirement 10),
 /// customers and quotes in every state (spec 0002, Requirement 15), jobs (spec 0003, Requirement 16), revenue plans
-/// (spec 0004, Requirement 15). Idempotent; refused in Production;
+/// (spec 0004, Requirement 15), collections (spec 0005, Requirement 14), targets (spec 0006, Requirement 15). Idempotent;
+/// refused in Production;
 /// the password comes from configuration (Seed:DemoPassword). Quote dates are relative to today.
 /// </summary>
 public sealed class DemoSeeder(
@@ -170,6 +173,80 @@ public sealed class DemoSeeder(
             await SeedQuotesAsync(index, ct).ConfigureAwait(false);
             await SeedPlansAsync(index, ct).ConfigureAwait(false);
             await SeedCollectionsAsync(index, ct).ConfigureAwait(false);
+            await SeedTargetsAsync(index, ct).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>The month target of each organization (spec 0006, G6): Boreas ₺80.000, Ege ₺60.000.</summary>
+    public static readonly decimal[] MonthTargets = [80_000m, 60_000m];
+
+    /// <summary>The corrected target of the ended month (G6): Boreas ₺70.000, Ege ₺55.000.</summary>
+    public static readonly decimal[] CorrectedTargets = [70_000m, 55_000m];
+
+    /// <summary>Boreas' manual target for the seed day's quarter is its months' total plus this (G6; plan L-3).</summary>
+    public const decimal ManualQuarterExtra = 10_000m;
+
+    /// <summary>
+    /// Spec 0006, Requirement 15 (G6; plan R6): the 12 months of the seed day's calendar year get the organization's
+    /// month target; Boreas' current quarter a manual target ₺10.000 above its months' total after the correction; the
+    /// month before the seed day's month is changed once — a past-period correction. In January that month is the
+    /// previous December: it gets a first entry, then the change. First entries are logged at now − 1 day, the
+    /// correction at now, so the history order is fixed (L-4). An organization that has any target is left alone, so a
+    /// database seeded before 0006 gets them and a second run adds nothing. Logged like the screen does, as the Owner.
+    /// </summary>
+    private async Task SeedTargetsAsync(int index, CancellationToken ct)
+    {
+        var (tenantId, _, domain) = Organizations[index];
+        var owner = (await users.FindByEmailAsync($"sahip@{domain}").ConfigureAwait(false))!.Id;
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(Organization.DefaultTimeZoneId);
+        var now = clock.GetUtcNow();
+        var earlier = now.AddDays(-1);
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
+        await using var scoped = new AppDbContext(dbOptions, new SeedCaller(tenantId, owner));
+        if (await scoped.TargetYears.AnyAsync(ct).ConfigureAwait(false))
+        {
+            return; // has targets: never touched again
+        }
+
+        var ended = Period.From(today).AddMonths(-1);
+        var current = TargetYear.Create(tenantId, today.Year, earlier);
+        var months = Enumerable.Repeat<decimal?>(MonthTargets[index], 12).ToArray();
+        var corrected = months.ToArray();
+        if (ended.Year == today.Year)
+        {
+            corrected[ended.Month - 1] = CorrectedTargets[index];
+        }
+
+        var quarters = new decimal?[4];
+        if (index == 0)
+        {
+            var quarter = CalendarQuarter.From(today).Quarter;
+            quarters[quarter - 1] = corrected.Skip((quarter - 1) * 3).Take(3).Sum() + ManualQuarterExtra;
+        }
+
+        scoped.TargetYears.Add(current);
+        Log(scoped, current, current.Apply(months, quarters, earlier, owner), today, owner, earlier);
+        var target = current;
+        if (ended.Year != today.Year)
+        {
+            target = TargetYear.Create(tenantId, ended.Year, earlier);
+            var december = new decimal?[12];
+            december[11] = MonthTargets[index];
+            scoped.TargetYears.Add(target);
+            Log(scoped, target, target.Apply(december, new decimal?[4], earlier, owner), today, owner, earlier);
+            corrected = december.ToArray();
+            corrected[11] = CorrectedTargets[index];
+        }
+
+        Log(scoped, target, target.Apply(corrected, target.Quarters, now, owner), today, owner, now);
+        await scoped.SaveChangesAsync(ct).ConfigureAwait(false);
+
+        static void Log(AppDbContext context, TargetYear year, IReadOnlyList<TargetChange> changes, DateOnly today, Guid owner, DateTimeOffset at)
+        {
+            foreach (var change in changes)
+            {
+                context.EventLog.Add(TargetEvents.Of(year, change, today, owner, at, seed: true));
+            }
         }
     }
 

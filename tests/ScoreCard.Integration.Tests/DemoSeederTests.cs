@@ -217,6 +217,7 @@ public class DemoSeederTests(ApiFixture fixture) : IntegrationTest(fixture)
         var quotesBefore = (await QuoteCountsAsync(boreas), await QuoteCountsAsync(ege));
         var jobsBefore = (await JobCountsAsync(boreas), await JobCountsAsync(ege));
         var plansBefore = (await PlanCountsAsync(0), await PlanCountsAsync(1));
+        var targetsBefore = (await TargetsAsync(0), await TargetsAsync(1));
 
         await using (var scope = Fixture.Factory.Services.CreateAsyncScope())
         {
@@ -233,10 +234,134 @@ public class DemoSeederTests(ApiFixture fixture) : IntegrationTest(fixture)
         (await JobCountsAsync(boreas), await JobCountsAsync(ege)).ShouldBe(jobsBefore); // spec 0003, AC-14
         plansBefore.ShouldBe(((2, 5, "1,2"), (2, 5, "1,2"))); // spec 0005, Req. 14: the split line (R-02, MehmetDurdu25, 2026-12-26)
         (await PlanCountsAsync(0), await PlanCountsAsync(1)).ShouldBe(plansBefore); // spec 0004, AC-15
+        // Spec 0006, AC-13: targets and their history are not duplicated.
+        targetsBefore.Item1.Events.Count.ShouldBe(14);
+        targetsBefore.Item2.Events.Count.ShouldBe(13);
+        (await TargetsAsync(0)).Years.ShouldBe(targetsBefore.Item1.Years);
+        (await TargetsAsync(0)).Events.ShouldBe(targetsBefore.Item1.Events);
+        (await TargetsAsync(1)).Years.ShouldBe(targetsBefore.Item2.Years);
+        (await TargetsAsync(1)).Events.ShouldBe(targetsBefore.Item2.Events);
 
         // The counter continues after the seeded numbers: the next quote never collides.
         await using var db = ContextFor(boreas);
         (await new QuoteNumberAllocator(db).NextAsync(2026, CancellationToken.None)).Sequence.ShouldBe(7);
+    }
+
+    /// <summary>Per organization: target rows as "year: m1..m12 | q1..q4" and the target events as "period old→new [past]", oldest first.</summary>
+    private async Task<(IReadOnlyList<string> Years, IReadOnlyList<string> Events)> TargetsAsync(int organization)
+    {
+        await using var db = ContextFor(DemoSeeder.Organizations[organization].Id);
+        var rows = await db.TargetYears.OrderBy(t => t.Year).ToListAsync();
+        static string Show(decimal? v) => v?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) ?? "-";
+        var years = rows.Select(r => $"{r.Year}: {string.Join(",", r.Months.Select(Show))} | {string.Join(",", r.Quarters.Select(Show))}").ToList();
+        var events = (await db.EventLog.Where(e => e.EntityType == "target").OrderBy(e => e.OccurredAt).ThenBy(e => e.Id).ToListAsync())
+            .Select(e => (e, Data: Application.Targets.TargetEvents.Read(e.Data)))
+            .Select(x => $"{x.Data.Period} {Show(x.Data.Old)}→{Show(x.Data.New)}{(x.Data.PastPeriodCorrection ? " past" : string.Empty)}{(x.Data.Seed ? string.Empty : " NOT-SEED")}")
+            .ToList();
+        return (years, events);
+    }
+
+    /// <summary>Takes the targets and their events away, as in a database seeded with 0005 (the event-log trigger is lifted for it).</summary>
+    private async Task RemoveTargetsAsync()
+    {
+        await using var connection = new Npgsql.NpgsqlConnection(Fixture.ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new Npgsql.NpgsqlCommand(
+            """
+            ALTER TABLE event_log DISABLE TRIGGER event_log_append_only;
+            DELETE FROM event_log WHERE entity_type = 'target';
+            ALTER TABLE event_log ENABLE TRIGGER event_log_append_only;
+            DELETE FROM target_years;
+            """,
+            connection);
+        await command.ExecuteNonQueryAsync();
+    }
+
+    private async Task SeedAgainAsync()
+    {
+        await using var scope = Fixture.Factory.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<DemoSeeder>().SeedAsync(CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task Seed_TargetsPerOrganization()
+    {
+        // Spec 0006, Requirement 15 (G6): seed day 20.12.2026 — the 12 months of 2026; November (the month before) is
+        // corrected once; Boreas' Q4 gets a manual target ₺10.000 above its months' total after the correction (L-3).
+        var boreas = await TargetsAsync(0);
+        boreas.Years.ShouldBe(["2026: 80000,80000,80000,80000,80000,80000,80000,80000,80000,80000,70000,80000 | -,-,-,240000"]);
+        boreas.Events.Count.ShouldBe(14);
+        boreas.Events.Take(13).ShouldAllBe(e => e.Contains("-→", StringComparison.Ordinal) && !e.Contains("past", StringComparison.Ordinal));
+        boreas.Events.ShouldContain("2026-Q4 -→240000");
+        boreas.Events[^1].ShouldBe("2026-11 80000→70000 past"); // the correction comes last (L-4)
+
+        var ege = await TargetsAsync(1);
+        ege.Years.ShouldBe(["2026: 60000,60000,60000,60000,60000,60000,60000,60000,60000,60000,55000,60000 | -,-,-,-"]);
+        ege.Events.Count.ShouldBe(13);
+        ege.Events[^1].ShouldBe("2026-11 60000→55000 past");
+
+        // First entries at now − 1 day, the correction at now: the history order is fixed (L-4).
+        await using var db = ContextFor(DemoSeeder.Organizations[0].Id);
+        var times = await db.EventLog.Where(e => e.EntityType == "target").Select(e => e.OccurredAt).Distinct().OrderBy(t => t).ToListAsync();
+        times.ShouldBe([ApiFixture.Start.AddDays(-1), ApiFixture.Start]);
+    }
+
+    [Fact]
+    public async Task Seed_Targets_InJanuary_CorrectsPreviousDecember()
+    {
+        // R6: seed day in January → the previous year's December gets a first entry, then the change.
+        await RemoveTargetsAsync();
+        Fixture.Clock.Set(new DateTimeOffset(2027, 1, 10, 9, 0, 0, TimeSpan.Zero));
+        await SeedAgainAsync();
+
+        var boreas = await TargetsAsync(0);
+        boreas.Years.ShouldBe([
+            "2026: -,-,-,-,-,-,-,-,-,-,-,70000 | -,-,-,-",
+            "2027: 80000,80000,80000,80000,80000,80000,80000,80000,80000,80000,80000,80000 | 250000,-,-,-",
+        ]);
+        boreas.Events.Count.ShouldBe(15);
+        boreas.Events.ShouldContain("2026-12 -→80000");
+        boreas.Events.ShouldContain("2027-Q1 -→250000");
+        boreas.Events[^1].ShouldBe("2026-12 80000→70000 past");
+
+        var ege = await TargetsAsync(1);
+        ege.Years.ShouldBe([
+            "2026: -,-,-,-,-,-,-,-,-,-,-,55000 | -,-,-,-",
+            "2027: 60000,60000,60000,60000,60000,60000,60000,60000,60000,60000,60000,60000 | -,-,-,-",
+        ]);
+        ege.Events[^1].ShouldBe("2026-12 60000→55000 past");
+    }
+
+    [Fact]
+    public async Task Seed_OnPre0006Database_AddsTargets()
+    {
+        // A database seeded with 0005 (no target) gets them on the next seed; a second run adds nothing.
+        await RemoveTargetsAsync();
+        (await TargetsAsync(0)).Years.ShouldBeEmpty();
+
+        await SeedAgainAsync();
+        await SeedAgainAsync();
+
+        (await TargetsAsync(0)).Events.Count.ShouldBe(14);
+        (await TargetsAsync(1)).Events.Count.ShouldBe(13);
+        (await TargetsAsync(0)).Years.Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Seed_OrganizationWithTargets_LeftAlone()
+    {
+        // "Hedefi zaten olan kuruma dokunulmaz": an organization that has any target keeps exactly what it has.
+        await using (var db = ContextFor(DemoSeeder.Organizations[1].Id))
+        {
+            var owner = await db.TenantUsers.Where(u => u.Role == Domain.Users.Role.Owner).Select(u => u.Id).SingleAsync();
+            (await db.TargetYears.SingleAsync()).Apply(new decimal?[12], new decimal?[4], ApiFixture.Start, owner);
+            await db.SaveChangesAsync();
+        }
+
+        await SeedAgainAsync();
+
+        (await TargetsAsync(1)).Years.ShouldBe(["2026: -,-,-,-,-,-,-,-,-,-,-,- | -,-,-,-"]);
+        (await TargetsAsync(1)).Events.Count.ShouldBe(13);
     }
 
     [Fact]
