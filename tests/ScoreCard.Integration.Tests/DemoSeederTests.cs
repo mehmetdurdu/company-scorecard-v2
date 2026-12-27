@@ -42,6 +42,85 @@ public class DemoSeederTests(ApiFixture fixture) : IntegrationTest(fixture)
             won.Except(converted).Count());
     }
 
+    /// <summary>Per organization: jobs with a plan, revenue lines, and the positions of the jobs with a plan.</summary>
+    private async Task<(int Plans, int Lines, string Positions)> PlanCountsAsync(int organization)
+    {
+        await using var db = ContextFor(DemoSeeder.Organizations[organization].Id);
+        var withPlan = await db.Jobs.Where(j => j.RevenuePlanRevision > 0).Select(j => j.Id).ToListAsync();
+        var positions = Enumerable.Range(1, 4).Where(p => withPlan.Contains(DemoSeeder.JobId(organization, p)));
+        return (withPlan.Count, await db.RevenueLines.CountAsync(), string.Join(",", positions));
+    }
+
+    [Fact]
+    public async Task Seed_RevenuePlansPerOrganization()
+    {
+        // Spec 0004, Requirement 15: AKTİF from a quote → 3 equal installments, TAMAMLANDI → one time; the direct
+        // AKTİF job and İPTAL have none; no job is added; at least one line is overdue.
+        (await PlanCountsAsync(0)).ShouldBe((2, 4, "1,2"));
+        (await PlanCountsAsync(1)).ShouldBe((2, 4, "1,2"));
+
+        await using var db = ContextFor(DemoSeeder.Organizations[0].Id);
+        var job = await db.Jobs.SingleAsync(j => j.Id == DemoSeeder.JobId(0, 1));
+        job.RevenuePlanTemplate.ShouldBe(Domain.Jobs.AllocationTemplate.EqualInstallments);
+        var lines = await db.RevenueLines.Where(l => l.JobId == job.Id).ToListAsync();
+        lines.Sum(l => l.Amount).ShouldBe(job.ContractAmount.Amount);
+        lines.ShouldContain(l => l.IsOverdue(new DateOnly(2026, 12, 20)));
+        (await db.Jobs.CountAsync()).ShouldBe(4);
+    }
+
+    [Fact]
+    public async Task Seed_PlanEvents_BeforeClosing_WithTemplateAndLines()
+    {
+        // Review 0004, L-1: a fresh seed sets a plan when its job opens — never after a final job closed — and the
+        // event carries the template and line count (Requirement 9).
+        await using var db = ContextFor(DemoSeeder.Organizations[0].Id);
+        var completed = await db.Jobs.SingleAsync(j => j.Id == DemoSeeder.JobId(0, 2));
+        var events = await db.EventLog.Where(e => e.EventType == "job.revenue-plan-set").ToListAsync();
+
+        completed.RevenuePlanUpdatedAt.ShouldNotBeNull();
+        DateOnly.FromDateTime(completed.RevenuePlanUpdatedAt.Value.UtcDateTime).ShouldBeLessThan(completed.ClosedOn!.Value);
+        events.Count.ShouldBe(2);
+        var completedEvent = events.Single(e => e.EntityId == completed.Id);
+        completedEvent.OccurredAt.ShouldBe(completed.RevenuePlanUpdatedAt.Value);
+        using var data = System.Text.Json.JsonDocument.Parse(completedEvent.Data);
+        data.RootElement.GetProperty("template").GetString().ShouldBe("OneTime");
+        data.RootElement.GetProperty("lineCount").GetInt32().ShouldBe(1);
+        using var active = System.Text.Json.JsonDocument.Parse(events.Single(e => e.EntityId == DemoSeeder.JobId(0, 1)).Data);
+        active.RootElement.GetProperty("template").GetString().ShouldBe("EqualInstallments");
+        active.RootElement.GetProperty("lineCount").GetInt32().ShouldBe(3);
+    }
+
+    [Fact]
+    public async Task Seed_OnPre0004Database_AddsActivePlans()
+    {
+        // Round 2 M-1: a database seeded before spec 0004 gets the AKTİF job's plan on the next seed; the
+        // TAMAMLANDI job is skipped (a final job's plan never changes, no seed exception) and no job is added.
+        await using (var connection = new Npgsql.NpgsqlConnection(Fixture.ConnectionString))
+        {
+            await connection.OpenAsync();
+            await using var undo = new Npgsql.NpgsqlCommand(
+                """
+                DELETE FROM revenue_lines;
+                UPDATE jobs SET revenue_plan_template = NULL, revenue_plan_installments = NULL, revenue_plan_first_period = NULL,
+                    revenue_plan_revision = 0, revenue_plan_updated_at = NULL, revenue_plan_updated_by = NULL;
+                """,
+                connection);
+            await undo.ExecuteNonQueryAsync();
+        }
+
+        var jobsBefore = (await JobCountsAsync(DemoSeeder.Organizations[0].Id), await JobCountsAsync(DemoSeeder.Organizations[1].Id));
+        (await PlanCountsAsync(0)).ShouldBe((0, 0, string.Empty));
+
+        await using (var scope = Fixture.Factory.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<DemoSeeder>().SeedAsync(CancellationToken.None);
+        }
+
+        (await PlanCountsAsync(0)).ShouldBe((1, 3, "1"));
+        (await PlanCountsAsync(1)).ShouldBe((1, 3, "1"));
+        (await JobCountsAsync(DemoSeeder.Organizations[0].Id), await JobCountsAsync(DemoSeeder.Organizations[1].Id)).ShouldBe(jobsBefore);
+    }
+
     [Fact]
     public async Task Seed_JobsPerOrganization()
     {
@@ -62,6 +141,7 @@ public class DemoSeederTests(ApiFixture fixture) : IntegrationTest(fixture)
         var before = await CountsAsync();
         var quotesBefore = (await QuoteCountsAsync(boreas), await QuoteCountsAsync(ege));
         var jobsBefore = (await JobCountsAsync(boreas), await JobCountsAsync(ege));
+        var plansBefore = (await PlanCountsAsync(0), await PlanCountsAsync(1));
 
         await using (var scope = Fixture.Factory.Services.CreateAsyncScope())
         {
@@ -76,6 +156,8 @@ public class DemoSeederTests(ApiFixture fixture) : IntegrationTest(fixture)
         quotesBefore.Item2.ShouldBe((2, 5, 6, 4)); // TASLAK, GÖNDERİLDİ, KAZANILDI, KAYBEDİLDİ (Req. 15; + spec 0003's 2025 won quote)
         (await QuoteCountsAsync(boreas), await QuoteCountsAsync(ege)).ShouldBe(quotesBefore);
         (await JobCountsAsync(boreas), await JobCountsAsync(ege)).ShouldBe(jobsBefore); // spec 0003, AC-14
+        plansBefore.ShouldBe(((2, 4, "1,2"), (2, 4, "1,2")));
+        (await PlanCountsAsync(0), await PlanCountsAsync(1)).ShouldBe(plansBefore); // spec 0004, AC-15
 
         // The counter continues after the seeded numbers: the next quote never collides.
         await using var db = ContextFor(boreas);
@@ -88,6 +170,7 @@ public class DemoSeederTests(ApiFixture fixture) : IntegrationTest(fixture)
         await using var scope = Fixture.Factory.Services.CreateAsyncScope();
         var seeder = new DemoSeeder(
             scope.ServiceProvider.GetRequiredService<AppDbContext>(),
+            scope.ServiceProvider.GetRequiredService<DbContextOptions<AppDbContext>>(),
             scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>(),
             new ProductionEnvironment(),
             scope.ServiceProvider.GetRequiredService<IConfiguration>(),

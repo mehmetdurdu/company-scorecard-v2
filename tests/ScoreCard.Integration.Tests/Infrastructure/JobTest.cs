@@ -7,7 +7,7 @@ namespace ScoreCard.Integration.Tests.Infrastructure;
 /// <summary>Helpers for the job suites: speak the job API like the web app does.</summary>
 public abstract class JobTest(ApiFixture fixture) : QuoteTest(fixture)
 {
-    /// <summary>Seeded Boreas jobs (DemoSeeder): 1 = AKTİF from quote 7, 2 = TAMAMLANDI, 3 = İPTAL, 4 = AKTİF direct.</summary>
+    /// <summary>Seeded Boreas jobs (DemoSeeder): 1 = AKTİF from quote 7 (3-installment plan), 2 = TAMAMLANDI (one-time plan), 3 = İPTAL, 4 = AKTİF direct (no plan).</summary>
     protected static Guid BoreasJob(int position) => DemoSeeder.JobId(0, position);
 
     /// <summary>Boreas' won quote still awaiting its job (DemoSeeder, quote 1: Depo otomasyonu — R1 380.000).</summary>
@@ -38,6 +38,30 @@ public abstract class JobTest(ApiFixture fixture) : QuoteTest(fixture)
         var response = await OpenDirectAsync(session, new { customerId, title = "Test işi", amount, startDate = Today });
         response.EnsureSuccessStatusCode();
         return await JsonAsync(response);
+    }
+
+    /// <summary>Saves a plan on the job's current version (spec 0004): template, optional N and first period, lines.</summary>
+    protected static Task<HttpResponseMessage> SavePlanAsync(
+        Session session, JsonElement job, string template, object[] lines, int? installments = null, string? firstPeriod = null,
+        uint? version = null) =>
+        SendAsync(session, HttpMethod.Put, $"/api/jobs/{Id(job)}/revenue-plan",
+            new { version = version ?? Version(job), template, installments, firstPeriod, lines });
+
+    protected static Task<HttpResponseMessage> PreviewPlanAsync(Session session, Guid jobId, object body) =>
+        SendAsync(session, HttpMethod.Post, $"/api/jobs/{jobId}/revenue-plan/preview", body);
+
+    protected static object Line(string period, string amount) => new { period, amount };
+
+    /// <summary>The lines of a job's plan as (period, amount) text pairs, in plan order.</summary>
+    protected static IReadOnlyList<(string Period, string Amount)> PlanLines(JsonElement job) =>
+        job.GetProperty("revenuePlan").GetProperty("lines").EnumerateArray()
+            .Select(l => (l.GetProperty("period").GetString()!, l.GetProperty("amount").GetString()!))
+            .ToList();
+
+    protected async Task<int> LineCountAsync(Guid tenant, Guid jobId)
+    {
+        await using var db = ContextFor(tenant);
+        return await db.RevenueLines.CountAsync(l => l.JobId == jobId);
     }
 
     protected async Task<int> JobCountAsync(Guid tenant)

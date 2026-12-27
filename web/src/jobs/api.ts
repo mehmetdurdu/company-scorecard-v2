@@ -15,6 +15,7 @@ export type JobListItem = {
   contractAmount: string;
   status: JobStatus;
   startDate: string;
+  hasRevenuePlan: boolean;
 };
 
 /** The header line: all time, whatever the filter (spec 0003, G4). */
@@ -41,9 +42,53 @@ export type JobDetail = {
   closedBy: string | null;
   cancelNote: string | null;
   hasRevenuePlan: boolean;
+  revenuePlan: RevenuePlan | null;
   version: number;
   canEdit: boolean;
+  /** Owner and Finance, on an AKTİF job (spec 0004, Requirement 9). */
+  canEditPlan: boolean;
 };
+
+/** Spec 0004: how the contract amount was spread over months. */
+export type AllocationTemplate = 'OneTime' | 'EqualInstallments' | 'Manual';
+
+/** A stored line; `overdue` (GECİKTİ) is the server's, with the organization's today (BR-5). */
+export type RevenueLine = { period: string; amount: string; status: 'Pending'; overdue: boolean };
+
+export type RevenuePlan = {
+  template: AllocationTemplate;
+  installments: number | null;
+  firstPeriod: string | null;
+  lines: RevenueLine[];
+  total: string;
+  updatedAt: string;
+  updatedBy: string;
+};
+
+/** A line as the editor sends it: the amount is a decimal string, or the text as typed when it is not a number. */
+export type PlanLineInput = { period: string; amount: string };
+
+/** Template parameters: the server makes the lines (spec 0004, G1; AD-6). */
+export type TemplateInput = {
+  template: AllocationTemplate;
+  installments: number | null;
+  firstPeriod: string | null;
+};
+
+/**
+ * The server's judgement of the editor's lines (AD-6): total, difference to the contract amount, the mismatch
+ * message and line errors; `equal` — no line error and the total is the contract amount.
+ */
+export type RevenuePlanPreview = {
+  lines: { period: string; amount: string }[];
+  total: string;
+  difference: string;
+  equal: boolean;
+  message: string | null;
+  errors: Record<string, string[]>;
+};
+
+export type SavePlanInput = TemplateInput & { lines: PlanLineInput[] };
 
 export type OpenDirectJobInput = {
   customerId?: string;
@@ -62,6 +107,12 @@ export const jobStatusLabels: Record<JobStatus, string> = {
   Cancelled: 'İPTAL',
 };
 
+export const allocationTemplateLabels: Record<AllocationTemplate, string> = {
+  OneTime: 'Tek seferlik',
+  EqualInstallments: 'N eşit taksit',
+  Manual: 'Elle',
+};
+
 export const jobApi = {
   list: (status: JobStatusFilter) => getJson<JobList>(`/api/jobs?status=${status}`),
   job: (id: string) => getJson<JobDetail>(`/api/jobs/${id}`),
@@ -74,4 +125,10 @@ export const jobApi = {
       action,
       note: note?.trim() ? note : null,
     }),
+  previewTemplate: (jobId: string, input: TemplateInput) =>
+    sendJson<RevenuePlanPreview>('POST', `/api/jobs/${jobId}/revenue-plan/preview`, input),
+  previewLines: (jobId: string, lines: PlanLineInput[]) =>
+    sendJson<RevenuePlanPreview>('POST', `/api/jobs/${jobId}/revenue-plan/preview`, { lines }),
+  savePlan: (job: JobDetail, input: SavePlanInput) =>
+    sendJson<JobDetail>('PUT', `/api/jobs/${job.id}/revenue-plan`, { version: job.version, ...input }),
 };

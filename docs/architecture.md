@@ -70,7 +70,9 @@ Modüller Domain ve Application içinde dikey dilimlerdir (klasör = modül).
   yalnız dar arayüzle (`GetQuoteForToken`, `ApproveQuoteViaToken`) erişir.
 - **AD-4:** Kiracıya ait her varlık `ITenantOwned` uygular; bunların hepsinde global query filter vardır.
 - **AD-5:** Ham SQL yalnız Infrastructure'da yazılır ve her biri tenant parametresi taşır.
-- **AD-6:** Frontend kalıcı yazılacak para hesabı yapmaz; toplamlar ve dağıtım API'den gelir.
+- **AD-6:** Frontend kalıcı yazılacak para hesabı yapmaz; toplamlar ve dağıtım API'den gelir. Gelir planı
+  editörü bu yüzden yazmasız bir önizleme ucuna (`POST /api/jobs/{id}/revenue-plan/preview`) sorar: şablonun
+  satırları, satırların toplamı, sözleşme tutarından farkı ve satır hataları oradan gelir (spec 0004).
 
 ## Gözlemlenebilirlik ve performans
 

@@ -27,12 +27,15 @@ public class TenantIsolationTests(ApiFixture fixture) : IntegrationTest(fixture)
         ["job"] = (DemoSeeder.JobId(0, 4), DemoSeeder.JobId(1, 1)),
     };
 
-    /// <summary>A write's valid body per probe resource (its action names differ); the version is stale on purpose.</summary>
+    /// <summary>
+    /// A write's valid body per probe resource (its action names differ); the version is stale on purpose. The job's is
+    /// a superset: a status action and a revenue plan (spec 0004, L-1), so every job write reads it.
+    /// </summary>
     private static readonly Dictionary<string, object> WriteBodies = new(StringComparer.Ordinal)
     {
         ["organization"] = new { version = 0 },
         ["quote"] = new { version = 0, action = "Send", amount = "10" },
-        ["job"] = new { version = 0, action = "Complete" },
+        ["job"] = new { version = 0, action = "Complete", template = "OneTime", lines = new[] { new { period = "2026-12", amount = "1" } } },
     };
 
     /// <summary>
@@ -42,6 +45,9 @@ public class TenantIsolationTests(ApiFixture fixture) : IntegrationTest(fixture)
     private static readonly Dictionary<string, HttpStatusCode> OwnWriteReached = new(StringComparer.Ordinal)
     {
         ["/api/quotes/{id:guid}/job"] = HttpStatusCode.UnprocessableEntity,
+
+        // The revenue plan preview writes nothing and takes no version: the own AKTİF job answers with its judgement.
+        ["/api/jobs/{id:guid}/revenue-plan/preview"] = HttpStatusCode.OK,
     };
 
     private IReadOnlyList<RouteEndpoint> Endpoints() =>

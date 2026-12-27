@@ -74,13 +74,23 @@ public class JobListQueryTests(ApiFixture fixture) : JobTest(fixture)
     }
 
     [Fact]
-    public async Task EveryJob_NoRevenuePlan()
+    public async Task RevenuePlanFlag_MatchesSeed()
     {
+        // Spec 0004, Requirement 15 replaces 0003's "no plan in this slice" (R-02, human decision 2026-12-26):
+        // AKTİF from a quote and TAMAMLANDI have a plan; İPTAL and the AKTİF direct job have none.
         var owner = await AsAsync("sahip");
+        var expected = new Dictionary<int, bool> { [1] = true, [2] = true, [3] = false, [4] = false };
 
-        foreach (var number in Enumerable.Range(1, 4))
+        foreach (var (position, hasPlan) in expected)
         {
-            (await GetJobAsync(owner, BoreasJob(number))).GetProperty("hasRevenuePlan").GetBoolean().ShouldBeFalse();
+            (await GetJobAsync(owner, BoreasJob(position))).GetProperty("hasRevenuePlan").GetBoolean().ShouldBe(hasPlan, $"job {position}");
+        }
+
+        var listed = (await ListAsync(owner, "All")).GetProperty("items").EnumerateArray()
+            .ToDictionary(i => i.GetProperty("id").GetGuid(), i => i.GetProperty("hasRevenuePlan").GetBoolean());
+        foreach (var (position, hasPlan) in expected)
+        {
+            listed[BoreasJob(position)].ShouldBe(hasPlan, $"list, job {position}");
         }
     }
 

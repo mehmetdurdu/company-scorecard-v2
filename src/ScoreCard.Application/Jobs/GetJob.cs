@@ -9,8 +9,9 @@ namespace ScoreCard.Application.Jobs;
 
 /// <summary>
 /// The selected job's panel (S-1, S-7, S-9, S-10). <see cref="Version"/> is sent back with every write
-/// (Requirement 9); <see cref="CanEdit"/> hides the actions the caller may not take (S-10). No job has a
-/// revenue plan in this slice (Requirement 7): <see cref="HasRevenuePlan"/> is always false.
+/// (Requirement 9); <see cref="CanEdit"/> hides the actions the caller may not take (S-10). The revenue plan
+/// (spec 0004) comes with it: <see cref="CanEditPlan"/> is the Owner or Finance on an AKTİF job; GECİKTİ is computed
+/// with the organization's today.
 /// </summary>
 public sealed record JobDetailDto(
     Guid Id,
@@ -30,8 +31,10 @@ public sealed record JobDetailDto(
     string? ClosedBy,
     string? CancelNote,
     bool HasRevenuePlan,
+    RevenuePlanDto? RevenuePlan,
     uint Version,
-    bool CanEdit);
+    bool CanEdit,
+    bool CanEditPlan);
 
 /// <summary>One job. Another organization's id is "not found" (Requirement 13).</summary>
 public sealed record GetJob(Guid Id) : IQuery<Result<JobDetailDto>>, IAuthorizedRequest
@@ -39,19 +42,24 @@ public sealed record GetJob(Guid Id) : IQuery<Result<JobDetailDto>>, IAuthorized
     public static IReadOnlyCollection<Role> AllowedRoles => JobAccess.Readers;
 }
 
-public sealed class GetJobHandler(IAppDbContext db, ICurrentUser currentUser) : IQueryHandler<GetJob, Result<JobDetailDto>>
+public sealed class GetJobHandler(IAppDbContext db, ICurrentUser currentUser, IOrganizationClock clock)
+    : IQueryHandler<GetJob, Result<JobDetailDto>>
 {
     public async ValueTask<Result<JobDetailDto>> Handle(GetJob query, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
-        var detail = await JobDetails.LoadAsync(db, currentUser, query.Id, cancellationToken).ConfigureAwait(false);
+        var now = await clock.NowAsync(cancellationToken).ConfigureAwait(false);
+        var detail = now is null
+            ? null
+            : await JobDetails.LoadAsync(db, currentUser, query.Id, now.Today, cancellationToken).ConfigureAwait(false);
         return detail is null ? Error.NotFound() : detail;
     }
 }
 
 internal static class JobDetails
 {
-    public static async Task<JobDetailDto?> LoadAsync(IAppDbContext db, ICurrentUser user, Guid jobId, CancellationToken cancellationToken)
+    public static async Task<JobDetailDto?> LoadAsync(
+        IAppDbContext db, ICurrentUser user, Guid jobId, DateOnly today, CancellationToken cancellationToken)
     {
         var job = await db.Jobs.AsNoTracking().SingleOrDefaultAsync(j => j.Id == jobId, cancellationToken).ConfigureAwait(false);
         if (job is null)
@@ -67,11 +75,12 @@ internal static class JobDetails
         var sourceQuoteNumber = job.SourceQuoteId is { } quoteId
             ? await db.Quotes.AsNoTracking().Where(q => q.Id == quoteId).Select(q => q.Number).SingleAsync(cancellationToken).ConfigureAwait(false)
             : null;
-        var userIds = new[] { job.CreatedBy, job.ClosedBy ?? job.CreatedBy }.Distinct().ToList();
+        var userIds = new[] { job.CreatedBy, job.ClosedBy ?? job.CreatedBy, job.RevenuePlanUpdatedBy ?? job.CreatedBy }.Distinct().ToList();
         var names = await db.TenantUsers
             .Where(u => userIds.Contains(u.Id))
             .ToDictionaryAsync(u => u.Id, u => u.DisplayName, cancellationToken)
             .ConfigureAwait(false);
+        var plan = job.HasRevenuePlan ? await LoadPlanAsync(db, job, names, today, cancellationToken).ConfigureAwait(false) : null;
         return new JobDetailDto(
             job.Id,
             job.Number,
@@ -89,8 +98,28 @@ internal static class JobDetails
             job.ClosedOn,
             job.ClosedBy is { } closer ? names.GetValueOrDefault(closer, string.Empty) : null,
             job.CancelNote,
-            HasRevenuePlan: false,
+            job.HasRevenuePlan,
+            plan,
             job.Version,
-            JobAccess.CanWrite(user) && !job.Status.IsFinal());
+            JobAccess.CanWrite(user) && !job.Status.IsFinal(),
+            JobAccess.CanWritePlan(user) && !job.Status.IsFinal());
+    }
+
+    private static async Task<RevenuePlanDto> LoadPlanAsync(
+        IAppDbContext db, Job job, Dictionary<Guid, string> names, DateOnly today, CancellationToken cancellationToken)
+    {
+        var lines = await db.RevenueLines.AsNoTracking()
+            .Where(l => l.JobId == job.Id)
+            .OrderBy(l => l.Position)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return new RevenuePlanDto(
+            job.RevenuePlanTemplate!.Value,
+            job.RevenuePlanInstallments,
+            job.RevenuePlanFirstPeriod?.ToString(),
+            lines.Select(l => new RevenueLineDto(l.Period.ToString(), l.Amount, l.Status, l.IsOverdue(today))).ToList(),
+            lines.Sum(l => l.Amount), // decimal: no kuruş lost (AC-14)
+            job.RevenuePlanUpdatedAt!.Value,
+            names.GetValueOrDefault(job.RevenuePlanUpdatedBy!.Value, string.Empty));
     }
 }

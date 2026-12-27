@@ -18,6 +18,20 @@ public sealed record OpenDirectJobRequest(
 
 public sealed record JobTransitionRequest(uint Version, JobAction Action, string? Note);
 
+/// <summary>A plan line: "YYYY-MM" and the amount as a decimal string (AD-6: the client sends what the user typed).</summary>
+public sealed record RevenuePlanLineRequest(string? Period, AmountInput Amount);
+
+/// <summary>
+/// The revenue plan editor's body (spec 0004). Everything nullable, read by the handler — so another organization's
+/// job is "not found" before the body is judged (L-1). No lines on preview = make the template's lines.
+/// </summary>
+public sealed record RevenuePlanRequest(
+    uint Version, string? Template, int? Installments, string? FirstPeriod, IReadOnlyList<RevenuePlanLineRequest>? Lines)
+{
+    public IReadOnlyList<RevenuePlanLineInput>? LineInputs() =>
+        Lines?.Select(l => new RevenuePlanLineInput(l?.Period, l?.Amount.Value)).ToList();
+}
+
 /// <summary>İş ve Gelir Planı API (spec 0003). Every route declares its isolation (AC-11); id routes are probed by the suite.</summary>
 public static class JobEndpoints
 {
@@ -40,6 +54,14 @@ public static class JobEndpoints
 
         app.MapPost("/api/jobs/{id:guid}/transitions", async (Guid id, JobTransitionRequest body, ISender sender, CancellationToken ct) =>
                 (await sender.Send(new TransitionJob(id, body.Version, body.Action, body.Note), ct)).ToHttp())
+            .IsolatedByResourceId(JobProbe);
+
+        app.MapPost("/api/jobs/{id:guid}/revenue-plan/preview", async (Guid id, RevenuePlanRequest body, ISender sender, CancellationToken ct) =>
+                (await sender.Send(new PreviewRevenuePlan(id, body.Template, body.Installments, body.FirstPeriod, body.LineInputs()), ct)).ToHttp())
+            .IsolatedByResourceId(JobProbe);
+
+        app.MapPut("/api/jobs/{id:guid}/revenue-plan", async (Guid id, RevenuePlanRequest body, ISender sender, CancellationToken ct) =>
+                (await sender.Send(new SaveRevenuePlan(id, body.Version, body.Template, body.Installments, body.FirstPeriod, body.LineInputs()), ct)).ToHttp())
             .IsolatedByResourceId(JobProbe);
 
         app.MapPost("/api/quotes/{id:guid}/job", async (Guid id, OpenJobFromQuoteRequest body, ISender sender, CancellationToken ct) =>

@@ -18,6 +18,17 @@ export function formatTry(amount: string): string {
 }
 
 /**
+ * An amount from the API as an editable field shows it (tr-TR, always two decimals): "95000.00" → "95.000,00",
+ * "129166.7" → "129.166,70". `parseTryInput` reads it back to the same decimal string.
+ */
+export function formatTryInput(amount: string): string {
+  const match = DECIMAL.exec(amount.trim());
+  if (!match) return amount;
+  const [, sign = '', whole = '0', fraction = ''] = match;
+  return `${sign}${groupThousands(whole.replace(/^0+(?=\d)/, ''))},${fraction.padEnd(2, '0')}`;
+}
+
+/**
  * What the user typed (tr-TR) → a decimal string for the API, or null when it is not a number.
  * "1.250.000" → "1250000"; "1.250.000,50" → "1250000.50"; "380000" → "380000"; "10,5" → "10.5".
  * Range and decimal places are the server's rules (field errors); this only reads the number.

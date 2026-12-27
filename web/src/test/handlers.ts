@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import type { JobDetail, JobList, JobListItem } from '../jobs/api';
+import type { JobDetail, JobList, JobListItem, RevenuePlan } from '../jobs/api';
 import type { Pipeline, PipelineItem, QuoteDetail } from '../quotes/api';
 import type { Scorecard } from '../scorecard/useScorecard';
 
@@ -167,6 +167,7 @@ const jobItem = (over: Partial<JobListItem>): JobListItem => ({
   contractAmount: '240000.00',
   status: 'Active',
   startDate: '2026-11-20',
+  hasRevenuePlan: false,
   ...over,
 });
 
@@ -183,6 +184,7 @@ export const jobItems: JobListItem[] = [
     customerTitle: 'Atlas Tekstil A.Ş.',
     contractAmount: '215000.00',
     startDate: '2025-12-20',
+    hasRevenuePlan: true,
   }),
   jobItem({
     id: 'j-3',
@@ -203,6 +205,7 @@ export const jobItems: JobListItem[] = [
     contractAmount: '74500.50',
     status: 'Completed',
     startDate: '2026-08-22',
+    hasRevenuePlan: true,
   }),
 ];
 
@@ -232,8 +235,26 @@ export const jobDetail = (over: Partial<JobDetail> = {}): JobDetail => ({
   closedBy: null,
   cancelNote: null,
   hasRevenuePlan: false,
+  revenuePlan: null,
   version: 11,
   canEdit: true,
+  canEditPlan: true,
+  ...over,
+});
+
+/** A 3-installment plan of ₺285.000 from Kasım 2026: November is GECİKTİ on 2026-12-20 (spec 0004, S-1). */
+export const samplePlan = (over: Partial<RevenuePlan> = {}): RevenuePlan => ({
+  template: 'EqualInstallments',
+  installments: 3,
+  firstPeriod: '2026-11',
+  lines: [
+    { period: '2026-11', amount: '95000.00', status: 'Pending', overdue: true },
+    { period: '2026-12', amount: '95000.00', status: 'Pending', overdue: false },
+    { period: '2027-01', amount: '95000.00', status: 'Pending', overdue: false },
+  ],
+  total: '285000.00',
+  updatedAt: '2026-12-20T09:00:00Z',
+  updatedBy: 'Murat Kaya',
   ...over,
 });
 
@@ -265,7 +286,10 @@ export const handlers = [
   ),
   http.get('*/api/jobs/:id', ({ params }) => {
     const item = jobItems.find((j) => j.id === params.id);
-    return HttpResponse.json(jobDetail(item ? { ...item } : { id: String(params.id) }));
+    // The plan's lines stay out of the default world (0003's suites read the page's one table); 0004's tests set them.
+    return HttpResponse.json(
+      jobDetail(item ? { ...item, canEditPlan: item.status === 'Active' } : { id: String(params.id) }),
+    );
   }),
 ];
 
