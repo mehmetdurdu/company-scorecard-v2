@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { formatTry, possessive } from '../format/money';
-import { canSeePipeline, useScorecard, type HeroCard } from '../scorecard/useScorecard';
+import { canSeePipeline, canSeeTargets, useScorecard, type HeroCard } from '../scorecard/useScorecard';
 
 // Period labels come from the API (organization time zone), never from the browser clock.
 const heroLabel = (key: string, quarter: string) =>
@@ -34,6 +34,91 @@ function PipelineCard({ card, label, linked }: { card: HeroCard; label: string; 
   ) : (
     <section className="card" aria-label={label}>
       {body}
+    </section>
+  );
+}
+
+/** S-2: a card whose chain has no data yet. */
+function EmptyCard({ label, text = 'Henüz veri yok' }: { label: string; text?: string }) {
+  return (
+    <section className="card" aria-label={label}>
+      <h2 className="eyebrow">{label}</h2>
+      <div className="card-value">—</div>
+      <div className="muted small">{text}</div>
+    </section>
+  );
+}
+
+/**
+ * S-7, S-8, S-9 (spec 0006, Requirement 7): the quarter's actual against its target — the percentage rounded down by the
+ * server (G3), the bar full at 100 %; "Hedef girilmemiş" with the Owner's "Hedef gir" link; "hedef ₺0" without a bar.
+ */
+function TargetCard({
+  card,
+  label,
+  quarter,
+  owner,
+}: {
+  card: HeroCard;
+  label: string;
+  quarter: string;
+  owner: boolean;
+}) {
+  const target = card.target ?? null;
+  const percent = card.percent ?? null;
+  return (
+    <section className="card" aria-label={label}>
+      <h2 className="eyebrow">{label}</h2>
+      <div className="card-value filled">{formatTry(card.value ?? '0')}</div>
+      {target === null ? (
+        <>
+          <div className="muted small">Hedef girilmemiş</div>
+          {owner && (
+            <Link to="/hedefler" className="card-action">
+              Hedef gir →
+            </Link>
+          )}
+        </>
+      ) : percent === null ? (
+        <div className="muted small">hedef {formatTry(target)}</div>
+      ) : (
+        <>
+          <div className="muted small">
+            hedef {formatTry(target)} · <b className={percent >= 100 ? 'achieved' : 'strong'}>%{percent}</b>
+          </div>
+          <div
+            className="bar"
+            role="progressbar"
+            aria-label={`${quarter} hedefinin gerçekleşmesi`}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.min(percent, 100)}
+            aria-valuetext={`%${percent}`}
+          >
+            <i
+              className={percent >= 100 ? 'bar-full' : undefined}
+              style={{ width: `${Math.min(percent, 100)}%` }}
+            />
+          </div>
+        </>
+      )}
+      {target !== null && card.monthsTotal != null && (
+        <span className="target-warn">elle hedef · aylar toplamı {formatTry(card.monthsTotal)}</span>
+      )}
+    </section>
+  );
+}
+
+/** S-7, S-10 (spec 0006, Requirement 8): the GECİKTİ total, its lines and jobs; "Geciken tahsilat yok" at ₺0. */
+function OverdueCard({ card, label }: { card: HeroCard; label: string }) {
+  const lines = card.count ?? 0;
+  return (
+    <section className="card" aria-label={label}>
+      <h2 className="eyebrow">{label}</h2>
+      <div className={`card-value filled${lines > 0 ? ' overdue' : ''}`}>{formatTry(card.value ?? '0')}</div>
+      <div className="muted small">
+        {lines > 0 ? `${lines} satır · ${card.subCount ?? 0} iş` : 'Geciken tahsilat yok'}
+      </div>
     </section>
   );
 }
@@ -79,22 +164,29 @@ export function ScorecardPage() {
         <p className="muted small">Tüm tutarlar KDV hariç</p>
       </div>
       <div className="cards">
-        {data.heroCards.map((card) =>
-          card.key === 'open-pipeline' && card.value !== null ? (
-            <PipelineCard
-              key={card.key}
-              card={card}
-              label={heroLabel(card.key, data.quarter)}
-              linked={canSeePipeline(data.role)}
-            />
-          ) : (
-            <section key={card.key} className="card" aria-label={heroLabel(card.key, data.quarter)}>
-              <h2 className="eyebrow">{heroLabel(card.key, data.quarter)}</h2>
-              <div className="card-value">—</div>
-              <div className="muted small">Henüz veri yok</div>
-            </section>
-          ),
-        )}
+        {data.heroCards.map((card) => {
+          const label = heroLabel(card.key, data.quarter);
+          if (card.key === 'month-income-minus-expense')
+            return <EmptyCard key={card.key} label={label} text="Giderler sonraki sürümde" />;
+          if (card.value === null) return <EmptyCard key={card.key} label={label} />;
+          if (card.key === 'open-pipeline')
+            return (
+              <PipelineCard key={card.key} card={card} label={label} linked={canSeePipeline(data.role)} />
+            );
+          if (card.key === 'target-vs-actual')
+            return (
+              <TargetCard
+                key={card.key}
+                card={card}
+                label={label}
+                quarter={data.quarter.split(' ').at(-1) ?? ''}
+                owner={canSeeTargets(data.role)}
+              />
+            );
+          if (card.key === 'overdue-collections')
+            return <OverdueCard key={card.key} card={card} label={label} />;
+          return <EmptyCard key={card.key} label={label} />;
+        })}
       </div>
       <div className="row">
         <section className="panel panel-chart" aria-label="Aylık hedef vs gerçekleşme">
@@ -111,18 +203,17 @@ export function ScorecardPage() {
             >
               <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
             </svg>
-            <div className="empty-title">Henüz gösterilecek veri yok</div>
-            <div className="muted small">Hedefler ve tahsilatlar oluştukça grafik burada görünecek.</div>
+            <div className="muted small">Grafik sonraki sürümde</div>
           </div>
         </section>
         <div className="side">
           <section className="panel" aria-label="Geciken tahsilatlar">
             <h2 className="eyebrow">GECİKEN TAHSİLATLAR</h2>
-            <div className="muted small">Henüz veri yok</div>
+            <div className="muted small">Liste sonraki sürümde · toplam yukarıdaki kartta</div>
           </section>
           <section className="panel" aria-label="Gider dağılımı">
             <h2 className="eyebrow">GİDER DAĞILIMI — {monthName(data.month)}</h2>
-            <div className="muted small">Henüz veri yok</div>
+            <div className="muted small">Giderler sonraki sürümde</div>
           </section>
         </div>
       </div>

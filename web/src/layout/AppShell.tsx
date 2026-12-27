@@ -1,6 +1,12 @@
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../auth/AuthProvider';
-import { canSeeJobs, canSeePipeline, roleLabels, useScorecard } from '../scorecard/useScorecard';
+import {
+  canSeeJobs,
+  canSeePipeline,
+  canSeeTargets,
+  roleLabels,
+  useScorecard,
+} from '../scorecard/useScorecard';
 
 const initials = (name: string) =>
   name
@@ -16,6 +22,7 @@ export function AppShell() {
   const path = useLocation().pathname;
   const onPipeline = path.startsWith('/teklifler');
   const onJobs = path.startsWith('/isler');
+  const onTargets = path.startsWith('/hedefler');
 
   return (
     <div className="shell">
@@ -72,6 +79,24 @@ export function AppShell() {
             İş ve Gelir Planı
           </NavLink>
         )}
+        {data && canSeeTargets(data.role) && (
+          <NavLink to="/hedefler" className="nav-item">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <circle cx="12" cy="12" r="5" />
+              <circle cx="12" cy="12" r="1" />
+            </svg>
+            Hedefler
+          </NavLink>
+        )}
       </nav>
       <div className="content">
         <header className="topbar">
@@ -80,6 +105,8 @@ export function AppShell() {
               'Teklif Hattı'
             ) : onJobs ? (
               'İş ve Gelir Planı'
+            ) : onTargets ? (
+              'Hedefler'
             ) : (
               <>Karne{data && <> — {data.quarter}</>}</>
             )}

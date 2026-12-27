@@ -4,6 +4,7 @@ using ScoreCard.Domain.Events;
 using ScoreCard.Domain.Jobs;
 using ScoreCard.Domain.Organizations;
 using ScoreCard.Domain.Quotes;
+using ScoreCard.Domain.Targets;
 
 namespace ScoreCard.Application.Abstractions;
 
@@ -28,6 +29,9 @@ public interface IAppDbContext
 
     /// <summary>Append-only: add lines, never change or remove them (BR-8).</summary>
     DbSet<EventLogEntry> EventLog { get; }
+
+    /// <summary>An organization's targets, one row per calendar year (spec 0006).</summary>
+    DbSet<TargetYear> TargetYears { get; }
 
     /// <summary>The organization's users who may be a quote's responsible user, and their display data.</summary>
     IQueryable<UserSummary> TenantUsers { get; }

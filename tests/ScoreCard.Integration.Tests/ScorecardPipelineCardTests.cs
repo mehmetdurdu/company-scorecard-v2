@@ -73,11 +73,13 @@ public class ScorecardPipelineCardTests(ApiFixture fixture) : QuoteTest(fixture)
     }
 
     [Fact]
-    public async Task CollectionDoesNotChangeScorecard()
+    public async Task CollectionDoesNotChangePipelineOrTargetCard()
     {
-        // Spec 0005, Requirement 5: this slice shows nothing on the scorecard — collect (full and split) and undo.
+        // Spec 0005, Requirement 5: a collection (full and split) and its undo leave the pipeline card as it was. Spec 0006
+        // (plan R1 b, R-02, MehmetDurdu25, 2026-12-27; L-1): the Q4 target card too — both lines are outside Q4 and a line
+        // counts in its period; the overdue card does change, proven in ScorecardOverdueCardTests.
         var owner = await AsAsync("sahip");
-        var before = (await JsonAsync(await SendAsync(owner, HttpMethod.Get, "/api/scorecard"))).GetRawText();
+        var before = await PipelineAndTargetCardsAsync(owner);
         var jobId = ScoreCard.Infrastructure.Seed.DemoSeeder.JobId(0, 1);
         var job = await JsonAsync(await SendAsync(owner, HttpMethod.Get, $"/api/jobs/{jobId}"));
         var lines = job.GetProperty("revenuePlan").GetProperty("lines");
@@ -88,7 +90,15 @@ public class ScorecardPipelineCardTests(ApiFixture fixture) : QuoteTest(fixture)
             new { version = Version(split) });
 
         undone.StatusCode.ShouldBe(System.Net.HttpStatusCode.OK);
-        (await JsonAsync(await SendAsync(owner, HttpMethod.Get, "/api/scorecard"))).GetRawText().ShouldBe(before);
+        (await PipelineAndTargetCardsAsync(owner)).ShouldBe(before);
+    }
+
+    private static async Task<string> PipelineAndTargetCardsAsync(Session session)
+    {
+        var cards = (await JsonAsync(await SendAsync(session, HttpMethod.Get, "/api/scorecard"))).GetProperty("heroCards").EnumerateArray()
+            .Where(c => c.GetProperty("key").GetString() is "open-pipeline" or "target-vs-actual")
+            .Select(c => c.GetRawText());
+        return string.Join("\n", cards);
     }
 
     [Fact]

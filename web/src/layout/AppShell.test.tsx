@@ -7,7 +7,7 @@ import { renderApp } from '../test/render';
 describe('AppShell', () => {
   beforeEach(() => server.use(http.post('*/api/auth/refresh', () => token())));
 
-  it('shows quarter, organization, user name and role; the menu has "Karne", "Teklif Hattı" and "İş ve Gelir Planı"', async () => {
+  it('shows quarter, organization, user name and role; the menu has "Karne", "Teklif Hattı", "İş ve Gelir Planı" and "Hedefler"', async () => {
     renderApp('/');
 
     expect(await screen.findByText('Selim Boreas')).toBeInTheDocument();
@@ -19,8 +19,21 @@ describe('AppShell', () => {
       within(nav)
         .getAllByRole('link')
         .map((l) => l.textContent?.trim()),
-    ).toEqual(['Karne', 'Teklif Hattı', 'İş ve Gelir Planı']);
+    ).toEqual(['Karne', 'Teklif Hattı', 'İş ve Gelir Planı', 'Hedefler']);
   });
+
+  it.each(['Sales', 'Finance', 'Viewer'] as const)(
+    'spec 0006: %s has no "Hedefler" in the menu',
+    async (role) => {
+      server.use(http.get('*/api/scorecard', () => HttpResponse.json({ ...emptyScorecard, role })));
+      renderApp('/');
+
+      expect(await screen.findByText(/Karne — 2026 Q4/)).toBeInTheDocument();
+      const nav = screen.getByRole('navigation', { name: 'Ana menü' });
+      expect(within(nav).getByRole('link', { name: 'Karne' })).toBeInTheDocument();
+      expect(within(nav).queryByRole('link', { name: 'Hedefler' })).not.toBeInTheDocument();
+    },
+  );
 
   it.each(['Sales', 'Finance'] as const)(
     'spec 0003: %s sees "İş ve Gelir Planı" in the menu',

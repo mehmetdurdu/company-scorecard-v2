@@ -26,7 +26,7 @@ load/                       k6 senaryoları
 **Pipeline (her komut/sorgu):** doğrulama → yetki (RBAC) → tenant bağlamı → telemetri → (yalnız
 sorgularda) önbellek.
 
-**Komutlar:** `OpenQuote`, `AddRevision`, `CloseQuote`, `RecordCollection`, `UpdateTarget` (+ ilgili
+**Komutlar:** `OpenQuote`, `AddRevision`, `CloseQuote`, `RecordCollection`, `SaveTargets` (+ ilgili
 dilimlerin komutları). **Sorgular:** `GetScorecard`, `GetPipeline`, `GetRevenuePlan`.
 
 ## Modules / components and ownership
@@ -56,7 +56,9 @@ Modüller Domain ve Application içinde dikey dilimlerdir (klasör = modül).
   verisini salt okur.
 - Tahsilat, gider veya hedef yazan her komut ilgili dönemin karne önbellek anahtarlarını düşürür.
   Teklif hattı önbelleklenmez. Karne önbelleği karne dilimiyle gelir; o güne kadar tahsilat komutlarının
-  (spec 0005: tahsil et, geri al) düşüreceği anahtar yoktur — bağlantıyı karne dilimi kurar.
+  (spec 0005: tahsil et, geri al) düşüreceği anahtar yoktur — bağlantıyı karne dilimi kurar. Spec 0006 karnenin
+  hedef ve geciken kartlarını doldurdu ama önbelleği getirmedi: karne her açılışta iki ek toplu sorguyla
+  (gerçekleşen, geciken) hesaplanır; `SaveTargets` de düşüreceği anahtar olmadan yazar (backlog B-34).
 - Frontend yalnız `ScoreCard.Api` (iç) ve `/public` (PublicQuotes) uçlarıyla konuşur.
 
 ## Forbidden dependencies (make them testable)

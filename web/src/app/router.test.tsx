@@ -34,6 +34,35 @@ describe('router', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));
   });
 
+  it.each(['Sales', 'Finance', 'Viewer'])(
+    'spec 0006, S-6: %s opening /hedefler by address sees "Bu sayfaya erişiminiz yok" and gets back to the scorecard',
+    async (role) => {
+      let targetsAsked = false;
+      server.use(
+        http.post('*/api/auth/refresh', () => token()),
+        http.get('*/api/scorecard', () => HttpResponse.json({ ...emptyScorecard, role })),
+        http.get('*/api/targets', () => {
+          targetsAsked = true;
+          return HttpResponse.json({});
+        }),
+      );
+      const { router } = renderApp('/hedefler');
+
+      expect(await screen.findByRole('heading', { name: 'Bu sayfaya erişiminiz yok' })).toBeInTheDocument();
+      expect(screen.getByText(/Hedefler'i yalnız Sahip görür\./)).toBeInTheDocument();
+      expect(targetsAsked).toBe(false);
+      await userEvent.setup().click(screen.getByRole('link', { name: 'Karneye dön' }));
+      await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+    },
+  );
+
+  it('spec 0006: the Owner opens /hedefler', async () => {
+    server.use(http.post('*/api/auth/refresh', () => token()));
+    renderApp('/hedefler');
+
+    expect(await screen.findByRole('heading', { name: 'Hedefler' })).toBeInTheDocument();
+  });
+
   it('S-5 at the role gate: a failed scorecard request offers "Tekrar dene" instead of a blank page', async () => {
     let fail = true;
     server.use(

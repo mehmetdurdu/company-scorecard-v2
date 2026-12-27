@@ -3,6 +3,7 @@ import { setupServer } from 'msw/node';
 import type { JobDetail, JobList, JobListItem, RevenueLine, RevenuePlan } from '../jobs/api';
 import type { Pipeline, PipelineItem, QuoteDetail } from '../quotes/api';
 import type { Scorecard } from '../scorecard/useScorecard';
+import type { Targets } from '../targets/api';
 
 export const emptyScorecard: Scorecard = {
   organizationName: 'Boreas Mühendislik A.Ş.',
@@ -307,6 +308,84 @@ export const jobListFor = (status: string | null, over: Partial<JobList> = {}) =
     ...over,
   });
 
+/**
+ * Boreas' 2026 targets as seeded on 20.12.2026 (spec 0006, G6): ₺80.000 a month, November corrected to ₺70.000, Q4
+ * manual ₺240.000 (months' total ₺230.000, fark ₺10.000); December's last-year actual ₺71.666,66.
+ */
+export const sampleTargets = (over: Partial<Targets> = {}): Targets => {
+  const year = over.year ?? 2026;
+  const months = Array.from({ length: 12 }, (_, i) => ({
+    month: i + 1,
+    period: `${year}-${String(i + 1).padStart(2, '0')}`,
+    target: i === 10 ? '70000.00' : '80000.00',
+    lastYearActual: i === 11 ? '71666.66' : '0.00',
+    changed: i === 10,
+  }));
+  const quarters = [1, 2, 3, 4].map((q) => ({
+    quarter: q,
+    period: `${year}-Q${q}`,
+    manual: q === 4 ? '240000.00' : null,
+    monthsTotal: q === 4 ? '230000.00' : '240000.00',
+    target: '240000.00',
+    difference: q === 4 ? '10000.00' : null,
+    changed: false,
+  }));
+  return {
+    year,
+    version: 5,
+    years: [2025, 2026, 2027],
+    months,
+    quarters,
+    yearTarget: '960000.00',
+    history: [
+      {
+        id: 'h-3',
+        period: `${year}-11`,
+        old: '80000.00',
+        new: '70000.00',
+        actor: 'Selim Boreas',
+        at: '2026-12-20T11:05:00Z',
+        pastPeriodCorrection: true,
+      },
+      {
+        id: 'h-2',
+        period: `${year}-12`,
+        old: null,
+        new: '80000.00',
+        actor: 'Selim Boreas',
+        at: '2026-12-19T09:00:00Z',
+        pastPeriodCorrection: false,
+      },
+      {
+        id: 'h-1',
+        period: `${year}-11`,
+        old: null,
+        new: '80000.00',
+        actor: 'Selim Boreas',
+        at: '2026-12-19T09:00:00Z',
+        pastPeriodCorrection: false,
+      },
+    ],
+    ...over,
+  };
+};
+
+/** A year with no target yet (version 0). */
+export const emptyTargets = (year: number): Targets => ({
+  ...sampleTargets({ year }),
+  version: 0,
+  months: sampleTargets({ year }).months.map((m) => ({ ...m, target: null, changed: false })),
+  quarters: sampleTargets({ year }).quarters.map((q) => ({
+    ...q,
+    manual: null,
+    monthsTotal: null,
+    target: null,
+    difference: null,
+  })),
+  yearTarget: null,
+  history: [],
+});
+
 /** Default world: no session cookie; a valid sign-in works; the scorecard is empty. */
 export const handlers = [
   http.post('*/api/auth/refresh', () => problem(401, 'auth/session-expired', 'Oturumunuzun süresi doldu.')),
@@ -324,6 +403,10 @@ export const handlers = [
   http.get('*/api/jobs', ({ request }) =>
     HttpResponse.json(jobListFor(new URL(request.url).searchParams.get('status'))),
   ),
+  http.get('*/api/targets', ({ request }) => {
+    const year = new URL(request.url).searchParams.get('year');
+    return HttpResponse.json(year === null || year === '2026' ? sampleTargets() : emptyTargets(Number(year)));
+  }),
   http.get('*/api/jobs/:id', ({ params }) => {
     const item = jobItems.find((j) => j.id === params.id);
     // The plan's lines stay out of the default world (0003's suites read the page's one table); 0004's tests set them.

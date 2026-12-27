@@ -6,7 +6,8 @@ import { JobsFailure, JobsLoading, JobsPage } from '../pages/JobsPage';
 import { NoAccessPage } from '../pages/NoAccessPage';
 import { PipelineFailure, PipelineLoading, PipelinePage } from '../pages/PipelinePage';
 import { ScorecardPage } from '../pages/ScorecardPage';
-import { canSeeJobs, canSeePipeline, useScorecard } from '../scorecard/useScorecard';
+import { canSeeJobs, canSeePipeline, canSeeTargets, useScorecard } from '../scorecard/useScorecard';
+import { TargetsFailure, TargetsLoading, TargetsPage } from '../targets/TargetsPage';
 
 function RequireAuth() {
   const { status } = useAuth();
@@ -34,6 +35,18 @@ function RequireJobsRole() {
   );
 }
 
+/** Hedefler is the Owner's only (spec 0006, S-6); the API refuses the others too (403). */
+function RequireTargetsRole() {
+  const { data, isPending, isFetching, refetch } = useScorecard();
+  if (isPending) return <TargetsLoading />;
+  if (!data) return <TargetsFailure retrying={isFetching} onRetry={() => void refetch()} />;
+  return canSeeTargets(data.role) ? (
+    <Outlet />
+  ) : (
+    <NoAccessPage role={data.role} title="Bu sayfaya erişiminiz yok" who="Hedefler'i yalnız Sahip görür." />
+  );
+}
+
 export const routes: RouteObject[] = [
   { path: '/giris', element: <LoginPage /> },
   {
@@ -51,6 +64,7 @@ export const routes: RouteObject[] = [
               { path: 'isler/:jobNumber', element: <JobsPage /> },
             ],
           },
+          { element: <RequireTargetsRole />, children: [{ path: 'hedefler', element: <TargetsPage /> }] },
         ],
       },
     ],

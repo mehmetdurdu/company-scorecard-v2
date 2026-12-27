@@ -96,6 +96,7 @@ app.MapQuoteEndpoints();
 app.MapCustomerEndpoints();
 app.MapUserEndpoints();
 app.MapJobEndpoints();
+app.MapTargetEndpoints();
 
 await app.RunAsync();
 return 0;
