@@ -1118,8 +1118,11 @@ h1.empty-title {
   .plan-table td.plan-row-action {
     grid-column: 1 / -1;
   }
-  .plan-row-action button {
+  .plan-row-action button,
+  .plan-table .plan-row-action button {
     width: 100%;
+    /* The table's two-line label cap (8.5rem) is for the desktop columns; here the button spans the row. */
+    max-width: none;
   }
   .plan-table tfoot .plan-equal {
     grid-column: 1 / -1;
