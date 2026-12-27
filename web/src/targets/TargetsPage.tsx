@@ -147,7 +147,7 @@ export function TargetsPage() {
           aria-label={label}
           aria-invalid={error !== undefined}
           aria-describedby={error ? `${id}-error` : undefined}
-          placeholder="hedef yok"
+          placeholder={kind === 'quarters' ? 'aylar toplamı' : 'hedef yok'}
           value={current[kind][index]}
           disabled={saving}
           onChange={(e) => edit(kind, index, e.target.value)}

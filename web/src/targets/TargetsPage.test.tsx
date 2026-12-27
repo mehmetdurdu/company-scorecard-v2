@@ -80,6 +80,15 @@ describe('TargetsPage', () => {
     ).toBeInTheDocument();
   });
 
+  it("VERIFY 0006 L-1: an empty month means no target, an empty manual quarter means the months' total", async () => {
+    renderApp('/hedefler');
+
+    expect(await screen.findByRole('heading', { name: 'Hedefler' })).toBeInTheDocument();
+    expect(field('Ocak 2026 hedefi')).toHaveAttribute('placeholder', 'hedef yok');
+    expect(field('Q1 2026 elle çeyrek hedefi')).toHaveAttribute('placeholder', 'aylar toplamı');
+    expect(field('Q4 2026 elle çeyrek hedefi')).toHaveAttribute('placeholder', 'aylar toplamı');
+  });
+
   it("VERIFY 0006 M-1: last year's quarter and year totals add up to the kuruş", async () => {
     const base = sampleTargets();
     server.use(
