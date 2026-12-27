@@ -1,6 +1,6 @@
 # Spec 0005 — Tahsilat: plan satırının tahsil edildi işaretlenmesi ve kısmi tahsilat
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0005-plan.md`
 - Self-critique: done
@@ -150,47 +150,47 @@ işin en eski satırını tam, TAMAMLANDI işin satırının yarısını tahsil 
 
 ## Acceptance criteria
 
-- [ ] AC-1 — Sahip ve Finans AKTİF ve TAMAMLANDI işin BEKLİYOR satırını tam tutarla tahsil eder: satır TAHSİL_EDİLDİ
+- [x] AC-1 — Sahip ve Finans AKTİF ve TAMAMLANDI işin BEKLİYOR satırını tam tutarla tahsil eder: satır TAHSİL_EDİLDİ
   olur, tarih ve not saklanır ve panelde görünür; varsayılan tarih kurumun saat diliminde bugündür.
-- [ ] AC-2 — Kısmi tahsilat satırı böler: ₺95.000 satırda ₺30.000,50 → ₺30.000,50 TAHSİL_EDİLDİ + ₺64.999,50 BEKLİYOR,
+- [x] AC-2 — Kısmi tahsilat satırı böler: ₺95.000 satırda ₺30.000,50 → ₺30.000,50 TAHSİL_EDİLDİ + ₺64.999,50 BEKLİYOR,
   ikisi de aynı dönemde; planın toplamı değişmez; kalan satır yeniden kısmi ve tam tahsil edilebilir; ₺0,01 ve
   satır tutarı − ₺0,01 kısmi tutarı kabul edilir; tahsil edilen kısım üstte, kalan altında gösterilir; plan 120
   satırdayken kısmi tahsilat reddedilir, tam tahsilat kabul edilir.
-- [ ] AC-3 — Tahsilat sınırları: satır tutarını aşan, sıfır, negatif, ikiden fazla ondalıklı ya da sayı olmayan tutar;
+- [x] AC-3 — Tahsilat sınırları: satır tutarını aşan, sıfır, negatif, ikiden fazla ondalıklı ya da sayı olmayan tutar;
   bugünden sonraki tarih (kurumun saat diliminde yarın; 23:30 İstanbul'da bugün kabul) ve 01.01.2000'den önceki tarih
   ve 500 karakterden uzun not alan bazında tek gönderimde reddedilir, hiçbir şey değişmez; 500 karakterlik not,
   01.01.2000 ve bugün kabul edilir; işin başlangıcından önceki tarih kabul edilir.
-- [ ] AC-4 — Geri alma: TAHSİL_EDİLDİ satır onayla BEKLİYOR'a döner, tarih ve not kalkar, tutar ve dönem aynı kalır;
+- [x] AC-4 — Geri alma: TAHSİL_EDİLDİ satır onayla BEKLİYOR'a döner, tarih ve not kalkar, tutar ve dönem aynı kalır;
   kısmi tahsilattan doğmuş satır geri alınınca kalan satırla birleşmez; BEKLİYOR satırı geri alma isteği reddedilir.
-- [ ] AC-5 — Plan editörü: tahsil edilmiş satırlar salt okunur; şablonlar yalnız kalan tutarı BEKLİYOR satırlara dağıtır
+- [x] AC-5 — Plan editörü: tahsil edilmiş satırlar salt okunur; şablonlar yalnız kalan tutarı BEKLİYOR satırlara dağıtır
   (sözleşme ₺285.000, ₺95.000 tahsil edilmiş, 3 eşit taksit → 2 × ₺63.333,33 + ₺63.333,34); toplam
   kuralı tüm satırlara uygulanır; tahsil edilmiş satırı değiştiren ya da silen kayıt "Tahsil edilmiş satır
   değiştirilemez" ile reddedilir, plan değişmez; tamamı tahsil edilmiş planda "Planı düzenle" görünmez.
-- [ ] AC-6 — Toplamlar: panelde Tahsil edilen, Geciken ve Kalan doğru ve kuruş kaybı olmadan gösterilir; tahsil edilen
+- [x] AC-6 — Toplamlar: panelde Tahsil edilen, Geciken ve Kalan doğru ve kuruş kaybı olmadan gösterilir; tahsil edilen
   + kalan = sözleşme tutarı; TAHSİL_EDİLDİ satır GECİKTİ etiketi almaz.
-- [ ] AC-7 — Sonlu iş: TAMAMLANDI işte tahsilat ve geri alma çalışır, plan editörü açılmaz; İPTAL işte düğmeler görünmez,
+- [x] AC-7 — Sonlu iş: TAMAMLANDI işte tahsilat ve geri alma çalışır, plan editörü açılmaz; İPTAL işte düğmeler görünmez,
   doğrudan istekler ve form açıkken iptal edilen işe kayıt "İş iptal edilmiş, tahsilat işlenemez" ile reddedilir.
-- [ ] AC-8 — Olay kaydı: her tahsilat ve geri alma aktör, zaman, satır, dönem, tutar, tarih, not (ve bölmede kalan
+- [x] AC-8 — Olay kaydı: her tahsilat ve geri alma aktör, zaman, satır, dönem, tutar, tarih, not (ve bölmede kalan
   satır) ile yazılır; geçmiş dönemli satırda geri alma "geçmiş dönem düzeltmesi" olarak
   işaretlenir, geciken satırın tahsilatı işaretlenmez; kayıtlar değiştirilemez ve silinemez.
-- [ ] AC-9 — Eşzamanlılık: başka biri satırı, planı ya da işi değiştirdikten sonra eski hale dayanan tahsilat ya da geri
+- [x] AC-9 — Eşzamanlılık: başka biri satırı, planı ya da işi değiştirdikten sonra eski hale dayanan tahsilat ya da geri
   alma "Bu iş siz bakarken değişti" ile reddedilir; aynı satıra aynı anda iki tahsilattan yalnız biri işlenir ve
   toplam korunur.
-- [ ] AC-10 — RBAC: Sahip ve Finans tahsilat işler ve geri alır; Satış tahsilatları okur, istekleri reddedilir ve
+- [x] AC-10 — RBAC: Sahip ve Finans tahsilat işler ve geri alır; Satış tahsilatları okur, istekleri reddedilir ve
   düğmeleri görmez; Görüntüleyici'nin tahsilat istekleri reddedilir.
-- [ ] AC-11 — İzolasyon: başka kurumun işinin satırına tahsilat ve geri alma istekleri "bulunamadı" döner; bir işin
+- [x] AC-11 — İzolasyon: başka kurumun işinin satırına tahsilat ve geri alma istekleri "bulunamadı" döner; bir işin
   satırı başka işin adresiyle tahsil edilemez.
-- [ ] AC-12 — Ekran durumları S-1…S-10 kullanıcı deneyimindeki gibi görünür (S-2 kaydederken düğmeler pasif); 360 px'te
+- [x] AC-12 — Ekran durumları S-1…S-10 kullanıcı deneyimindeki gibi görünür (S-2 kaydederken düğmeler pasif); 360 px'te
   yatay kaydırma yoktur; dokunma hedefleri en az 44 px; form ve onay kapanınca odak geri döner.
-- [ ] AC-13 — Demo seed Requirement 14'teki tahsilatları kurar; ikinci çalıştırma tahsilat ve satır sayılarını
+- [x] AC-13 — Demo seed Requirement 14'teki tahsilatları kurar; ikinci çalıştırma tahsilat ve satır sayılarını
   değiştirmez.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
