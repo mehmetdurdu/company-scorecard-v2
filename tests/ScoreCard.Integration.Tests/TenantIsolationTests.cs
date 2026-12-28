@@ -25,6 +25,8 @@ public class TenantIsolationTests(ApiFixture fixture) : IntegrationTest(fixture)
         ["organization"] = (Boreas, Ege),
         ["quote"] = (DemoSeeder.QuoteId(0, 4), DemoSeeder.QuoteId(1, 1)),
         ["job"] = (DemoSeeder.JobId(0, 4), DemoSeeder.JobId(1, 1)),
+        ["expense"] = (DemoSeeder.ExpenseId(0, 1), DemoSeeder.ExpenseId(1, 1)),
+        ["expense-category"] = (DemoSeeder.ExpenseCategoryId(0, 1), DemoSeeder.ExpenseCategoryId(1, 1)),
     };
 
     /// <summary>
@@ -36,6 +38,8 @@ public class TenantIsolationTests(ApiFixture fixture) : IntegrationTest(fixture)
         ["organization"] = new { version = 0 },
         ["quote"] = new { version = 0, action = "Send", amount = "10" },
         ["job"] = new { version = 0, action = "Complete", template = "OneTime", lines = new[] { new { period = "2026-12", amount = "1" } } },
+        ["expense"] = new { version = 0, date = "2026-12-20", categoryId = DemoSeeder.ExpenseCategoryId(0, 1), description = "Prob", amount = "1" },
+        ["expense-category"] = new { version = 0, name = "Prob" },
     };
 
     /// <summary>
