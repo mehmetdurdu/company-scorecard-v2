@@ -18,10 +18,9 @@ describe('ScorecardPage', () => {
       expect(within(card).getByText('Henüz veri yok')).toBeInTheDocument();
     }
     // Spec 0006, G5 (plan R1 c, R-02, MehmetDurdu25, 2026-12-27): the sections outside this slice say so.
+    // Spec 0007 (plan 0007 R1 b): the income − expense card and the breakdown are filled now; their empty state is S-11/S-12.
     expect(
-      within(screen.getByRole('region', { name: 'BU AY GELİR − GİDER' })).getByText(
-        'Giderler sonraki sürümde',
-      ),
+      within(screen.getByRole('region', { name: 'BU AY GELİR − GİDER' })).getByText('Bu ay gider girilmemiş'),
     ).toBeInTheDocument();
     expect(
       within(screen.getByRole('region', { name: 'Aylık hedef vs gerçekleşme' })).getByText(
@@ -34,7 +33,7 @@ describe('ScorecardPage', () => {
       ),
     ).toBeInTheDocument();
     expect(
-      within(screen.getByRole('region', { name: 'Gider dağılımı' })).getByText('Giderler sonraki sürümde'),
+      within(screen.getByRole('region', { name: 'Gider dağılımı' })).getByText("Aralık'ta gider yok"),
     ).toBeInTheDocument();
   });
 
