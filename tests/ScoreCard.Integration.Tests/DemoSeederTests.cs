@@ -218,6 +218,7 @@ public class DemoSeederTests(ApiFixture fixture) : IntegrationTest(fixture)
         var jobsBefore = (await JobCountsAsync(boreas), await JobCountsAsync(ege));
         var plansBefore = (await PlanCountsAsync(0), await PlanCountsAsync(1));
         var targetsBefore = (await TargetsAsync(0), await TargetsAsync(1));
+        var expensesBefore = (await ExpensesAsync(0), await ExpensesAsync(1));
 
         await using (var scope = Fixture.Factory.Services.CreateAsyncScope())
         {
@@ -241,6 +242,12 @@ public class DemoSeederTests(ApiFixture fixture) : IntegrationTest(fixture)
         (await TargetsAsync(0)).Events.ShouldBe(targetsBefore.Item1.Events);
         (await TargetsAsync(1)).Years.ShouldBe(targetsBefore.Item2.Years);
         (await TargetsAsync(1)).Events.ShouldBe(targetsBefore.Item2.Events);
+        // Spec 0007, AC-13: categories, expenses and their events are not duplicated.
+        expensesBefore.Item1.Categories.Count.ShouldBe(6);
+        expensesBefore.Item1.Rows.Count.ShouldBe(11);
+        expensesBefore.Item1.Events.Count.ShouldBe(18);
+        (await ExpensesAsync(0)).ShouldBe(expensesBefore.Item1);
+        (await ExpensesAsync(1)).ShouldBe(expensesBefore.Item2);
 
         // The counter continues after the seeded numbers: the next quote never collides.
         await using var db = ContextFor(boreas);
@@ -362,6 +369,160 @@ public class DemoSeederTests(ApiFixture fixture) : IntegrationTest(fixture)
 
         (await TargetsAsync(1)).Years.ShouldBe(["2026: -,-,-,-,-,-,-,-,-,-,-,- | -,-,-,-"]);
         (await TargetsAsync(1)).Events.Count.ShouldBe(13);
+    }
+
+    /// <summary>A seeded organization's expense data: category names, expenses as "date category amount" (date order), events as "type …".</summary>
+    private sealed record ExpenseSeed(IReadOnlyList<string> Categories, IReadOnlyList<string> Rows, IReadOnlyList<string> Events)
+    {
+        public bool Equals(ExpenseSeed? other) =>
+            other is not null && Categories.SequenceEqual(other.Categories) && Rows.SequenceEqual(other.Rows) && Events.SequenceEqual(other.Events);
+
+        public override int GetHashCode() => Rows.Count;
+    }
+
+    private async Task<ExpenseSeed> ExpensesAsync(int organization)
+    {
+        await using var db = ContextFor(DemoSeeder.Organizations[organization].Id);
+        var categories = await db.ExpenseCategories.OrderBy(c => c.Id).ToListAsync();
+        var names = categories.ToDictionary(c => c.Id, c => c.Name);
+        static string Show(decimal v) => v.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+        var rows = (await db.Expenses.OrderBy(e => e.Date).ThenBy(e => e.Id).ToListAsync())
+            .Select(e => $"{e.Date:yyyy-MM-dd} {names[e.CategoryId]} {Show(e.Amount)}")
+            .ToList();
+        var events = (await db.EventLog.Where(e => e.EntityType == "expense" || e.EntityType == "expense-category")
+                .ToListAsync())
+            .Select(e => (e.OccurredAt, Text: Describe(e)))
+            .OrderBy(e => e.OccurredAt).ThenBy(e => e.Text, StringComparer.Ordinal) // a tie on the time: Guid v7 orders nothing (Known traps)
+            .Select(e => e.Text)
+            .ToList();
+        return new ExpenseSeed(categories.Select(c => c.Name).ToList(), rows, events);
+
+        static string Describe(Domain.Events.EventLogEntry e)
+        {
+            if (e.EntityType == "expense-category")
+            {
+                var category = Application.Expenses.ExpenseEvents.ReadCategory(e.Data);
+                return $"{e.EventType} {category.NewName}{(category.Seed ? string.Empty : " NOT-SEED")}";
+            }
+
+            var data = Application.Expenses.ExpenseEvents.Read(e.Data);
+            var old = data.Old is null ? "-" : Show(data.Old.Amount);
+            var @new = data.New is null ? "-" : Show(data.New.Amount);
+            var past = data.PastPeriodCorrection ? $" past {string.Join(",", data.CorrectedPeriods)}" : string.Empty;
+            return $"{e.EventType} {old}→{@new}{past}{(data.Seed ? string.Empty : " NOT-SEED")}";
+        }
+    }
+
+    /// <summary>Takes the expenses, categories and their events away, as in a database seeded with 0006.</summary>
+    private async Task RemoveExpensesAsync()
+    {
+        await using var connection = new Npgsql.NpgsqlConnection(Fixture.ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new Npgsql.NpgsqlCommand(
+            """
+            ALTER TABLE event_log DISABLE TRIGGER event_log_append_only;
+            DELETE FROM event_log WHERE entity_type IN ('expense', 'expense-category');
+            ALTER TABLE event_log ENABLE TRIGGER event_log_append_only;
+            DELETE FROM expenses;
+            DELETE FROM expense_categories;
+            """,
+            connection);
+        await command.ExecuteNonQueryAsync();
+    }
+
+    [Fact]
+    public async Task Seed_ExpensesPerOrganization()
+    {
+        // Spec 0007, Requirement 15 (G8): seed day 20.12.2026 — October, November and December; November's Yazılım is
+        // corrected once (a past-period correction of 2026-11); Boreas' December adds up to ₺168.430,50 (Requirement 9).
+        var boreas = await ExpensesAsync(0);
+        boreas.Categories.ShouldBe(["Kira", "Maaş", "Yazılım", "Pazarlama", "Ofis", "Diğer"]);
+        boreas.Rows.ShouldBe([
+            "2026-10-01 Kira 35000.00", "2026-10-05 Maaş 120000.00", "2026-10-20 Yazılım 4250.50",
+            "2026-11-01 Kira 35000.00", "2026-11-05 Maaş 120000.00", "2026-11-20 Yazılım 3900.00",
+            "2026-12-01 Kira 35000.00", "2026-12-05 Maaş 120000.00", "2026-12-20 Yazılım 4250.50", "2026-12-20 Pazarlama 8000.00",
+            "2026-12-20 Ofis 1180.00",
+        ]);
+        boreas.Events.Count.ShouldBe(18);
+        boreas.Events.Take(6).ShouldBe([.. DemoSeeder.ExpenseCategories.Select(c => $"expense-category.added {c}")], ignoreOrder: true);
+        boreas.Events.Skip(6).Take(11).ShouldAllBe(e => e.StartsWith("expense.added -→", StringComparison.Ordinal) && !e.Contains("past", StringComparison.Ordinal));
+        boreas.Events[^1].ShouldBe("expense.changed 4250.50→3900.00 past 2026-11"); // the correction comes last (0006 L-4)
+
+        var ege = await ExpensesAsync(1);
+        ege.Categories.ShouldBe(boreas.Categories);
+        ege.Rows.ShouldBe([
+            "2026-10-01 Kira 22000.00", "2026-10-05 Maaş 65000.00",
+            "2026-11-01 Kira 23500.00", "2026-11-05 Maaş 65000.00",
+            "2026-12-01 Kira 22000.00", "2026-12-05 Maaş 65000.00",
+        ]);
+        ege.Events.Count.ShouldBe(13);
+        ege.Events[^1].ShouldBe("expense.changed 22000.00→23500.00 past 2026-11");
+
+        // Additions at now − 1 day, the correction at now; the actor is the Owner.
+        await using var db = ContextFor(DemoSeeder.Organizations[0].Id);
+        var owner = await db.TenantUsers.Where(u => u.Role == Domain.Users.Role.Owner).Select(u => u.Id).SingleAsync();
+        var logged = await db.EventLog.Where(e => e.EntityType == "expense" || e.EntityType == "expense-category")
+            .Select(e => new { e.OccurredAt, e.ActorUserId }).ToListAsync();
+        logged.Select(e => e.OccurredAt).Distinct().Order().ShouldBe([ApiFixture.Start.AddDays(-1), ApiFixture.Start]);
+        logged.ShouldAllBe(e => e.ActorUserId == owner);
+    }
+
+    [Fact]
+    public async Task Seed_Expenses_EarlyInMonth_NoFutureDates()
+    {
+        // R6: on the 3rd there is no Maaş (the 5th) and no Yazılım (the 20th) in the seed day's month yet.
+        await RemoveExpensesAsync();
+        Fixture.Clock.Set(new DateTimeOffset(2026, 12, 3, 9, 0, 0, TimeSpan.Zero));
+        await SeedAgainAsync();
+
+        var boreas = await ExpensesAsync(0);
+        boreas.Rows.Where(r => r.StartsWith("2026-12", StringComparison.Ordinal))
+            .ShouldBe(["2026-12-01 Kira 35000.00", "2026-12-03 Pazarlama 8000.00", "2026-12-03 Ofis 1180.00"]);
+        boreas.Rows.Count(r => r.StartsWith("2026-10", StringComparison.Ordinal)).ShouldBe(3);
+        boreas.Rows.ShouldContain("2026-11-20 Yazılım 3900.00");
+        (await ExpensesAsync(1)).Rows.Where(r => r.StartsWith("2026-12", StringComparison.Ordinal)).ShouldBe(["2026-12-01 Kira 22000.00"]);
+    }
+
+    [Fact]
+    public async Task Seed_Expenses_InJanuary_PreviousYear()
+    {
+        // R6: in January the two months before are the previous year's November and December; December is corrected.
+        await RemoveExpensesAsync();
+        Fixture.Clock.Set(new DateTimeOffset(2027, 1, 10, 9, 0, 0, TimeSpan.Zero));
+        await SeedAgainAsync();
+
+        var boreas = await ExpensesAsync(0);
+        boreas.Rows.ShouldBe([
+            "2026-11-01 Kira 35000.00", "2026-11-05 Maaş 120000.00", "2026-11-20 Yazılım 4250.50",
+            "2026-12-01 Kira 35000.00", "2026-12-05 Maaş 120000.00", "2026-12-20 Yazılım 3900.00",
+            "2027-01-01 Kira 35000.00", "2027-01-05 Maaş 120000.00", "2027-01-10 Pazarlama 8000.00", "2027-01-10 Ofis 1180.00",
+        ]);
+        boreas.Events[^1].ShouldBe("expense.changed 4250.50→3900.00 past 2026-12");
+        (await ExpensesAsync(1)).Events[^1].ShouldBe("expense.changed 22000.00→23500.00 past 2026-12");
+    }
+
+    [Fact]
+    public async Task Seed_OnPre0007Database_AddsExpenses()
+    {
+        // A database seeded with 0006 (no category, no expense) gets them on the next seed; a second run adds nothing;
+        // an organization that has a category is left alone.
+        var expected = (await ExpensesAsync(0), await ExpensesAsync(1));
+        await RemoveExpensesAsync();
+        (await ExpensesAsync(0)).Rows.ShouldBeEmpty();
+        await using (var db = ContextFor(DemoSeeder.Organizations[1].Id))
+        {
+            db.ExpenseCategories.Add(Domain.Expenses.ExpenseCategory.Create(Guid.CreateVersion7(), DemoSeeder.Organizations[1].Id, "Liman", ApiFixture.Start));
+            await db.SaveChangesAsync();
+        }
+
+        await SeedAgainAsync();
+        await SeedAgainAsync();
+
+        (await ExpensesAsync(0)).ShouldBe(expected.Item1);
+        var ege = await ExpensesAsync(1);
+        ege.Categories.ShouldBe(["Liman"]);
+        ege.Rows.ShouldBeEmpty();
+        ege.Events.ShouldBeEmpty();
     }
 
     [Fact]
