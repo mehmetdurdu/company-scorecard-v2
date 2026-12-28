@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using ScoreCard.Domain.Customers;
 using ScoreCard.Domain.Events;
+using ScoreCard.Domain.Expenses;
 using ScoreCard.Domain.Jobs;
 using ScoreCard.Domain.Organizations;
 using ScoreCard.Domain.Quotes;
@@ -32,6 +33,12 @@ public interface IAppDbContext
 
     /// <summary>An organization's targets, one row per calendar year (spec 0006).</summary>
     DbSet<TargetYear> TargetYears { get; }
+
+    /// <summary>The organization's one-time expenses; deleted for good, the event log keeps the old values (spec 0007).</summary>
+    DbSet<Expense> Expenses { get; }
+
+    /// <summary>The organization's expense categories, 50 at most (spec 0007).</summary>
+    DbSet<ExpenseCategory> ExpenseCategories { get; }
 
     /// <summary>The organization's users who may be a quote's responsible user, and their display data.</summary>
     IQueryable<UserSummary> TenantUsers { get; }
