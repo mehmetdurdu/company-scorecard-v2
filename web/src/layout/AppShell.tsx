@@ -1,6 +1,7 @@
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../auth/AuthProvider';
 import {
+  canSeeExpenses,
   canSeeJobs,
   canSeePipeline,
   canSeeTargets,
@@ -22,6 +23,7 @@ export function AppShell() {
   const path = useLocation().pathname;
   const onPipeline = path.startsWith('/teklifler');
   const onJobs = path.startsWith('/isler');
+  const onExpenses = path.startsWith('/giderler');
   const onTargets = path.startsWith('/hedefler');
 
   return (
@@ -79,6 +81,23 @@ export function AppShell() {
             İş ve Gelir Planı
           </NavLink>
         )}
+        {data && canSeeExpenses(data.role) && (
+          <NavLink to="/giderler" className="nav-item">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden="true"
+            >
+              <rect x="4" y="3" width="16" height="18" rx="2" />
+              <path d="M8 8h8M8 12h8M8 16h5" />
+            </svg>
+            Giderler
+          </NavLink>
+        )}
         {data && canSeeTargets(data.role) && (
           <NavLink to="/hedefler" className="nav-item">
             <svg
@@ -105,6 +124,8 @@ export function AppShell() {
               'Teklif Hattı'
             ) : onJobs ? (
               'İş ve Gelir Planı'
+            ) : onExpenses ? (
+              'Giderler'
             ) : onTargets ? (
               'Hedefler'
             ) : (

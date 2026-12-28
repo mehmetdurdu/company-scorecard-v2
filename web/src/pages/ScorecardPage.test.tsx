@@ -216,3 +216,127 @@ describe('ScorecardPage', () => {
     expect(callsAfterRecovery).toBeGreaterThanOrEqual(1);
   });
 });
+
+describe('ScorecardPage — spec 0007: income − expense card and expense breakdown', () => {
+  const card = (over: Record<string, unknown>) =>
+    emptyScorecard.heroCards.map((c) => (c.key === 'month-income-minus-expense' ? { ...c, ...over } : c));
+
+  const december = {
+    ...emptyScorecard,
+    heroCards: card({ value: '-72030.50', count: 5, income: '96400.00', expense: '168430.50' }),
+    expenseBreakdown: [
+      { category: 'Maaş', amount: '120000.00', percent: 71, belowOne: false },
+      { category: 'Kira', amount: '35000.00', percent: 20, belowOne: false },
+      { category: 'Pazarlama', amount: '8000.00', percent: 4, belowOne: false },
+      { category: 'Yazılım', amount: '4250.50', percent: 2, belowOne: false },
+      { category: 'Ofis', amount: '1180.00', percent: 0, belowOne: true },
+    ],
+  };
+
+  it('S-9: a minus difference shows "−", the loss label and income and expense; the breakdown lists shares', async () => {
+    signedIn();
+    server.use(http.get('*/api/scorecard', () => HttpResponse.json(december)));
+    renderApp('/');
+
+    const region = await screen.findByRole('region', { name: 'BU AY GELİR − GİDER' });
+    expect(within(region).getByText('BU AY GELİR − GİDER · ARALIK')).toBeInTheDocument();
+    expect(within(region).getByText('−₺72.030,50')).toBeInTheDocument();
+    expect(within(region).getByText('zarar')).toBeInTheDocument();
+    expect(within(region).getByText('gelir ₺96.400 · gider ₺168.430,50')).toBeInTheDocument();
+    expect(within(region).queryByText('Bu ay gider girilmemiş')).not.toBeInTheDocument();
+
+    const breakdown = screen.getByRole('region', { name: 'Gider dağılımı' });
+    expect(within(breakdown).getByText('GİDER DAĞILIMI — ARALIK')).toBeInTheDocument();
+    const rows = within(breakdown)
+      .getAllByRole('listitem')
+      .map((li) => li.textContent);
+    expect(rows).toEqual([
+      'Maaş₺120.000%71',
+      'Kira₺35.000%20',
+      'Pazarlama₺8.000%4',
+      'Yazılım₺4.250,50%2',
+      'Ofis₺1.180<%1',
+    ]);
+    expect(within(breakdown).getByText('Toplam').parentElement).toHaveTextContent('Toplam₺168.430,50');
+  });
+
+  it.each([
+    ['55150.00', '+₺55.150', '41250.00'],
+    ['0.00', '₺0', '96400.00'],
+  ])('S-10: a difference of %s shows %s and no label', async (value, shown, expense) => {
+    signedIn();
+    server.use(
+      http.get('*/api/scorecard', () =>
+        HttpResponse.json({
+          ...emptyScorecard,
+          heroCards: card({ value, count: 2, income: '96400.00', expense }),
+        }),
+      ),
+    );
+    renderApp('/');
+
+    const region = await screen.findByRole('region', { name: 'BU AY GELİR − GİDER' });
+    expect(within(region).getByText(shown)).toBeInTheDocument();
+    expect(within(region).queryByText('zarar')).not.toBeInTheDocument();
+  });
+
+  it('S-11: no expense this month — expense ₺0 and "Bu ay gider girilmemiş"', async () => {
+    signedIn();
+    server.use(
+      http.get('*/api/scorecard', () =>
+        HttpResponse.json({
+          ...emptyScorecard,
+          heroCards: card({ value: '96400.00', count: 0, income: '96400.00', expense: '0.00' }),
+        }),
+      ),
+    );
+    renderApp('/');
+
+    const region = await screen.findByRole('region', { name: 'BU AY GELİR − GİDER' });
+    expect(within(region).getByText('+₺96.400')).toBeInTheDocument();
+    expect(within(region).getByText('gelir ₺96.400 · gider ₺0')).toBeInTheDocument();
+    expect(within(region).getByText('Bu ay gider girilmemiş')).toBeInTheDocument();
+  });
+
+  it('S-11, S-12: nothing at all — ₺0, "gelir ₺0 · gider ₺0", "Aralık\'ta gider yok"', async () => {
+    signedIn();
+    renderApp('/');
+
+    const region = await screen.findByRole('region', { name: 'BU AY GELİR − GİDER' });
+    expect(within(region).getByText('₺0')).toBeInTheDocument();
+    expect(within(region).getByText('gelir ₺0 · gider ₺0')).toBeInTheDocument();
+    const breakdown = screen.getByRole('region', { name: 'Gider dağılımı' });
+    expect(within(breakdown).getByText("Aralık'ta gider yok")).toBeInTheDocument();
+    expect(within(breakdown).queryByRole('list')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [1, "Ocak'ta gider yok"],
+    [4, "Nisan'da gider yok"],
+    [9, "Eylül'de gider yok"],
+  ])('S-12: month %i says "%s"', async (month, text) => {
+    signedIn();
+    server.use(http.get('*/api/scorecard', () => HttpResponse.json({ ...emptyScorecard, month })));
+    renderApp('/');
+
+    expect(await screen.findByText(text)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['Owner', true],
+    ['Finance', true],
+    ['Sales', false],
+    ['Viewer', false],
+  ] as const)('the breakdown\'s "Giderler →" link: %s → %s', async (role, shown) => {
+    signedIn();
+    server.use(http.get('*/api/scorecard', () => HttpResponse.json({ ...december, role })));
+    renderApp('/');
+
+    const breakdown = await screen.findByRole('region', { name: 'Gider dağılımı' });
+    // Every role reads the card and the breakdown (Requirement 13).
+    expect(within(breakdown).getByText('Maaş')).toBeInTheDocument();
+    const link = within(breakdown).queryByRole('link', { name: 'Giderler →' });
+    if (shown) expect(link).toHaveAttribute('href', '/giderler');
+    else expect(link).not.toBeInTheDocument();
+  });
+});

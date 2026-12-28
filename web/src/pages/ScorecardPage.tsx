@@ -1,6 +1,14 @@
 import { Link } from 'react-router';
 import { formatTry, possessive } from '../format/money';
-import { canSeePipeline, canSeeTargets, useScorecard, type HeroCard } from '../scorecard/useScorecard';
+import { locative } from '../format/locative';
+import {
+  canSeeExpenses,
+  canSeePipeline,
+  canSeeTargets,
+  useScorecard,
+  type ExpenseShare,
+  type HeroCard,
+} from '../scorecard/useScorecard';
 
 // Period labels come from the API (organization time zone), never from the browser clock.
 const heroLabel = (key: string, quarter: string) =>
@@ -15,6 +23,93 @@ const monthName = (month: number) =>
   new Date(Date.UTC(2000, month - 1, 15))
     .toLocaleDateString('tr-TR', { month: 'long', timeZone: 'UTC' })
     .toLocaleUpperCase('tr-TR');
+
+/** "Aralık" (title case) for the suffix: "Aralık'ta gider yok" (plan A-4). */
+const monthTitle = (month: number) => {
+  const name = monthName(month).toLocaleLowerCase('tr-TR');
+  return name.charAt(0).toLocaleUpperCase('tr-TR') + name.slice(1);
+};
+
+const isZero = (amount: string) => /^-?0*(\.0*)?$/.test(amount.trim());
+
+/**
+ * S-9, S-10, S-11 (spec 0007, Requirement 8): this month's income − expense. A plus difference has "+" and no label, ₺0
+ * no sign, a minus one "−", colour and "zarar" — never colour alone. Income and expense below; "Bu ay gider girilmemiş"
+ * when the month has none. The accessible name stays the card's (plan A-3); the month is in the visible title.
+ */
+function IncomeExpenseCard({ card, label, month }: { card: HeroCard; label: string; month: number }) {
+  const value = card.value ?? '0';
+  const loss = value.trim().startsWith('-');
+  const shown = isZero(value)
+    ? formatTry('0')
+    : loss
+      ? `−${formatTry(value.trim().slice(1))}`
+      : `+${formatTry(value)}`;
+  return (
+    <section className="card" aria-label={label}>
+      <h2 className="eyebrow">
+        {label} · {monthName(month)}
+      </h2>
+      <div className={`card-value filled${loss ? ' loss' : ''}`}>{shown}</div>
+      {loss && <span className="loss-label">zarar</span>}
+      <div className="muted small">
+        gelir {formatTry(card.income ?? '0')} · gider {formatTry(card.expense ?? '0')}
+      </div>
+      {(card.count ?? 0) === 0 && <div className="muted small">Bu ay gider girilmemiş</div>}
+    </section>
+  );
+}
+
+/**
+ * S-9, S-12 (spec 0007, Requirement 9): this month's expenses by category — amount, the floored share ("<%1" below one),
+ * a bar that is decoration only; the total under it. "Giderler →" only for the roles that may open the screen.
+ */
+function ExpenseBreakdown({
+  shares,
+  month,
+  total,
+  linked,
+}: {
+  shares: ExpenseShare[];
+  month: number;
+  total: string;
+  linked: boolean;
+}) {
+  return (
+    <section className="panel" aria-label="Gider dağılımı">
+      <div className="panel-head">
+        <h2 className="eyebrow">GİDER DAĞILIMI — {monthName(month)}</h2>
+        {linked && (
+          <Link to="/giderler" className="card-action">
+            Giderler →
+          </Link>
+        )}
+      </div>
+      {shares.length === 0 ? (
+        <div className="muted small">{locative(monthTitle(month))} gider yok</div>
+      ) : (
+        <>
+          <ul className="breakdown">
+            {shares.map((share) => (
+              <li key={share.category}>
+                <span className="breakdown-name">{share.category}</span>
+                <span className="bar breakdown-bar" aria-hidden="true">
+                  <i style={{ width: `${share.belowOne ? 1 : share.percent}%` }} />
+                </span>
+                <span className="num">{formatTry(share.amount)}</span>
+                <span className="num muted">{share.belowOne ? '<%1' : `%${share.percent}`}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="breakdown-total">
+            <span>Toplam</span>
+            <span className="num">{formatTry(total)}</span>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
 
 /** S-12: the open pipeline card, a way into Teklif Hattı for the roles that may open it. */
 function PipelineCard({ card, label, linked }: { card: HeroCard; label: string; linked: boolean }) {
@@ -167,7 +262,7 @@ export function ScorecardPage() {
         {data.heroCards.map((card) => {
           const label = heroLabel(card.key, data.quarter);
           if (card.key === 'month-income-minus-expense')
-            return <EmptyCard key={card.key} label={label} text="Giderler sonraki sürümde" />;
+            return <IncomeExpenseCard key={card.key} card={card} label={label} month={data.month} />;
           if (card.value === null) return <EmptyCard key={card.key} label={label} />;
           if (card.key === 'open-pipeline')
             return (
@@ -211,10 +306,12 @@ export function ScorecardPage() {
             <h2 className="eyebrow">GECİKEN TAHSİLATLAR</h2>
             <div className="muted small">Liste sonraki sürümde · toplam yukarıdaki kartta</div>
           </section>
-          <section className="panel" aria-label="Gider dağılımı">
-            <h2 className="eyebrow">GİDER DAĞILIMI — {monthName(data.month)}</h2>
-            <div className="muted small">Giderler sonraki sürümde</div>
-          </section>
+          <ExpenseBreakdown
+            shares={data.expenseBreakdown}
+            month={data.month}
+            total={data.heroCards.find((c) => c.key === 'month-income-minus-expense')?.expense ?? '0'}
+            linked={canSeeExpenses(data.role)}
+          />
         </div>
       </div>
     </main>
