@@ -16,6 +16,8 @@ namespace ScoreCard.Application.Scorecard;
 /// Spec 0006: the target card's Value is the quarter's actual, <see cref="Target"/> its target (null = none),
 /// <see cref="Percent"/> the achievement (null for a ₺0 target or none) and <see cref="MonthsTotal"/> the months' total
 /// when a manual target differs from it; the overdue card's Value is the GECİKTİ total, Count the lines, SubCount the jobs.
+/// Spec 0007: the income − expense card's Value is the difference, <see cref="Income"/> and <see cref="Expense"/> its two
+/// sides, Count the month's expenses (0 = "Bu ay gider girilmemiş").
 /// </summary>
 public sealed record HeroCardDto(
     string Key,
@@ -24,7 +26,9 @@ public sealed record HeroCardDto(
     int? SubCount = null,
     decimal? Target = null,
     long? Percent = null,
-    decimal? MonthsTotal = null);
+    decimal? MonthsTotal = null,
+    decimal? Income = null,
+    decimal? Expense = null);
 
 public sealed record ScorecardDto(
     string OrganizationName,
@@ -32,11 +36,13 @@ public sealed record ScorecardDto(
     Role Role,
     string Quarter,
     int Month,
-    IReadOnlyList<HeroCardDto> HeroCards);
+    IReadOnlyList<HeroCardDto> HeroCards,
+    IReadOnlyList<ExpenseShareDto> ExpenseBreakdown);
 
 /// <summary>
 /// The caller's scorecard: the open pipeline (spec 0002), the quarter's target → actual and the overdue collections
-/// (spec 0006, Requirements 7, 8); the other cards stay empty in this slice (Requirement 9).
+/// (spec 0006, Requirements 7, 8), this month's income − expense and the expense breakdown (spec 0007, Requirements 8, 9).
+/// Every card is filled; the monthly chart and the overdue list stay empty in this slice (spec 0007, Requirement 10).
 /// </summary>
 public sealed record GetScorecard : IQuery<Result<ScorecardDto>>, IAuthorizedRequest
 {
@@ -67,11 +73,13 @@ public sealed class GetScorecardHandler(IAppDbContext db, ICurrentUser currentUs
             ? new HeroCardDto("open-pipeline", null)
             : new HeroCardDto("open-pipeline", open.Sum(o => o.Amount.Amount), open.Count, open.Count(o => o.Status == QuoteStatus.InRevision));
 
+        var expenses = await MonthExpenses.OfAsync(db, Period.From(now.Today), cancellationToken).ConfigureAwait(false);
         var cards = new Dictionary<string, HeroCardDto>(StringComparer.Ordinal)
         {
             [pipeline.Key] = pipeline,
             ["target-vs-actual"] = await TargetCardAsync(now.Quarter, cancellationToken).ConfigureAwait(false),
             ["overdue-collections"] = await OverdueCardAsync(now.Today, cancellationToken).ConfigureAwait(false),
+            ["month-income-minus-expense"] = await IncomeMinusExpenseCardAsync(now.Today, expenses, cancellationToken).ConfigureAwait(false),
         };
         return new ScorecardDto(
             now.OrganizationName,
@@ -79,7 +87,20 @@ public sealed class GetScorecardHandler(IAppDbContext db, ICurrentUser currentUs
             currentUser.Role,
             now.Quarter.ToString(),
             now.Month,
-            [.. HeroCardKeys.Select(k => cards.GetValueOrDefault(k) ?? new HeroCardDto(k, null))]);
+            [.. HeroCardKeys.Select(k => cards.GetValueOrDefault(k) ?? new HeroCardDto(k, null))],
+            expenses.Breakdown);
+    }
+
+    /// <summary>
+    /// Spec 0007, Requirement 8 (S1): this month's income — the collected lines whose period is this month, counted in the
+    /// line's period, a cancelled job's too (0006 G2) — minus this month's expenses (organization calendar). Always
+    /// filled: ₺0 − ₺0 = ₺0 while nothing came in and nothing was spent.
+    /// </summary>
+    private async Task<HeroCardDto> IncomeMinusExpenseCardAsync(DateOnly today, MonthExpenseTotals expenses, CancellationToken cancellationToken)
+    {
+        var month = Period.From(today);
+        var income = (await Actuals.CollectedAsync(db, [month], cancellationToken).ConfigureAwait(false))[month];
+        return new HeroCardDto("month-income-minus-expense", income - expenses.Total, expenses.Count, Income: income, Expense: expenses.Total);
     }
 
     /// <summary>
