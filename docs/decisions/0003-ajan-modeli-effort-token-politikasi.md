@@ -1,6 +1,6 @@
 # ADR 0003 — Ajan modeli, düşünme seviyesi (effort) ve token maliyeti politikası
 
-- Status: Accepted
+- Status: Superseded by ADR-0004
 - Date: 2026-12-27
 
 ## Context
