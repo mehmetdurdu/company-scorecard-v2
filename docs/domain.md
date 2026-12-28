@@ -44,7 +44,8 @@ Kod tanımlayıcıları İngilizcedir (`docs/conventions.md`); aşağıdaki TR �
 | Gelir Planı Satırı (`RevenueLine`) | İşin bir döneme düşen planlanan tutarı | Fatura değildir |
 | Tahsilat (`Collection`) | Satırın TAHSİL_EDİLDİ işaretlenmesi (tarih + isteğe bağlı not, ≤ 500 karakter); geri alınabilir, yerinde değiştirilmez (spec 0005) | Gerçekleşmenin tek kaynağı (nakit esası); kurallar `CollectionRules` |
 | Geciken tahsilat (`Overdue`) | BEKLİYOR + dönemi geçmiş satır — **hesaplanır, durum değildir** | |
-| Gider (`Expense`) | Tarih, kurum tanımlı kategori, tutar, açıklama, isteğe bağlı aylık tekrar kuralı | Tekrarlı gider gelecek aylara projeksiyon üretir |
+| Gider (`Expense`) | Tarih, kurum tanımlı kategori, tutar, açıklama, isteğe bağlı aylık tekrar kuralı. v1 (spec 0007): tek seferlik; tutar ₺0,01 … ₺999.999.999.999,99, en çok iki ondalık; tarih 01.01.2000 … kurumun bugünü; açıklama 1–200 karakter (kırpılır); silme kalıcıdır, eski değerler olay kaydında kalır | Karnede tarihinin ayında sayılır; kurallar `ExpenseRules`. Tekrarlı gider gelecek aylara projeksiyon üretir — ayrı spec (BR-14) |
+| Gider kategorisi (`ExpenseCategory`) | Kurumun tanımladığı gider sınıfı: ad 1–40 karakter (kırpılır), kurum içinde benzersiz — büyük/küçük harf duyarsız, Türkçe kurala göre ("kira" = "Kira", "İ" = "i", "ı" ≠ "i"); kurum başına en çok 50 (spec 0007) | Kullanılan kategori silinmez, yalnız yeniden adlandırılır; yeni ad geçmiş giderlerde de görünür; kurallar `CategoryRules` |
 | Hedef (`Target`) | Dönem (ay) × metrik tutarı; v1 metriği: tahsil edilen gelir. Kurum × takvim yılı başına bir kayıt (`TargetYear`): 12 ay + 4 elle çeyrek hedefi; ₺0 … ₺999.999.999.999,99, en çok iki ondalık; **boş = hedef yok, ₺0'dan farklıdır**; önceki, içinde bulunulan ve sonraki takvim yılı için girilir (spec 0006) | Çeyrek = elle hedef ya da ay toplamı; yıl = çeyrek hedeflerinin toplamı (BR-7); kurallar `TargetRules`, `TargetRollup` |
 | Gerçekleşme (`Actual`) | Döneme düşen tahsilat toplamı: tahsil edilen satır, tahsilat tarihinde değil **satırın döneminde** sayılır (spec 0005, S2); İPTAL işin tahsil edilmiş satırı da sayılır (spec 0006, G2) | Elle girilmez |
 | Dönem (`Period`) | Takvim ayı, `YYYY-MM` | v1'de mali yıl takvim yılıdır (spec 0006, S2); mali yıl başlangıcı kurum ayarı backlog'da (B-35) |
@@ -95,9 +96,14 @@ Kod tanımlayıcıları İngilizcedir (`docs/conventions.md`); aşağıdaki TR �
   dönemlerdeki (dönem, tutar) satırları değişirse düzeltmedir; ilk kurulum, geçmiş dönemli olsa da, değildir
   (spec 0004, G3). Tahsilatta: geçmiş dönemli (geciken) satırı tahsil etmek normal akıştır; geçmiş dönemli
   satırda tahsilatı geri almak kapanmış ayın gerçekleşmesini düşürür ve düzeltmedir (spec 0005, G3).
+  Giderde: biten aya (içinde bulunulan aydan önceki) dokunan değişiklik ya da silme düzeltmedir ve etkilenen
+  her biten ayla işaretlenir; tarihi değişen gider eski ve yeni tarihin ayını etkiler; biten aya ilk giriş
+  düzeltme değildir. Kategori ekleme, yeniden adlandırma ve silme tutar değiştirmediği için düzeltme değildir
+  (spec 0007, G2, G4).
 - **BR-13:** Tutarlar KDV hariçtir, tek para birimi (kurum ayarı) ile tutulur.
 - **BR-14:** Tekrarlı gider gelecek aylara projeksiyon üretir; ay içinde öneri olarak gelir, tek tıkla
-  onaylanınca gider kaydı olur.
+  onaylanınca gider kaydı olur. Spec 0007 yalnız tek seferlik gideri kurar; tekrar kuralı ve projeksiyon
+  ayrı spec'tir.
 - **BR-16:** Teklif numarası `TKF-YYYY-NNN`: kurum × takvim yılı sayacı; yıl kurumun saat dilimine göredir
   (31 Aralık 23:30 İstanbul → o yıl). En az üç hane, 1000'den sonra dört hane; numara boşluksuz verilmek
   zorunda değildir ama asla tekrarlanmaz (spec 0002, S5).
