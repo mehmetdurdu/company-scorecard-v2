@@ -470,6 +470,78 @@ describe('ExpensesPage (spec 0007)', () => {
     expect(screen.getByRole('button', { name: 'Reklam kampanyası giderini sil' })).toHaveFocus();
   });
 
+  it('AC-12: the month picker by keyboard keeps the page and the focus while the month loads', async () => {
+    server.use(
+      http.get('*/api/expenses', async ({ request }) => {
+        const month = new URL(request.url).searchParams.get('month');
+        if (month === '2026-11') await delay(50);
+        return HttpResponse.json(month === '2026-11' ? november : expensesOf());
+      }),
+    );
+    const { user } = await open();
+
+    const previous = screen.getByRole('button', { name: 'Önceki ay: Kasım 2026' });
+    previous.focus();
+    await user.keyboard('{Enter}');
+
+    expect(screen.queryAllByTestId('skeleton-row')).toHaveLength(0);
+    expect(previous).toHaveFocus();
+    expect(await screen.findByText('Kasım maaşları')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Önceki ay: Ekim 2026' })).toBe(previous);
+    expect(previous).toHaveFocus();
+  });
+
+  it('AC-12: choosing a category keeps the filter in focus while the list loads', async () => {
+    server.use(
+      http.get('*/api/expenses', async ({ request }) => {
+        const categoryId = new URL(request.url).searchParams.get('categoryId');
+        if (categoryId === null) return HttpResponse.json(expensesOf());
+        await delay(50);
+        return HttpResponse.json(
+          expensesOf({ categoryId, rows: decemberRows.slice(3, 4), total: '120000.00', count: 1 }),
+        );
+      }),
+    );
+    const { user } = await open();
+
+    const filter = screen.getByRole('combobox', { name: 'Kategori' });
+    await user.selectOptions(filter, 'Maaş');
+
+    expect(screen.queryAllByTestId('skeleton-row')).toHaveLength(0);
+    expect(await screen.findByText('Aralık 2026 · Maaş toplamı')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Kategori' })).toBe(filter);
+    expect(filter).toHaveFocus();
+  });
+
+  it('AC-12: a save dated in another month shows that month and gives the focus to "+ Gider ekle"', async () => {
+    server.use(
+      http.post('*/api/expenses', () =>
+        HttpResponse.json(expenseRow({ id: 'e-kasim', date: '2026-11-10', description: 'Kasım faturası' })),
+      ),
+      http.get('*/api/expenses', async ({ request }) => {
+        const month = new URL(request.url).searchParams.get('month');
+        if (month === '2026-11') await delay(50);
+        return HttpResponse.json(month === '2026-11' ? november : expensesOf());
+      }),
+    );
+    const { user } = await open();
+
+    const add = screen.getByRole('button', { name: '+ Gider ekle' });
+    await user.click(add);
+    const form = screen.getByRole('dialog', { name: 'Gider ekle' });
+    const date = within(form).getByLabelText('Tarih');
+    await user.clear(date);
+    await user.type(date, '2026-11-10');
+    await user.selectOptions(within(form).getByLabelText('Kategori'), 'Kira');
+    await user.type(within(form).getByLabelText('Açıklama'), 'Kasım faturası');
+    await user.type(within(form).getByLabelText('Tutar (₺)'), '500');
+    await user.click(within(form).getByRole('button', { name: 'Kaydet' }));
+
+    expect(await screen.findByText('Kasım maaşları')).toBeInTheDocument();
+    expect(within(screen.getByRole('group', { name: 'Ay' })).getByText('Kasım 2026')).toBeInTheDocument();
+    await waitFor(() => expect(add).toHaveFocus());
+  });
+
   it('a failed load offers "Tekrar dene"', async () => {
     let fail = true;
     server.use(

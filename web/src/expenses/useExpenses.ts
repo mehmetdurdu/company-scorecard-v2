@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { scorecardKey } from '../scorecard/useScorecard';
 import { expenseApi, type ExpenseCategories, type ExpenseInput, type ExpenseRow } from './api';
 
@@ -14,6 +14,7 @@ export function useExpenses(month: string | null, categoryId: string | null) {
     queryKey: expensesKey(month, categoryId),
     queryFn: () => expenseApi.list(month, categoryId),
     staleTime: 0,
+    placeholderData: keepPreviousData, // a month or filter change keeps the page (and the focus), the list updates in place
   });
 }
 
