@@ -52,12 +52,23 @@ const inMonth = (month: string) => {
 
 const monthName = (month: string) => monthNames[Number(month.slice(5, 7)) - 1] ?? month;
 
-/** S-1 / S-2 header: the month picker walks Ocak 2000 … the current month (G5); nothing after it. */
-function MonthPicker({ data, onChoose }: { data: Expenses; onChoose: (month: string) => void }) {
-  const previous = addMonths(data.month, -1);
-  const next = addMonths(data.month, 1);
-  const first = data.month <= data.earliestMonth;
-  const last = data.month >= data.currentMonth;
+/**
+ * S-1 / S-2 header: the month picker walks Ocak 2000 … the current month (G5); nothing after it. It shows the month asked
+ * for, not the list on screen: while the next month loads (the previous list stays, plan A-10), a second press goes on.
+ */
+function MonthPicker({
+  month,
+  data,
+  onChoose,
+}: {
+  month: string;
+  data: Expenses;
+  onChoose: (month: string) => void;
+}) {
+  const previous = addMonths(month, -1);
+  const next = addMonths(month, 1);
+  const first = month <= data.earliestMonth;
+  const last = month >= data.currentMonth;
   return (
     <div className="month-nav" role="group" aria-label="Ay">
       <button
@@ -69,7 +80,7 @@ function MonthPicker({ data, onChoose }: { data: Expenses; onChoose: (month: str
         ‹
       </button>
       <span className="month-nav-label" aria-live="polite">
-        {formatPeriod(data.month)}
+        {formatPeriod(month)}
       </span>
       <button
         type="button"
@@ -191,11 +202,11 @@ export function ExpensesPage() {
       </div>
 
       <div className="expenses-tools">
-        <MonthPicker data={data} onChoose={chooseMonth} />
+        <MonthPicker month={month ?? data.month} data={data} onChoose={chooseMonth} />
         <label className="filter">
           Kategori
           <select
-            value={data.categoryId ?? ''}
+            value={categoryId ?? ''}
             onChange={(e) => {
               setOpen(null);
               setCategoryId(e.target.value === '' ? null : e.target.value);

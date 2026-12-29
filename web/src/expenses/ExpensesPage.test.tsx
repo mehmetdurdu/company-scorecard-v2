@@ -500,6 +500,33 @@ describe('ExpensesPage (spec 0007)', () => {
     expect(previous).toHaveFocus();
   });
 
+  it('AC-12: pressing "Önceki ay" twice while the month loads walks back two months', async () => {
+    const asked: (string | null)[] = [];
+    server.use(
+      http.get('*/api/expenses', async ({ request }) => {
+        const month = new URL(request.url).searchParams.get('month');
+        asked.push(month);
+        if (month === null) return HttpResponse.json(expensesOf());
+        await delay(50);
+        return HttpResponse.json(
+          month === '2026-11' ? november : expensesOf({ month: month, rows: [], total: '0.00', count: 0 }),
+        );
+      }),
+    );
+    const { user } = await open();
+
+    const previous = screen.getByRole('button', { name: 'Önceki ay: Kasım 2026' });
+    previous.focus();
+    await user.keyboard('{Enter}');
+    expect(previous).toHaveAccessibleName('Önceki ay: Ekim 2026');
+    await user.keyboard('{Enter}');
+
+    expect(await screen.findByText("Ekim 2026'da gider yok.")).toBeInTheDocument();
+    expect(within(screen.getByRole('group', { name: 'Ay' })).getByText('Ekim 2026')).toBeInTheDocument();
+    expect(asked).toContain('2026-10');
+    expect(previous).toHaveFocus();
+  });
+
   it('AC-12: choosing a category keeps the filter in focus while the list loads', async () => {
     server.use(
       http.get('*/api/expenses', async ({ request }) => {
@@ -517,6 +544,7 @@ describe('ExpensesPage (spec 0007)', () => {
     await user.selectOptions(filter, 'Maaş');
 
     expect(screen.queryAllByTestId('skeleton-row')).toHaveLength(0);
+    expect(filter).toHaveValue('cat-maas');
     expect(await screen.findByText('Aralık 2026 · Maaş toplamı')).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Kategori' })).toBe(filter);
     expect(filter).toHaveFocus();
