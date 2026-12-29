@@ -1,7 +1,16 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse, delay } from 'msw';
-import { decemberRows, expenseRow, expensesOf, problem, server, token } from '../test/handlers';
+import {
+  decemberRows,
+  expenseCategories,
+  expenseCategoryChoices,
+  expenseRow,
+  expensesOf,
+  problem,
+  server,
+  token,
+} from '../test/handlers';
 import { renderApp } from '../test/render';
 
 const signedIn = () => server.use(http.post('*/api/auth/refresh', () => token()));
@@ -540,6 +549,44 @@ describe('ExpensesPage (spec 0007)', () => {
     expect(await screen.findByText('Kasım maaşları')).toBeInTheDocument();
     expect(within(screen.getByRole('group', { name: 'Ay' })).getByText('Kasım 2026')).toBeInTheDocument();
     await waitFor(() => expect(add).toHaveFocus());
+  });
+
+  it('the filtered category is deleted (here or by someone else): the list goes back to "Tümü", not to a failure', async () => {
+    let deleted = false;
+    server.use(
+      http.get('*/api/expenses', ({ request }) => {
+        const categoryId = new URL(request.url).searchParams.get('categoryId');
+        if (categoryId === null)
+          return HttpResponse.json(
+            deleted
+              ? expensesOf({ categories: expenseCategoryChoices.filter((c) => c.id !== 'cat-diger') })
+              : expensesOf(),
+          );
+        return deleted
+          ? problem(404, 'expense-category/not-found', 'Kategori bulunamadı.')
+          : HttpResponse.json(expensesOf({ categoryId, rows: [], total: '0.00', count: 0 }));
+      }),
+      http.delete('*/api/expense-categories/:id', () => {
+        deleted = true;
+        const window = expenseCategories();
+        return HttpResponse.json({
+          ...window,
+          categories: window.categories.filter((c) => c.id !== 'cat-diger'),
+        });
+      }),
+    );
+    const { user } = await open();
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Kategori' }), 'Diğer');
+    expect(await screen.findByText("Aralık 2026'da Diğer gideri yok.")).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Kategoriler' }));
+    const dialog = screen.getByRole('dialog', { name: 'Kategoriler' });
+    await user.click(await within(dialog).findByRole('button', { name: 'Diğer kategorisini sil' }));
+
+    expect(await screen.findByText('Aralık 2026 toplamı')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Kategori' })).toHaveValue('');
+    expect(screen.queryByRole('heading', { name: 'Giderler yüklenemedi' })).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Kategoriler' })).toBeInTheDocument();
   });
 
   it('a failed load offers "Tekrar dene"', async () => {

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { ApiError } from '../auth/apiClient';
 import { formatDate, formatTry } from '../format/money';
 import { locative } from '../format/locative';
 import { addMonths, formatPeriod, monthNames, periodOf } from '../format/period';
@@ -93,9 +94,14 @@ export function ExpensesPage() {
   const [open, setOpen] = useState<Panel | null>(null);
   const opener = useRef<HTMLElement | null>(null);
   const addButton = useRef<HTMLButtonElement>(null);
-  const { data, isPending, isError, isFetching, refetch } = useExpenses(month, categoryId);
+  const { data, error, isPending, isError, isFetching, refetch } = useExpenses(month, categoryId);
 
-  if (isPending) return <ExpensesLoading />;
+  /** The filtered category was deleted (here or by someone else): the list goes back to "Tümü", not to a failure. */
+  const filterGone =
+    categoryId !== null && error instanceof ApiError && error.code === 'expense-category/not-found';
+  if (filterGone) setCategoryId(null);
+
+  if (isPending || filterGone) return <ExpensesLoading />;
   if (isError) return <ExpensesFailure retrying={isFetching} onRetry={() => void refetch()} />;
 
   const show = (next: Panel, trigger: HTMLElement) => {
