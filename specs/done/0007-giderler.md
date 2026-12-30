@@ -1,6 +1,6 @@
 # Spec 0007 — Giderler ve karne: gider ekranı, bu ay gelir − gider, gider dağılımı
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0007-plan.md`
 - Self-critique: done
@@ -165,46 +165,46 @@ G9 tek spec kalır.
 
 ## Acceptance criteria
 
-- [ ] AC-1 — Sahip ve Finans Giderler ekranında içinde bulunulan aya gider ekler; liste, ayın toplamı ve gider sayısı
+- [x] AC-1 — Sahip ve Finans Giderler ekranında içinde bulunulan aya gider ekler; liste, ayın toplamı ve gider sayısı
   doğru görünür; ay seçiciyle önceki aylar açılır; kategori filtresi listeyi ve toplamı o kategoriye daraltır; "Vazgeç"
   hiçbir şeyi değiştirmez.
-- [ ] AC-2 — Gider sınırları: ₺0,01 ve ₺999.999.999.999,99 kabul edilir; ₺0, negatif, üst sınırı aşan, ikiden fazla
+- [x] AC-2 — Gider sınırları: ₺0,01 ve ₺999.999.999.999,99 kabul edilir; ₺0, negatif, üst sınırı aşan, ikiden fazla
   ondalıklı ve sayı olmayan tutar; bugünden sonraki ve 01.01.2000'den önceki tarih; kategorisiz, boş ya da 200 karakteri
   aşan açıklama alan bazında tek gönderimde reddedilir ve hiçbir şey kaydedilmez; bin ayracı kabul edilir; 01.01.2000 ve
   kurumun bugünü kabul edilir.
-- [ ] AC-3 — Düzenleme ve silme: düzenlenen gider yeni değerleriyle, silinen gider hiçbir listede, toplamda, kartta ya da
+- [x] AC-3 — Düzenleme ve silme: düzenlenen gider yeni değerleriyle, silinen gider hiçbir listede, toplamda, kartta ya da
   dağılımda görünmez; değişmeden kaydetmek olay yazmaz; silme onaysız olmaz.
-- [ ] AC-4 — Olay kaydı (BR-12): her ekleme, değişiklik ve silme kim, ne zaman, eski ve yeni değerle kaydedilir; kayıtlar
+- [x] AC-4 — Olay kaydı (BR-12): her ekleme, değişiklik ve silme kim, ne zaman, eski ve yeni değerle kaydedilir; kayıtlar
   değiştirilemez ve silinemez; biten aya dokunan değişiklik ve silme etkilenen ayla "geçmiş dönem düzeltmesi" olarak
   işaretlenir, biten aya ilk giriş ve içinde bulunulan ayın değişikliği işaretlenmez.
-- [ ] AC-5 — Kategoriler: ekleme ve yeniden adlandırma çalışır, yeni ad geçmiş giderlerde de görünür; aynı ad reddedilir;
+- [x] AC-5 — Kategoriler: ekleme ve yeniden adlandırma çalışır, yeni ad geçmiş giderlerde de görünür; aynı ad reddedilir;
   40 karakteri aşan ad reddedilir; kullanılmamış kategori silinir; kullanılmış kategoride "Sil" yoktur ve silme isteği
   reddedilir, hiçbir şey değişmez.
-- [ ] AC-6 — Gelir − gider kartı: geliri (dönemi bu ay olan tahsil edilmiş satırlar; başka dönemin tahsilatı sayılmaz),
+- [x] AC-6 — Gelir − gider kartı: geliri (dönemi bu ay olan tahsil edilmiş satırlar; başka dönemin tahsilatı sayılmaz),
   gideri (tarihi bu ay olan giderler; önceki ayın son günü ve sonraki ay sayılmaz, ay sınırı kurumun saat diliminde) ve
   farkı kuruş kaybı olmadan gösterir; eksi, artı, ₺0 ve gider yok durumları Requirement 8'deki gibidir.
-- [ ] AC-7 — Gider dağılımı: bu ayın giderlerini kategoriye göre doğru toplar, toplamı karttaki gidere eşittir; sıralama
+- [x] AC-7 — Gider dağılımı: bu ayın giderlerini kategoriye göre doğru toplar, toplamı karttaki gidere eşittir; sıralama
   ve pay Requirement 9'daki gibidir; gider yoksa "Aralık'ta gider yok".
-- [ ] AC-8 — Karnenin diğer kartları ve boş bölümleri Requirement 10'daki gibi kalır.
-- [ ] AC-9 — Eşzamanlılık Requirement 12'deki gibidir; aynı anda gelen iki çakışan yazmadan yalnız biri işlenir, toplamlar
+- [x] AC-8 — Karnenin diğer kartları ve boş bölümleri Requirement 10'daki gibi kalır.
+- [x] AC-9 — Eşzamanlılık Requirement 12'deki gibidir; aynı anda gelen iki çakışan yazmadan yalnız biri işlenir, toplamlar
   tutarlı kalır.
-- [ ] AC-10 — RBAC: Sahip ve Finans Giderler ekranını görür ve yazar; Satış ve Görüntüleyici menüde "Giderler"i görmez,
+- [x] AC-10 — RBAC: Sahip ve Finans Giderler ekranını görür ve yazar; Satış ve Görüntüleyici menüde "Giderler"i görmez,
   adreste "Bu sayfaya erişiminiz yok" görür, gider ve kategori okuma ve yazma istekleri reddedilir ve hiçbir şey değişmez;
   dört rol karnede kartı ve dağılımı okur.
-- [ ] AC-11 — İzolasyon: başka kurumun giderine ve kategorisine okuma, yazma ve silme "bulunamadı" döner; başka kurumun
+- [x] AC-11 — İzolasyon: başka kurumun giderine ve kategorisine okuma, yazma ve silme "bulunamadı" döner; başka kurumun
   kategorisiyle gider kaydedilemez; kart ve dağılım başka kurumun giderini ya da tahsilatını içermez.
-- [ ] AC-12 — Ekran durumları S-1…S-12 kullanıcı deneyimindeki gibi görünür (S-3 kaydederken pasif); Giderler ekranı ve
+- [x] AC-12 — Ekran durumları S-1…S-12 kullanıcı deneyimindeki gibi görünür (S-3 kaydederken pasif); Giderler ekranı ve
   karne 360 px'te yatay kaydırma olmadan kullanılır; dokunma hedefleri en az 44 px; klavye yolu ve odak dönüşü
   Accessibility'deki gibidir.
-- [ ] AC-13 — Demo seed Requirement 15'teki kategori ve giderleri kurar; ikinci çalıştırma kategori, gider ve olay
+- [x] AC-13 — Demo seed Requirement 15'teki kategori ve giderleri kurar; ikinci çalıştırma kategori, gider ve olay
   sayılarını değiştirmez; daha önce seed edilmiş veritabanına da eklenir.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
