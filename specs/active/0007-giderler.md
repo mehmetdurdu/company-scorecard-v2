@@ -138,7 +138,8 @@ G9 tek spec kalır.
   (https://claude.ai/artifact/MqbzJvMxh2V4XqZZCf2o5c , `1797758428-2130`), kartların 0006 hali artboard 12'dedir. Mockup'ın
   sonraki sürümleri bu spec'i değiştirmez; tasarım değişikliği spec değişikliğidir (R-08). Kaynak: brief Akış B, Akış D,
   Ekran 1 ve §5 ("Giderler ekranı tablo+form düzeyinde basittir") (`docs/brief/sirket-karnesi-domain-brief-v2.pdf`, s. 3).
-- **Accessibility:** Giderler ekranı klavyeyle kullanılabilir (ay seçici → filtre → "+ Gider ekle" → satır düğmeleri);
+- **Accessibility:** Giderler ekranı klavyeyle kullanılabilir (Tab sırası görsel düzeni izler: "Kategoriler" →
+  "+ Gider ekle" → ay seçici → filtre → satır düğmeleri);
   form alanlarının görünür etiketi vardır, hatalar alanla ilişkilendirilir; satır düğmelerinin adı gideri söyler
   ("Ofis kirası giderini düzenle"); pencereler (form, silme onayı, kategoriler) klavyeyle kapanır ve odak açan düğmeye
   döner; eksi fark yalnız renkle değil "zarar" metniyle ve eksi işaretiyle verilir; dağılım çubukları süstür, tutar ve pay
