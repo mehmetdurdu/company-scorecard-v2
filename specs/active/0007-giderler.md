@@ -209,8 +209,8 @@ G9 tek spec kalır.
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 1 (onaydan sonra: fix-3, Accessibility klavye sırası) |
+| Fix rounds | 3 (fix-1, fix-2, fix-3 yalnız doküman) |
+| Review findings: real / noise / deferred | 4 / 4 / 0 (Review 1–3 + VERIFY 1) |
+| Regressions introduced | 1 (fix-1 keepPreviousData → Review 2 L-1, fix-2 ile kapandı) |
+| Bugs escaped to production | 0 (ship anında) |
