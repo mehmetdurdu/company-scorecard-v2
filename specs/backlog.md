@@ -81,3 +81,7 @@ fix-2 lands here with `Deferred by: auto`). Nothing lands here without that deci
 - **B-34** — Karne önbelleği: karne her açılışta hesaplanır (hedef kartı ve geciken kartı birer toplu sorgu); `SaveTargets`, tahsilat ve geri alma komutları dönemin karne anahtarlarını düşürmeli (`docs/architecture.md`) — Source: spec 0006, plan R5 — Severity: —
 
 - **B-35** — Mali yıl başlangıcı kurum ayarı: v1'de mali yıl takvim yılı, çeyrekler takvim çeyrekleri; ayarla hedef yılı ve karne çeyreği mali yıla göre kayar — Source: spec 0006, S2 — Severity: —
+
+- **B-36** — k6 yük senaryosu: public teklif uçlarında (görüntüleme, onay) rate limit ve 429 davranışı yük altında; `scripts/check.conf` `load` adımı hâlâ yorum — Source: spec 0008, plan check round 1, I-1 — Severity: — — Deferred by: MehmetDurdu25, 2027-01-02
+
+- **B-37** — Public uç anomalisi güvenlik logu: geçersiz token ve 429 için token içermeyen uyarı logu (`docs/security.md`, Loglama) — Source: spec 0008, plan check round 1, I-3 — Severity: — — Deferred by: MehmetDurdu25, 2027-01-02
