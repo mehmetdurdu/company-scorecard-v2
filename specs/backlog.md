@@ -85,3 +85,7 @@ fix-2 lands here with `Deferred by: auto`). Nothing lands here without that deci
 - **B-36** — k6 yük senaryosu: public teklif uçlarında (görüntüleme, onay) rate limit ve 429 davranışı yük altında; `scripts/check.conf` `load` adımı hâlâ yorum — Source: spec 0008, plan check round 1, I-1 — Severity: — — Deferred by: MehmetDurdu25, 2027-01-02
 
 - **B-37** — Public uç anomalisi güvenlik logu: geçersiz token ve 429 için token içermeyen uyarı logu (`docs/security.md`, Loglama) — Source: spec 0008, plan check round 1, I-3 — Severity: — — Deferred by: MehmetDurdu25, 2027-01-02
+
+- **B-38** — Public görüntüleme ucunda iki limit (IP 30/dk + token 10/dk) tek policy ile bağlanamaz: `PartitionedRateLimiter.CreateChained` ya da `/public` yollarına sınırlı GlobalLimiter; `docs/conventions.md` Known traps adayı — Source: spec 0008, plan check round 2, I-3 — Severity: — — Deferred by: MehmetDurdu25, 2027-01-02 (BUILD notu; 0008 BUILD'inde uygulanır, A-n)
+
+- **B-39** — Public sayfa isteği StrictMode dev'de iki kez atılırsa görüntülenme sayısı ikiye katlanır: `useEffect` fetch değil TanStack `useQuery` — Source: spec 0008, plan check round 2, I-4 — Severity: — — Deferred by: MehmetDurdu25, 2027-01-02 (BUILD notu; 0008 BUILD'inde uygulanır, A-n)
