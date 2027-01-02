@@ -1,6 +1,6 @@
 # Spec 0009 — Public teklif uçları için anonim erişim ve mesaj istisnası (mini)
 
-- Status: Draft
+- Status: Approved
 - Mode: lite
 - Plan: `specs/plans/0009-plan.md`
 - Self-critique: done (G1–G4, MehmetDurdu25, 2027-01-02 — önerildiği gibi kabul)
