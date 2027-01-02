@@ -4,10 +4,10 @@
 - Mode: lite
 - Plan: `specs/plans/0009-plan.md`
 - Self-critique: pending (insan onayı bekliyor)
-- Sensitive area: Public teklif bağlantısı
+- Sensitive area: Public teklif bağlantısı; Tenant izolasyonu ve RBAC
 - Source: spec 0008, plan check round 2, M-1 (MehmetDurdu25, 2027-01-02)
 - Design: none — kullanıcı arayüzü yok
-- Supersedes: 0001/AC-6
+- Supersedes: 0001/AC-6 (anonim uç izin listesi), 0001/AC-11 (mesaj kuralı kanıtı, `Messages_AreAuthorizedRequests`)
 
 ## Intent
 
@@ -25,14 +25,15 @@ modülündeki public uçlar — adıyla ve sayısıyla tanımlar; geri kalan her
 - [ ] CB-3 — Rol denetiminden geçmeyen uygulama mesajları birebir üç tiptir: `GetQuoteForToken`, `ApproveQuoteViaToken`,
   `RequestChangeViaToken` (`IPublicRequest`); her mesaj `IAuthorizedRequest` ya da `IPublicRequest`'in tam birini uygular;
   `IPublicRequest` başka bir tipte bulunursa ya da iç API (`ScoreCard.Api`) bir `IPublicRequest` gönderirse test kırılır.
-- [ ] CB-4 — Bir `IPublicRequest`, etkin kiracı (spec 0008 R1) boşken işlenmez: `public-link/invalid` döner, handler çağrılmaz.
+- [ ] CB-4 — Bir `IPublicRequest`, public kapsam (token'dan çözülen kiracı) boşken ya da etkin kiracı (spec 0008 R1) boşken
+  işlenmez: `public-link/invalid` döner, handler çağrılmaz; çağıranın geçerli bir JWT'si olması bu kuralı gevşetmez.
 
 ## Preserved behavior
-- [ ] PB-1 — `/public` dışındaki her uç kimliksiz çağrıda 401 döner (0001/AC-6'nın geri kalanı aynen).
-- [ ] PB-2 — `/public` dışındaki her uygulama mesajı `IAuthorizedRequest`'tir; rol ve kiracı denetimi (pipeline: doğrulama → RBAC →
+- [ ] PB-1 — CB-1 listesi dışındaki her uç kimliksiz çağrıda 401 döner (0001/AC-6'nın geri kalanı aynen).
+- [ ] PB-2 — CB-3'teki üç tip dışındaki her uygulama mesajı `IAuthorizedRequest`'tir; rol ve kiracı denetimi (pipeline: doğrulama → RBAC →
   tenant) değişmez.
-- [ ] PB-3 — Giriş yapmamış kullanıcı karneye gitmek isterse giriş ekranına yönlendirilir; `/t` public sayfası bu yönlendirmenin
-  tek istisnasıdır ve iç ekranlara erişim vermez.
+- [ ] PB-3 — Giriş yapmamış kullanıcı karneye gitmek isterse giriş ekranına yönlendirilir; bu yönlendirmenin istisnaları yalnız giriş
+  ekranının kendisi (`/giris`) ve `/t` public sayfasıdır; `/t` iç ekranlara erişim vermez.
 - [ ] PB-4 — Bir public uç, geçerli bir bağlantı token'ıyla bile hiçbir iç uca (`/api/...`) yetki vermez: aynı istekle iç uç 401 döner.
 
 ## Out of scope
