@@ -91,3 +91,5 @@ fix-2 lands here with `Deferred by: auto`). Nothing lands here without that deci
 - **B-39** — Public sayfa isteği StrictMode dev'de iki kez atılırsa görüntülenme sayısı ikiye katlanır: `useEffect` fetch değil TanStack `useQuery` — Source: spec 0008, plan check round 2, I-4 — Severity: — — Deferred by: MehmetDurdu25, 2027-01-02 (BUILD notu; 0008 BUILD'inde uygulanır, A-n)
 
 - **B-40** — `EveryEndpoint_RequiresAuth_ExceptAllowList` döngüsü yalnız `{id:guid}` yer tutucusunu değiştirir; `{lineId:guid}` gibi rotalar hiçbir uçla eşleşmez ve fallback politikası yüzünden her durumda 401 alır, yani sınanmaz: her `{x:guid}` değiştirilsin + döngünün kırılabildiğini gösteren pozitif kontrol — Source: spec 0009, plan check round 1, I-1 — Severity: — — Deferred by: MehmetDurdu25, 2027-01-02
+
+- **B-41** — Spec kayması denetimi (`scripts/status:306`, `scripts/gate:334` `region spec`) mini-spec'in `## Changed behavior` / `## Preserved behavior` bölümlerini okumuyor; plan onayından sonra CB/PB değişirse uyarı çıkmaz: bölümler drift bölgesine eklensin (framework) — Source: spec 0009, plan check round 2, I-1 — Severity: — — Deferred by: MehmetDurdu25, 2027-01-02
