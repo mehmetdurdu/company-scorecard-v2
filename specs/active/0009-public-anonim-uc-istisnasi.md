@@ -3,7 +3,7 @@
 - Status: Draft
 - Mode: lite
 - Plan: `specs/plans/0009-plan.md`
-- Self-critique: pending (insan onayı bekliyor)
+- Self-critique: done (G1–G4, MehmetDurdu25, 2027-01-02 — önerildiği gibi kabul)
 - Sensitive area: Public teklif bağlantısı; Tenant izolasyonu ve RBAC
 - Source: spec 0008, plan check round 2, M-1 (MehmetDurdu25, 2027-01-02)
 - Design: none — kullanıcı arayüzü yok
@@ -21,10 +21,12 @@ modülündeki public uçlar — adıyla ve sayısıyla tanımlar; geri kalan her
   `GET /public/quote`, `POST /public/quote/approve`, `POST /public/quote/change-request`; listede olmayan bir anonim uç ya da
   listedeki bir ucun eksikliği testi kırar.
 - [ ] CB-2 — Üç `/public` ucu yalnız `ScoreCard.PublicQuotes` modülünde tanımlıdır ve kimlik bilgisi (JWT) istemez; geçerli bir
-  bağlantı token'ı olmadan çağrıldıklarında "Bu bağlantı geçerli değil" (spec 0008 P-6) döner, hiçbir veri göstermez.
+  bağlantı token'ı olmadan çağrıldıklarında "Bu bağlantı geçerli değil" (spec 0008 P-6) döner, hiçbir veri göstermez. Kanıt spec 0008'in P-6
+  testiyle aynıdır (tabloda aynı test adı; ayrı test yazılmaz — G4).
 - [ ] CB-3 — Rol denetiminden geçmeyen uygulama mesajları birebir üç tiptir: `GetQuoteForToken`, `ApproveQuoteViaToken`,
   `RequestChangeViaToken` (`IPublicRequest`); her mesaj `IAuthorizedRequest` ya da `IPublicRequest`'in tam birini uygular;
-  `IPublicRequest` başka bir tipte bulunursa ya da iç API (`ScoreCard.Api`) bir `IPublicRequest` gönderirse test kırılır.
+  `IPublicRequest` başka bir tipte bulunursa ya da iç API (`ScoreCard.Api`) bir `IPublicRequest` gönderirse test kırılır. Ölçüm: mimari test, `ScoreCard.Api`
+  derlemesinin hiçbir `IPublicRequest` tipine bağımlı olmadığını denetler (G1).
 - [ ] CB-4 — Bir `IPublicRequest`, public kapsam (token'dan çözülen kiracı) boşken ya da etkin kiracı (spec 0008 R1) boşken
   işlenmez: `public-link/invalid` döner, handler çağrılmaz; çağıranın geçerli bir JWT'si olması bu kuralı gevşetmez.
 
@@ -33,8 +35,10 @@ modülündeki public uçlar — adıyla ve sayısıyla tanımlar; geri kalan her
 - [ ] PB-2 — CB-3'teki üç tip dışındaki her uygulama mesajı `IAuthorizedRequest`'tir; rol ve kiracı denetimi (pipeline: doğrulama → RBAC →
   tenant) değişmez.
 - [ ] PB-3 — Giriş yapmamış kullanıcı karneye gitmek isterse giriş ekranına yönlendirilir; bu yönlendirmenin istisnaları yalnız giriş
-  ekranının kendisi (`/giris`) ve `/t` public sayfasıdır; `/t` iç ekranlara erişim vermez.
-- [ ] PB-4 — Bir public uç, geçerli bir bağlantı token'ıyla bile hiçbir iç uca (`/api/...`) yetki vermez: aynı istekle iç uç 401 döner.
+  ekranının kendisi (`/giris`) ve `/t` public sayfasıdır; `/t` iç ekranlara erişim vermez. Kanıt router testidir:
+  giriş yapmamış kullanıcı `/t` adresinde giriş ekranına yönlenmez, `/` (karne) adresinde yönlenir (G3).
+- [ ] PB-4 — Bir public uç, geçerli bir bağlantı token'ıyla bile hiçbir iç uca (`/api/...`) yetki vermez: `X-Public-Token` başlığında
+  geçerli bir token taşıyan ama JWT'si olmayan bir `/api/...` isteği 401 döner (G2).
 
 ## Out of scope
 Public uçların kendi davranışı (görüntüleme, onay, değişiklik isteği, rate limit, olay kaydı) — spec 0008'dir. Yeni kimlik
@@ -44,5 +48,5 @@ ilerler, çünkü listedeki üç uç 0008'in BUILD'inde doğar; uç yokken liste
 ## Definition of Done
 - [ ] `scripts/check` green
 - [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Criterion ↔ evidence table complete for CB-* **and** PB-* (UI: before/after screenshots, agent-captured, judged at SHIP)
+- [ ] Criterion ↔ evidence table complete for CB-* **and** PB-* (UI: yeni ekran yok, PB-3'ün kanıtı router testidir; ekran görüntüsü gerekmez — G3)
 - [ ] Spec moved to `specs/done/` (immutable there)
