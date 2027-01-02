@@ -7,7 +7,7 @@ import { renderApp } from '../test/render';
 describe('AppShell', () => {
   beforeEach(() => server.use(http.post('*/api/auth/refresh', () => token())));
 
-  it('shows quarter, organization, user name and role; the menu has "Karne", "Teklif Hattı", "İş ve Gelir Planı" and "Hedefler"', async () => {
+  it('shows quarter, organization, user name and role; the menu has "Karne", "Teklif Hattı", "İş ve Gelir Planı", "Giderler" and "Hedefler"', async () => {
     renderApp('/');
 
     expect(await screen.findByText('Selim Boreas')).toBeInTheDocument();
@@ -15,11 +15,30 @@ describe('AppShell', () => {
     expect(screen.getByText(/Karne — 2026 Q4/)).toBeInTheDocument();
     expect(screen.getByText(/Boreas Mühendislik A\.Ş\./)).toBeInTheDocument();
     const nav = screen.getByRole('navigation', { name: 'Ana menü' });
+    // Spec 0007 (plan 0007 R1 c): "Giderler" joins the Owner's menu, after "İş ve Gelir Planı".
     expect(
       within(nav)
         .getAllByRole('link')
         .map((l) => l.textContent?.trim()),
-    ).toEqual(['Karne', 'Teklif Hattı', 'İş ve Gelir Planı', 'Hedefler']);
+    ).toEqual(['Karne', 'Teklif Hattı', 'İş ve Gelir Planı', 'Giderler', 'Hedefler']);
+  });
+
+  it('spec 0007: Finance sees "Giderler" in the menu', async () => {
+    server.use(http.get('*/api/scorecard', () => HttpResponse.json({ ...emptyScorecard, role: 'Finance' })));
+    renderApp('/');
+
+    const nav = await screen.findByRole('navigation', { name: 'Ana menü' });
+    expect(await within(nav).findByRole('link', { name: 'Giderler' })).toHaveAttribute('href', '/giderler');
+  });
+
+  it.each(['Sales', 'Viewer'] as const)('spec 0007: %s has no "Giderler" in the menu', async (role) => {
+    server.use(http.get('*/api/scorecard', () => HttpResponse.json({ ...emptyScorecard, role })));
+    renderApp('/');
+
+    expect(await screen.findByText(/Karne — 2026 Q4/)).toBeInTheDocument();
+    const nav = screen.getByRole('navigation', { name: 'Ana menü' });
+    expect(within(nav).getByRole('link', { name: 'Karne' })).toBeInTheDocument();
+    expect(within(nav).queryByRole('link', { name: 'Giderler' })).not.toBeInTheDocument();
   });
 
   it.each(['Sales', 'Finance', 'Viewer'] as const)(

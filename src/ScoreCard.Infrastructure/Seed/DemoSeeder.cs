@@ -4,10 +4,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using ScoreCard.Application.Abstractions;
+using ScoreCard.Application.Expenses;
 using ScoreCard.Application.Targets;
 using ScoreCard.Domain.Common;
 using ScoreCard.Domain.Customers;
 using ScoreCard.Domain.Events;
+using ScoreCard.Domain.Expenses;
 using ScoreCard.Domain.Jobs;
 using ScoreCard.Domain.Organizations;
 using ScoreCard.Domain.Periods;
@@ -22,7 +24,7 @@ namespace ScoreCard.Infrastructure.Seed;
 /// <summary>
 /// Development demo data: two organizations, one user per role in each (spec 0001, Requirement 10),
 /// customers and quotes in every state (spec 0002, Requirement 15), jobs (spec 0003, Requirement 16), revenue plans
-/// (spec 0004, Requirement 15), collections (spec 0005, Requirement 14), targets (spec 0006, Requirement 15). Idempotent;
+/// (spec 0004, Requirement 15), collections (spec 0005, Requirement 14), targets (spec 0006, Requirement 15), expenses (spec 0007, Requirement 15). Idempotent;
 /// refused in Production;
 /// the password comes from configuration (Seed:DemoPassword). Quote dates are relative to today.
 /// </summary>
@@ -174,7 +176,106 @@ public sealed class DemoSeeder(
             await SeedPlansAsync(index, ct).ConfigureAwait(false);
             await SeedCollectionsAsync(index, ct).ConfigureAwait(false);
             await SeedTargetsAsync(index, ct).ConfigureAwait(false);
+            await SeedExpensesAsync(index, ct).ConfigureAwait(false);
         }
+    }
+
+    /// <summary>The categories every organization gets (spec 0007, Requirement 15), in this order (positions 1…6).</summary>
+    public static readonly string[] ExpenseCategories = ["Kira", "Maaş", "Yazılım", "Pazarlama", "Ofis", "Diğer"];
+
+    /// <summary>A seeded monthly expense: its category position, day of the month, description and amount.</summary>
+    private sealed record SeedExpense(int Category, int Day, string Description, decimal Amount);
+
+    /// <summary>Spec 0007, Requirement 15 (G8): each organization's expenses in the seed day's month and the two before it.</summary>
+    private static readonly SeedExpense[][] MonthlyExpenses =
+    [
+        [new(1, 1, "Ofis kirası", 35_000m), new(2, 5, "Maaşlar", 120_000m), new(3, 20, "Yazılım abonelikleri", 4_250.50m)],
+        [new(1, 1, "Liman ofisi kirası", 22_000m), new(2, 5, "Maaşlar", 65_000m)],
+    ];
+
+    /// <summary>Boreas' extra expenses on the seed day itself (Requirement 15).</summary>
+    private static readonly SeedExpense[] SeedDayExpenses =
+        [new(4, 0, "Reklam kampanyası", 8_000m), new(5, 0, "Ofis malzemeleri", 1_180m)];
+
+    /// <summary>The ended month's expense changed once (G8): Boreas Yazılım ₺4.250,50 → ₺3.900, Ege Kira ₺22.000 → ₺23.500.</summary>
+    public static readonly (int Category, decimal Amount)[] ExpenseCorrections = [(3, 3_900m), (1, 23_500m)];
+
+    /// <summary>Fixed id of a seeded expense (organization index 0/1, position 1…): the isolation suite probes them.</summary>
+    public static Guid ExpenseId(int organization, int position) =>
+        Guid.Parse($"01940000-0000-7000-a{organization + 1:D3}-{position:D12}");
+
+    /// <summary>Fixed id of a seeded expense category (organization index 0/1, position 1…6 as in <see cref="ExpenseCategories"/>).</summary>
+    public static Guid ExpenseCategoryId(int organization, int position) =>
+        Guid.Parse($"01940000-0000-7000-b{organization + 1:D3}-{position:D12}");
+
+    /// <summary>
+    /// Spec 0007, Requirement 15 (G8; plan R6): the six categories, then for the seed day's month and the two before it
+    /// the organization's monthly expenses — never dated after the seed day (no Maaş before the 5th, no Yazılım before the
+    /// 20th) — and Boreas' two seed-day expenses. One expense of the month before the seed day's month is changed once:
+    /// a past-period correction of that month. Additions are logged at now − 1 day, the correction at now (0006 L-4), as
+    /// the Owner, marked seed. An organization that has any category or expense is left alone, so a database seeded
+    /// before 0007 gets them and a second run adds nothing.
+    /// </summary>
+    private async Task SeedExpensesAsync(int index, CancellationToken ct)
+    {
+        var (tenantId, _, domain) = Organizations[index];
+        var owner = (await users.FindByEmailAsync($"sahip@{domain}").ConfigureAwait(false))!.Id;
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(Organization.DefaultTimeZoneId);
+        var now = clock.GetUtcNow();
+        var earlier = now.AddDays(-1);
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
+        await using var scoped = new AppDbContext(dbOptions, new SeedCaller(tenantId, owner));
+        if (await scoped.ExpenseCategories.AnyAsync(ct).ConfigureAwait(false) || await scoped.Expenses.AnyAsync(ct).ConfigureAwait(false))
+        {
+            return; // has categories or expenses: never touched again
+        }
+
+        var names = new Dictionary<Guid, string>();
+        for (var position = 1; position <= ExpenseCategories.Length; position++)
+        {
+            var category = ExpenseCategory.Create(ExpenseCategoryId(index, position), tenantId, ExpenseCategories[position - 1], earlier);
+            names[category.Id] = category.Name;
+            scoped.ExpenseCategories.Add(category);
+            scoped.EventLog.Add(ExpenseEvents.OfCategory(category, ExpenseEvents.CategoryAdded, null, category.Name, owner, earlier, seed: true));
+        }
+
+        var current = Period.From(today);
+        var expenses = new List<(SeedExpense Seed, Expense Expense)>();
+        void Add(SeedExpense seed, DateOnly date)
+        {
+            var values = new ExpenseSnapshot(date, ExpenseCategoryId(index, seed.Category), seed.Description, seed.Amount);
+            if (ExpenseRules.Check(new ExpenseInput(values.Date, values.CategoryId, values.Description, values.Amount), true, today) is not null)
+            {
+                throw new InvalidOperationException($"Seed expense '{seed.Description}' breaks a domain rule.");
+            }
+
+            var expense = Expense.Create(ExpenseId(index, expenses.Count + 1), tenantId, values, earlier, owner);
+            expenses.Add((seed, expense));
+            scoped.Expenses.Add(expense);
+            scoped.EventLog.Add(ExpenseEvents.Of(expense, null, values, names, today, owner, earlier, seed: true));
+        }
+
+        foreach (var month in new[] { current.AddMonths(-2), current.AddMonths(-1), current })
+        {
+            foreach (var seed in MonthlyExpenses[index].Where(e => month < current || e.Day <= today.Day))
+            {
+                Add(seed, new DateOnly(month.Year, month.Month, seed.Day));
+            }
+        }
+
+        if (index == 0)
+        {
+            foreach (var seed in SeedDayExpenses)
+            {
+                Add(seed, today);
+            }
+        }
+
+        var (correctedCategory, correctedAmount) = ExpenseCorrections[index];
+        var ended = expenses.Single(e => e.Seed.Category == correctedCategory && Period.From(e.Expense.Date) == current.AddMonths(-1)).Expense;
+        var change = ended.Update(ended.Values with { Amount = correctedAmount }, now, owner)!;
+        scoped.EventLog.Add(ExpenseEvents.Of(ended, change.Old, change.New, names, today, owner, now, seed: true));
+        await scoped.SaveChangesAsync(ct).ConfigureAwait(false);
     }
 
     /// <summary>The month target of each organization (spec 0006, G6): Boreas ₺80.000, Ege ₺60.000.</summary>

@@ -66,7 +66,9 @@
 - EF Core: domain'de anahtarı verilen yeni çocuk varlık, anahtar "üretilen" işaretliyse var sayılıp UPDATE edilir → `DbUpdateConcurrencyException` — domain'de üretilen kimliklere `ValueGeneratedNever()` — from spec 0002 review 2026-12-21.
 - EF Core `Database.SqlQuery<T>` composable sayılır; `INSERT … RETURNING` gibi composable olmayan SQL'de `Single`/`First`/`Any` sorguyu alt sorguya sarar ve bozar — önce `ToListAsync()` ile materyalize et — from spec 0002 review 2026-12-21.
 
+- Gider kategorisi ad anahtarı (`ExpenseCategory.NameKey`) **bilerek** `tr-TR` `TextInfo.ToUpper`'dır ("kira" = "KİRA", "ı" ≠ "i"): kullanıcının gördüğü Türkçe adın benzersizliği; tek kaynak `CategoryRules.Key`. Başka her yerde yukarıdaki invariant/ordinal kuralı sürer. Sunucuda ICU gerekir — `InvariantGlobalization` `false` kalır (`Directory.Build.props`); alpine imajında `icu-libs` — from spec 0007 plan R4 2026-12-28.
 - Aynı milisaniyedeki olayların sırası Guid v7 ile belirlenmez (zaman kısmı aynı, gerisi rastgele) — tarihçe `OccurredAt` azalan, eşitlikte `Id` azalan sıralanır; sırayı sınayan test kayıtlar arasında saati ilerletir (`Fixture.Clock.Advance`) — from spec 0006 plan check round 2, L-1 (A-1) 2026-12-27.
+- TanStack Query v5: anahtarı değişen sorguda önbellek yoksa `isPending` yeniden true olur; `isPending` ile sayfayı iskelete çeviren ekranda filtre ya da dönem değişimi odağı düşürür — sayfa içi filtrede `placeholderData: keepPreviousData` (useJobs, usePipeline emsali). `keepPreviousData` ile filtre ve dönem kontrolleri `data`'dan değil istenen state'ten çizilir — from spec 0007 review round 1, M-1 (A-9) 2026-12-29; review round 2, L-1 (A-10) 2026-12-29.
 
 ## Enforced by tooling
 <!-- Walking skeleton bunları check.conf'a bağlar; o zamana kadar plan. -->

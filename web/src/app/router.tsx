@@ -1,12 +1,19 @@
 import { Navigate, Outlet, createBrowserRouter, type RouteObject } from 'react-router';
 import { useAuth } from '../auth/AuthProvider';
+import { ExpensesFailure, ExpensesLoading, ExpensesPage } from '../expenses/ExpensesPage';
 import { AppShell } from '../layout/AppShell';
 import { LoginPage } from '../pages/LoginPage';
 import { JobsFailure, JobsLoading, JobsPage } from '../pages/JobsPage';
 import { NoAccessPage } from '../pages/NoAccessPage';
 import { PipelineFailure, PipelineLoading, PipelinePage } from '../pages/PipelinePage';
 import { ScorecardPage } from '../pages/ScorecardPage';
-import { canSeeJobs, canSeePipeline, canSeeTargets, useScorecard } from '../scorecard/useScorecard';
+import {
+  canSeeExpenses,
+  canSeeJobs,
+  canSeePipeline,
+  canSeeTargets,
+  useScorecard,
+} from '../scorecard/useScorecard';
 import { TargetsFailure, TargetsLoading, TargetsPage } from '../targets/TargetsPage';
 
 function RequireAuth() {
@@ -47,6 +54,22 @@ function RequireTargetsRole() {
   );
 }
 
+/** Giderler is for Owner and Finance (spec 0007, S-8); the API refuses the others too (403). */
+function RequireExpensesRole() {
+  const { data, isPending, isFetching, refetch } = useScorecard();
+  if (isPending) return <ExpensesLoading />;
+  if (!data) return <ExpensesFailure retrying={isFetching} onRetry={() => void refetch()} />;
+  return canSeeExpenses(data.role) ? (
+    <Outlet />
+  ) : (
+    <NoAccessPage
+      role={data.role}
+      title="Bu sayfaya erişiminiz yok"
+      who="Giderler'i Sahip ve Finans görür."
+    />
+  );
+}
+
 export const routes: RouteObject[] = [
   { path: '/giris', element: <LoginPage /> },
   {
@@ -64,6 +87,7 @@ export const routes: RouteObject[] = [
               { path: 'isler/:jobNumber', element: <JobsPage /> },
             ],
           },
+          { element: <RequireExpensesRole />, children: [{ path: 'giderler', element: <ExpensesPage /> }] },
           { element: <RequireTargetsRole />, children: [{ path: 'hedefler', element: <TargetsPage /> }] },
         ],
       },

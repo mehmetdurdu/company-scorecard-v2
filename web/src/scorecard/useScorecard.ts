@@ -16,7 +16,13 @@ export type HeroCard = {
   target?: string | null;
   percent?: number | null;
   monthsTotal?: string | null;
+  /** Spec 0007: month-income-minus-expense's value is income − expense, its count the month's expenses. */
+  income?: string | null;
+  expense?: string | null;
 };
+
+/** One category of this month's expenses (spec 0007, Requirement 9): the share is floored, below 1 % says "<%1". */
+export type ExpenseShare = { category: string; amount: string; percent: number; belowOne: boolean };
 
 export type Scorecard = {
   organizationName: string;
@@ -26,6 +32,8 @@ export type Scorecard = {
   /** 1–12, today's month in the organization's time zone. */
   month: number;
   heroCards: HeroCard[];
+  /** This month's expenses by category, largest first (spec 0007); empty when the month has none. */
+  expenseBreakdown: ExpenseShare[];
 };
 
 export const roleLabels: Record<Role, string> = {
@@ -42,6 +50,9 @@ export const canSeeJobs = (role: Role) => role !== 'Viewer';
 
 /** Hedefler: only the Owner sees and writes targets (spec 0006, Requirement 12; S1). */
 export const canSeeTargets = (role: Role) => role === 'Owner';
+
+/** Giderler: Owner and Finance read and write expenses (spec 0007, Requirement 13). */
+export const canSeeExpenses = (role: Role) => role === 'Owner' || role === 'Finance';
 
 export const scorecardKey = ['scorecard'] as const;
 

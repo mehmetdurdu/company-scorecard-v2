@@ -1463,3 +1463,332 @@ h1.empty-title {
     margin-left: 0;
   }
 }
+
+/* Giderler (spec 0007, artboard 13): month picker, filter, the month's table, the side panel (form, confirm, categories). */
+.btn-text {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--accent-hover);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-text-danger {
+  color: #b91c1c;
+}
+.btn-text:disabled {
+  color: var(--faint);
+  cursor: default;
+}
+.expenses-head .actions {
+  margin-top: 0;
+}
+.expenses-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.month-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.month-nav button {
+  height: 44px;
+  width: 44px;
+  border-radius: 8px;
+  border: 1px solid var(--line-2);
+  background: #fff;
+  color: #334155;
+  font: inherit;
+  font-size: 18px;
+  cursor: pointer;
+}
+.month-nav button:disabled {
+  color: var(--faint);
+  background: #f8fafc;
+  cursor: default;
+}
+.month-nav-label {
+  min-width: 130px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+}
+.expenses-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.expenses-layout-alone {
+  grid-template-columns: minmax(0, 1fr);
+}
+.expenses-table-box {
+  overflow-x: auto;
+}
+.expenses-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.expenses-table th,
+.expenses-table td {
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--bg);
+  text-align: left;
+  vertical-align: middle;
+}
+.expenses-table thead th {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+  padding: 10px 12px;
+}
+.expenses-table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+.expenses-table tfoot th,
+.expenses-table tfoot td {
+  font-weight: 700;
+  border-bottom: 0;
+  padding: 12px;
+}
+.expenses-table tfoot .muted {
+  font-weight: 400;
+}
+.expense-date {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.expense-description {
+  overflow-wrap: anywhere;
+}
+.expense-actions {
+  white-space: nowrap;
+}
+.category-chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--bg);
+  color: #334155;
+  font-size: 12px;
+  font-weight: 500;
+}
+.expenses-empty {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  border-style: dashed;
+  border-color: var(--line-2);
+}
+.expense-form,
+.categories,
+.confirm.panel {
+  gap: 12px;
+}
+.expense-form .form-title,
+.categories .form-title,
+.confirm.panel .form-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+.expense-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.expense-fields .field-wide {
+  grid-column: 1 / -1;
+}
+.expense-fields .field input,
+.expense-fields .field select,
+.category-add .field input,
+.category-rename .field input {
+  min-height: 44px;
+  width: 100%;
+}
+.expense-fields .field input.num {
+  text-align: right;
+}
+.expense-form .actions,
+.confirm.panel .actions {
+  margin-top: 0;
+}
+.expense-warn {
+  align-self: flex-start;
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 12px;
+  font-weight: 500;
+}
+.category-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.category-item {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 8px;
+  border-bottom: 1px solid var(--bg);
+}
+.category-item > .alert,
+.category-item > .notice,
+.category-rename {
+  flex-basis: 100%;
+}
+.category-rename {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 0;
+}
+.category-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+}
+.category-add {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.category-add .field {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Karne (spec 0007, artboard 14): the income − expense card and the expense breakdown. */
+.panel-head h2.eyebrow {
+  font-size: 11px;
+}
+.card-value.filled.loss {
+  color: var(--danger-ink);
+}
+.loss-label {
+  align-self: flex-start;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #fee2e2;
+  color: var(--danger-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+.breakdown {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+}
+.breakdown li {
+  display: grid;
+  grid-template-columns: minmax(64px, 90px) minmax(0, 1fr) 110px 40px;
+  gap: 8px;
+  align-items: center;
+}
+.breakdown-name {
+  overflow-wrap: anywhere;
+}
+.breakdown-bar i {
+  background: var(--muted);
+}
+.breakdown-total {
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid var(--bg);
+  padding-top: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+@media (max-width: 1100px) {
+  .expenses-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Giderler at 360 px: a row becomes a block (date and category, description, amount, its buttons); no side scroll. */
+@media (max-width: 640px) {
+  .expenses-table thead {
+    display: none;
+  }
+  .expenses-table,
+  .expenses-table tbody,
+  .expenses-table tfoot,
+  .expenses-table tr {
+    display: block;
+    width: 100%;
+  }
+  .expenses-table tbody tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2px 8px;
+    padding: 10px 12px 4px;
+    border-bottom: 1px solid var(--line);
+  }
+  .expenses-table tbody td {
+    border: 0;
+    padding: 0;
+  }
+  .expenses-table tbody td.expense-description {
+    grid-column: 1 / 3;
+  }
+  .expenses-table tbody td.num:not(.expense-actions) {
+    grid-row: 1;
+    grid-column: 3;
+    font-weight: 600;
+  }
+  .expenses-table tbody td.expense-actions {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+  .expenses-table tbody td.expense-actions .btn-text:first-child {
+    padding-left: 0;
+  }
+  .expenses-table tfoot tr {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    padding: 12px;
+    gap: 4px 12px;
+  }
+  .expenses-table tfoot th,
+  .expenses-table tfoot td {
+    padding: 0;
+  }
+  .expenses-table tfoot td:empty {
+    display: none;
+  }
+  .expense-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .breakdown li {
+    grid-template-columns: minmax(0, 1fr) 110px 40px;
+  }
+  .breakdown-bar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

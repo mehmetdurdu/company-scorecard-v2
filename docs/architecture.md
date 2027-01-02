@@ -35,11 +35,11 @@ Modüller Domain ve Application içinde dikey dilimlerdir (klasör = modül).
 
 | Module | Single responsibility | Owns |
 |---|---|---|
-| Organization & Users | Kurum, kullanıcı, rol, kurum ayarları (para birimi, mali yıl, saat dilimi, gider kategorileri) | Organization, User |
+| Organization & Users | Kurum, kullanıcı, rol, kurum ayarları (para birimi, mali yıl, saat dilimi) | Organization, User |
 | Customers | Hafif müşteri kartı | Customer |
 | Quotes | Teklif yaşam döngüsü, revizyon zinciri, sonuçlandırma | Quote, QuoteRevision |
 | Jobs & Revenue Plan | İş, dağıtım şablonu, gelir planı satırları, tahsilat | Job, RevenueLine |
-| Expenses | Gider ve tekrar kuralı, projeksiyon | Expense |
+| Expenses | Gider ve gider kategorileri; tekrar kuralı ve projeksiyon (v1, spec 0007: yalnız tek seferlik gider — tekrar kuralı ve projeksiyon ayrı spec, BR-14) | Expense, ExpenseCategory |
 | Targets | Aylık hedef, sürüm tarihçesi, roll-up | Target |
 | Scorecard | Karne hesapları — **yalnız sorgu, hiçbir şey yazmaz** | — (önbellek anahtarları) |
 | Import | Excel'den müşteri, açık teklif, gider aktarımı | İçe aktarım oturumu |
@@ -59,6 +59,8 @@ Modüller Domain ve Application içinde dikey dilimlerdir (klasör = modül).
   (spec 0005: tahsil et, geri al) düşüreceği anahtar yoktur — bağlantıyı karne dilimi kurar. Spec 0006 karnenin
   hedef ve geciken kartlarını doldurdu ama önbelleği getirmedi: karne her açılışta iki ek toplu sorguyla
   (gerçekleşen, geciken) hesaplanır; `SaveTargets` de düşüreceği anahtar olmadan yazar (backlog B-34).
+  Spec 0007 de önbellek getirmedi: gider komutları düşüreceği anahtar olmadan yazar; karne bu ayın gelir − gider
+  kartını ve gider dağılımını her açılışta `(tenant_id, date)` indeksli toplu sorguyla hesaplar (B-34).
 - Frontend yalnız `ScoreCard.Api` (iç) ve `/public` (PublicQuotes) uçlarıyla konuşur.
 
 ## Forbidden dependencies (make them testable)

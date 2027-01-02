@@ -6,6 +6,7 @@ using ScoreCard.Application.Abstractions;
 using ScoreCard.Domain.Common;
 using ScoreCard.Domain.Customers;
 using ScoreCard.Domain.Events;
+using ScoreCard.Domain.Expenses;
 using ScoreCard.Domain.Jobs;
 using ScoreCard.Domain.Organizations;
 using ScoreCard.Domain.Quotes;
@@ -42,6 +43,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
     public DbSet<EventLogEntry> EventLog => Set<EventLogEntry>();
 
     public DbSet<TargetYear> TargetYears => Set<TargetYear>();
+
+    public DbSet<Expense> Expenses => Set<Expense>();
+
+    public DbSet<ExpenseCategory> ExpenseCategories => Set<ExpenseCategory>();
 
     /// <summary>Users of the current tenant only — AppUser is not ITenantOwned, so the tenant is named here.</summary>
     public IQueryable<UserSummary> TenantUsers => Users

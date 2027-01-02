@@ -56,6 +56,39 @@ describe('router', () => {
     },
   );
 
+  it.each(['Sales', 'Viewer'])(
+    'spec 0007, S-8: %s opening /giderler by address sees "Bu sayfaya erişiminiz yok" and gets back to the scorecard',
+    async (role) => {
+      let expensesAsked = false;
+      server.use(
+        http.post('*/api/auth/refresh', () => token()),
+        http.get('*/api/scorecard', () => HttpResponse.json({ ...emptyScorecard, role })),
+        http.get('*/api/expenses', () => {
+          expensesAsked = true;
+          return HttpResponse.json({});
+        }),
+      );
+      const { router } = renderApp('/giderler');
+
+      expect(await screen.findByRole('heading', { name: 'Bu sayfaya erişiminiz yok' })).toBeInTheDocument();
+      expect(screen.getByText(/Giderler'i Sahip ve Finans görür\./)).toBeInTheDocument();
+      expect(expensesAsked).toBe(false);
+      await userEvent.setup().click(screen.getByRole('link', { name: 'Karneye dön' }));
+      await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+    },
+  );
+
+  it.each(['Owner', 'Finance'])('spec 0007: %s opens /giderler', async (role) => {
+    server.use(
+      http.post('*/api/auth/refresh', () => token()),
+      http.get('*/api/scorecard', () => HttpResponse.json({ ...emptyScorecard, role })),
+    );
+    renderApp('/giderler');
+
+    expect(await screen.findByRole('heading', { name: 'Giderler', level: 1 })).toBeInTheDocument();
+    expect(screen.getByText('Aralık 2026 toplamı')).toBeInTheDocument();
+  });
+
   it('spec 0006: the Owner opens /hedefler', async () => {
     server.use(http.post('*/api/auth/refresh', () => token()));
     renderApp('/hedefler');

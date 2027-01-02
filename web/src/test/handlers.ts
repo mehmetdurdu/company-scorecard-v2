@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
+import type { ExpenseCategories, ExpenseRow, Expenses } from '../expenses/api';
 import type { JobDetail, JobList, JobListItem, RevenueLine, RevenuePlan } from '../jobs/api';
 import type { Pipeline, PipelineItem, QuoteDetail } from '../quotes/api';
 import type { Scorecard } from '../scorecard/useScorecard';
@@ -14,9 +15,11 @@ export const emptyScorecard: Scorecard = {
   heroCards: [
     { key: 'target-vs-actual', value: null },
     { key: 'open-pipeline', value: null },
-    { key: 'month-income-minus-expense', value: null },
+    // Spec 0007: the card is always filled (plan R1 a, b): ₺0 − ₺0, no expense this month.
+    { key: 'month-income-minus-expense', value: '0.00', count: 0, income: '0.00', expense: '0.00' },
     { key: 'overdue-collections', value: null },
   ],
+  expenseBreakdown: [],
 };
 
 export const problem = (status: number, code: string, title: string, errors?: Record<string, string[]>) =>
@@ -386,6 +389,89 @@ export const emptyTargets = (year: number): Targets => ({
   history: [],
 });
 
+/** Spec 0007: Boreas's December 2026 (seed figures), newest first; the categories of the demo seed. */
+export const expenseCategoryChoices = [
+  { id: 'cat-kira', name: 'Kira' },
+  { id: 'cat-maas', name: 'Maaş' },
+  { id: 'cat-yazilim', name: 'Yazılım' },
+  { id: 'cat-pazarlama', name: 'Pazarlama' },
+  { id: 'cat-ofis', name: 'Ofis' },
+  { id: 'cat-diger', name: 'Diğer' },
+];
+
+export const expenseRow = (over: Partial<ExpenseRow> = {}): ExpenseRow => ({
+  id: 'e-kira',
+  version: 1,
+  date: '2026-12-01',
+  categoryId: 'cat-kira',
+  categoryName: 'Kira',
+  description: 'Ofis kirası',
+  amount: '35000.00',
+  ...over,
+});
+
+export const decemberRows: ExpenseRow[] = [
+  expenseRow({
+    id: 'e-pazarlama',
+    date: '2026-12-20',
+    categoryId: 'cat-pazarlama',
+    categoryName: 'Pazarlama',
+    description: 'Reklam kampanyası',
+    amount: '8000.00',
+  }),
+  expenseRow({
+    id: 'e-ofis',
+    date: '2026-12-20',
+    categoryId: 'cat-ofis',
+    categoryName: 'Ofis',
+    description: 'Ofis malzemeleri',
+    amount: '1180.00',
+  }),
+  expenseRow({
+    id: 'e-yazilim',
+    date: '2026-12-20',
+    categoryId: 'cat-yazilim',
+    categoryName: 'Yazılım',
+    description: 'Yazılım abonelikleri',
+    amount: '4250.50',
+  }),
+  expenseRow({
+    id: 'e-maas',
+    date: '2026-12-05',
+    categoryId: 'cat-maas',
+    categoryName: 'Maaş',
+    description: 'Maaşlar',
+    amount: '120000.00',
+  }),
+  expenseRow({}),
+];
+
+export const expensesOf = (over: Partial<Expenses> = {}): Expenses => ({
+  month: '2026-12',
+  categoryId: null,
+  today: '2026-12-20',
+  earliestMonth: '2000-01',
+  currentMonth: '2026-12',
+  categories: expenseCategoryChoices,
+  rows: decemberRows,
+  total: '168430.50',
+  count: 5,
+  ...over,
+});
+
+export const expenseCategories = (over: Partial<ExpenseCategories> = {}): ExpenseCategories => ({
+  categories: [
+    { id: 'cat-diger', version: 1, name: 'Diğer', usage: 0 },
+    { id: 'cat-kira', version: 1, name: 'Kira', usage: 3 },
+    { id: 'cat-maas', version: 1, name: 'Maaş', usage: 3 },
+    { id: 'cat-ofis', version: 1, name: 'Ofis', usage: 1 },
+    { id: 'cat-pazarlama', version: 1, name: 'Pazarlama', usage: 1 },
+    { id: 'cat-yazilim', version: 1, name: 'Yazılım', usage: 3 },
+  ],
+  max: 50,
+  ...over,
+});
+
 /** Default world: no session cookie; a valid sign-in works; the scorecard is empty. */
 export const handlers = [
   http.post('*/api/auth/refresh', () => problem(401, 'auth/session-expired', 'Oturumunuzun süresi doldu.')),
@@ -407,6 +493,16 @@ export const handlers = [
     const year = new URL(request.url).searchParams.get('year');
     return HttpResponse.json(year === null || year === '2026' ? sampleTargets() : emptyTargets(Number(year)));
   }),
+  http.get('*/api/expenses', ({ request }) => {
+    const query = new URL(request.url).searchParams;
+    const month = query.get('month') ?? '2026-12';
+    return HttpResponse.json(
+      month === '2026-12'
+        ? expensesOf()
+        : expensesOf({ month, rows: [], total: '0.00', count: 0, categoryId: query.get('categoryId') }),
+    );
+  }),
+  http.get('*/api/expense-categories', () => HttpResponse.json(expenseCategories())),
   http.get('*/api/jobs/:id', ({ params }) => {
     const item = jobItems.find((j) => j.id === params.id);
     // The plan's lines stay out of the default world (0003's suites read the page's one table); 0004's tests set them.
