@@ -26,7 +26,9 @@ modülündeki public uçlar — adıyla ve sayısıyla tanımlar; geri kalan her
 - [ ] CB-3 — Rol denetiminden geçmeyen uygulama mesajları birebir üç tiptir: `GetQuoteForToken`, `ApproveQuoteViaToken`,
   `RequestChangeViaToken` (`IPublicRequest`); her mesaj `IAuthorizedRequest` ya da `IPublicRequest`'in tam birini uygular;
   `IPublicRequest` başka bir tipte bulunursa ya da iç API (`ScoreCard.Api`) bir `IPublicRequest` gönderirse test kırılır. Ölçüm: mimari test, `ScoreCard.Api`
-  derlemesinin hiçbir `IPublicRequest` tipine bağımlı olmadığını denetler (G1).
+  derlemesinin elle yazılmış hiçbir tipinin bir `IPublicRequest` tipine bağımlı olmadığını denetler (G1). Mediator'ın kaynak
+  üreticisinin Api'de ürettiği dağıtıcı kod hariçtir: her mesaja başvurur ama mesaj göndermez; dışlamanın kör olmadığı pozitif
+  kontrolle gösterilir (plan check round 1, M-1).
 - [ ] CB-4 — Bir `IPublicRequest`, public kapsam (token'dan çözülen kiracı) boşken ya da etkin kiracı (spec 0008 R1) boşken
   işlenmez: `public-link/invalid` döner, handler çağrılmaz; çağıranın geçerli bir JWT'si olması bu kuralı gevşetmez.
 
