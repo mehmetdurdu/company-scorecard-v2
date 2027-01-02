@@ -3,6 +3,7 @@
 - Status: Approved
 - Mode: lite
 - Plan: `specs/plans/0009-plan.md`
+- Re-approved: MehmetDurdu25, 2027-01-02 — CB-3 ölçüm cümlesi (c383d97, plan check round 1 M-1); kayıt tabanı plan 0009'un `Approved by / on` değeri (docs/commands.md:192-204)
 - Self-critique: done (G1–G4, MehmetDurdu25, 2027-01-02 — önerildiği gibi kabul)
 - Sensitive area: Public teklif bağlantısı; Tenant izolasyonu ve RBAC
 - Source: spec 0008, plan check round 2, M-1 (MehmetDurdu25, 2027-01-02)
